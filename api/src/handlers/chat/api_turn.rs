@@ -650,7 +650,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             }])));
             let executed = if let Some(automation) = &extension {
                 let (state, automation, input, chat) = (self.state.clone(), automation.clone(), payload_str.clone(), ctx.chat_id.clone());
-                let run = async move { super::automations::run(&state, &automation, &input, chat.as_deref()).await };
+                let asked_by = ctx.asked_by.clone();
+                let run = async move { super::automations::run(&state, &automation, &input, chat.as_deref(), asked_by).await };
                 let Some(ended) = stoppable::run(&ctx.cancel_signal, run).await else { return CallRun::Stop };
                 ended.map_err(|e| anyhow::anyhow!(e))
             } else if let Some(refused) = own_refused {

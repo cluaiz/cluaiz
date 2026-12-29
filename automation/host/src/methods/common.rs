@@ -197,6 +197,8 @@ pub fn summary(service: &Service, user: &str, store: &Store, file: &AutomationFi
         "enabled": settings["enabled"].as_bool().unwrap_or(false),
         "updated_at": file.modified.map(time_text),
     });
+    // Who saved it last; left out when it is not known
+    if let Some(user) = settings["made_by"].as_str() { out["made_by"] = json!(user); }
     match &file.automation {
         Ok(automation) => {
             out["description"] = automation.get("description").cloned().unwrap_or(Value::Null);

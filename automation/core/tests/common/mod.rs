@@ -224,6 +224,8 @@ pub fn request(automation: Value, inputs: Value) -> RunRequest {
         parent: Value::Null,
         rerun_of: Value::Null,
         folder: None,
+        owner: None,
+        made_by: None,
     }
 }
 

@@ -135,7 +135,8 @@ pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: Automati
     let service = service::get(state);
     let source = run.project_id.as_deref().unwrap_or(&run.project);
     let target = call.project.as_deref().unwrap_or(source);
-    crate::cross_project::authorize(&service, source, &run.automation, target, &call.name, &run.permissions, &call.parent)?;
+    let user = crate::chats::run_user(run);
+    crate::cross_project::authorize(&service, &user, source, &run.automation, target, &call.name, &run.permissions, &call.parent)?;
     let store = service.store_at(target).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
     let file = store.find(&call.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
     let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
@@ -159,9 +160,11 @@ pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: Automati
         mocks: Default::default(),
         // Another automation's run never waits behind its own caller
         mode: "parallel".into(),
-        principal: "owner".into(),
+        principal: service::holder(Some(&user)),
         parent: call.parent.clone(),
         folder: file.path.parent().map(PathBuf::from),
+        owner: None,
+        made_by: Some(user.clone()),
     };
     let launched = service.launch(service.runner(catalog), launch).map_err(step_error)?;
     tracing::info!("Automation: {} ({}) started {} as run {}", run.automation, run.run_id, call.name, launched.run_id);
@@ -171,7 +174,7 @@ pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: Automati
     let task_id = launched.task.get("task_id").and_then(Value::as_str).unwrap_or_default().to_string();
     let tasks = &state.cep.shared().tasks;
     loop {
-        match tasks.result("owner", &task_id, RESULT_WAIT_MS).await {
+        match tasks.result(&service::holder(Some(&user)), &task_id, RESULT_WAIT_MS).await {
             Err(error) if error.code == code::TIMEOUT => continue,
             Err(error) => return Err(step_error(error)),
             Ok(record) if record["status"] == "succeeded" => return Ok(record["outputs"].clone()),

@@ -4,19 +4,32 @@
 //! run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header
 //! holds the run record (`run`), its events the run's events, its folder the files it wrote.
 
-use cluaiz_agents::memory::{backends::config, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
+use cluaiz_agents::memory::{backends::config, directory, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
 use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
-
-/// The local user: runs belong to the owner until logins come (version 3)
-const OWNER: &str = "u_owner";
 
 pub struct SessionRuns;
 
 /// The session of an automation
 pub fn automation_session(project: &str, automation: &str) -> String {
     format!("auto_{}_{automation}", project_key(project))
+}
+
+/// The owner of a project; a folder that is no project is the machine's own user's
+pub fn project_owner(project: &str) -> String {
+    let found = cluaiz_agents::workspace::projects::Projects::shared().get(project).unwrap_or_else(|error| { tracing::warn!("The owner of project {project} cannot be read: {error:#}"); None });
+    found.map_or_else(|| directory::LOCAL_USER.to_string(), |found| found.project.owner().to_string())
+}
+
+/// After a save: what the automation keeps between runs belongs to who saved it
+pub fn belongs(project: &str, automation: &str, user: &str) -> std::io::Result<()> {
+    let id = automation_session(project, automation);
+    let store = store_for(&id);
+    if store.header(&id).map_err(other)?.is_some_and(|header| directory::owner_of(&header) != user) {
+        store.set_header(&id, HeaderChange { owner: Some(Some(user.into())), ..Default::default() }).map_err(other)?;
+    }
+    Ok(())
 }
 
 /// The session of one run
@@ -33,8 +46,10 @@ fn sessions_root() -> PathBuf {
 fn record_run(key: &RunKey, session: &str, status: Option<Value>) {
     let header = store_for(session).header(session).ok().flatten();
     let project = header.as_ref().and_then(|h| h.project_id.clone());
-    let ms = header.and_then(|h| h.run).and_then(|run| run.get("running_ms").and_then(Value::as_u64));
-    let mut line = serde_json::json!({ "kind": "automation_run", "session": session, "automation": key.automation, "project": project, "status": status, "ms": ms });
+    let run = header.and_then(|h| h.run);
+    let ms = run.as_ref().and_then(|run| run.get("running_ms").and_then(Value::as_u64));
+    let made_by = run.as_ref().and_then(|run| run.get("made_by").cloned());
+    let mut line = serde_json::json!({ "kind": "automation_run", "session": session, "automation": key.automation, "project": project, "status": status, "ms": ms, "made_by": made_by });
     if let Some(line) = line.as_object_mut() { line.retain(|_, v| !v.is_null()); }
     cluaiz_agents::memory::activity::record(line);
 }
@@ -58,7 +73,7 @@ fn current_folder(record: &mut RunRecord, root: &std::path::Path, agents: &std::
 }
 
 /// Makes the automation's session when it has none yet
-fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(SessionHeader, String)> {
+fn ensure_automation(project: &str, automation: &str, owner: Option<&str>) -> std::io::Result<(SessionHeader, String)> {
     let id = automation_session(project, automation);
     let project_id = if std::path::Path::new(project).is_absolute() { cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)? } else { project.to_string() };
     config::set_route(&id, Some(&project_id)).map_err(other)?;
@@ -71,7 +86,7 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
         project_id: Some(Some(project_id.clone())),
         kind: Some(Some("automation".into())),
         automation: Some(Some(automation.to_string())),
-        owner: Some(Some(OWNER.into())),
+        owner: Some(Some(owner.map_or_else(|| project_owner(project), str::to_string))),
         ..Default::default()
     };
     store.set_header(&id, change).map(|header| (header, project_id)).map_err(other)
@@ -146,7 +161,7 @@ impl RunStore for SessionRuns {
     }
 
     fn save(&self, record: &RunRecord) -> std::io::Result<()> {
-        let (parent, project_id) = ensure_automation(&record.key().project, &record.automation)?;
+        let (parent, project_id) = ensure_automation(&record.key().project, &record.automation, record.owner.as_deref())?;
         let id = run_session(&record.key());
         config::set_route(&id, Some(&project_id)).map_err(other)?;
         let change = HeaderChange {
@@ -156,7 +171,7 @@ impl RunStore for SessionRuns {
             parent: Some(Some(parent.id.clone())),
             automation: Some(Some(record.automation.clone())),
             run: Some(Some({ let mut current = record.clone(); if let Some(id) = &record.project_id { let folder = self.project_folder(id)?; current_folder(&mut current, &folder.root, &folder.agents)?; } serde_json::to_value(current).map_err(std::io::Error::other)? })),
-            owner: Some(parent.owner.clone()),
+            owner: Some(record.owner.clone().or(parent.owner)),
             ..Default::default()
         };
         store_for(&id).set_header(&id, change).map(|_| ()).map_err(other)

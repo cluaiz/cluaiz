@@ -176,7 +176,7 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         who["chat_id"] = json!(chat_id);
     }
     let data = json!({ "caller": who, "arguments": inputs });
-    let launched = match triggers::fire(&service, &offered.project, &name, &offered.spec.id, data).await {
+    let launched = match triggers::fire_as(&service, &offered.project, &name, &offered.spec.id, data, caller.user).await {
         Fired::Started(launched) => launched,
         Fired::Filtered => return Err(failed("filtered", format!("the tool trigger's filter did not let this call run {name}"), json!({}))),
         Fired::Duplicate => return Err(failed("duplicate", format!("the same call already ran {name} (dedupe)"), json!({}))),
@@ -185,9 +185,10 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         Fired::Failed(message) => return Err(failed("not_started", message, json!({}))),
     };
     let task_id = launched.task.get("task_id").and_then(Value::as_str).unwrap_or_default().to_string();
+    let holder = service::holder(service.saver(&offered.project, &name).ok().as_deref());
     let tasks = &state.cep.shared().tasks;
     loop {
-        match tasks.result("owner", &task_id, LOOK_MS).await {
+        match tasks.result(&holder, &task_id, LOOK_MS).await {
             Ok(record) => return answer(record),
             Err(error) if error.code == code::TIMEOUT => {
                 if let Some(run) = journal::find_run(&service.paths, &launched.run_id).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?.filter(|r| matches!(r.status, RunStatus::Waiting)) {

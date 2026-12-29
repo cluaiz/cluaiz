@@ -28,7 +28,9 @@ description: The shape of an automation run record returned by automations.runs,
   "parent": null,
   "rerun_of": null,
   "dry_run": false,
-  "attempt": 0
+  "attempt": 0,
+  "owner": "u_owner",
+  "made_by": "u_owner"
 }
 ```
 
@@ -50,6 +52,8 @@ description: The shape of an automation run record returned by automations.runs,
 | `rerun_of` | `{ run_id, from_step }` for `automations.rerun_from` |
 | `dry_run` | `true` for test runs |
 | `attempt` | How many times the run was resumed after a restart |
+| `owner` | The user who saved the automation; the run acts as this user. Left out when it is not known |
+| `made_by` | The user who started the run; left out when nobody did (a schedule, a file, a poll) |
 | `folder` | The folder of the automation's file when the run started; left out when it is not known |
 
 ## Step records

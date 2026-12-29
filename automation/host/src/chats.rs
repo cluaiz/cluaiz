@@ -43,10 +43,9 @@ fn automation_session(run: &RunInfo) -> String {
     crate::runs::automation_session(run.project_id.as_deref().unwrap_or(&run.project), &run.automation)
 }
 
-/// The user a run acts for: the owner of its automation's session
+/// The user a run acts for: who saved its automation, else the owner of its project
 pub(crate) fn run_user(run: &RunInfo) -> String {
-    let id = automation_session(run);
-    store_for(&id).header(&id).ok().flatten().map(|h| directory::owner_of(&h).to_string()).unwrap_or_else(|| directory::LOCAL_USER.to_string())
+    run.user.clone().unwrap_or_else(|| crate::runs::project_owner(run.project_id.as_deref().unwrap_or(&run.project)))
 }
 
 /// `state/chats.json` of the automation: the chats it made, by name

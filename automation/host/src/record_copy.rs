@@ -72,7 +72,7 @@ pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
         let org = project_org(&project_id).map_err(anyhow::Error::msg)?;
         let definitions = definitions(&store.agents)?;
         if kind == "automation" {
-            for (name, file, text) in definitions {
+            for (_, file, text) in definitions {
                 rows.push((format!("{project_id}/{file}"), org.clone(), text));
             }
             continue;

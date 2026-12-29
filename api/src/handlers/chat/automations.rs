@@ -116,6 +116,7 @@ pub async fn run(
     tool: &OfferedTool,
     arguments: &str,
     chat_id: Option<&str>,
+    user: Option<String>,
 ) -> Result<String, String> {
     let arguments: Map<String, Value> = match serde_json::from_str::<Value>(arguments) {
         Ok(Value::Object(map)) => map,
@@ -125,6 +126,7 @@ pub async fn run(
     let caller = Caller {
         kind: "chat",
         chat_id: chat_id.map(String::from),
+        user,
         confirmed: true,
     };
     let call = extensions::call_tool(state, &tool.tool, arguments, caller)

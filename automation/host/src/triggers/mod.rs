@@ -299,8 +299,14 @@ impl Place {
     }
 }
 
-/// One event of a trigger: the automation is read again, checked, and a run starts if every check passes
+/// One event of a trigger, which no user started
 pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, data: Value) -> Fired {
+    fire_as(service, project, name, id, data, None).await
+}
+
+/// The automation is read again, checked, and a run starts if every check passes. `made_by`: the user
+/// whose chat or program called it
+pub async fn fire_as(service: &Arc<Service>, project: &str, name: &str, id: &str, data: Value, made_by: Option<String>) -> Fired {
     let store = match service.store_at(project) { Ok(store) => store, Err(error) => return Fired::Failed(error.to_string()) };
     let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return Fired::Gone, Err(error) => return Fired::Failed(error.to_string()) };
     let Ok(automation) = file.automation else { return Fired::Gone };
@@ -341,7 +347,8 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     }
     let mode = concurrency(&automation);
     let folder = file.path.parent().map(std::path::PathBuf::from);
-    let launch = Launch { automation: automation.clone(), project: project.to_string(), permissions: settings["permissions"].clone(), inputs, trigger: trigger_data, dry_run: false, mocks: Default::default(), mode, principal: "owner".into(), parent: Value::Null, folder };
+    let user = match service.saver(project, name) { Ok(user) => user, Err(error) => return Fired::Failed(error.to_string()) };
+    let launch = Launch { automation: automation.clone(), project: project.to_string(), permissions: settings["permissions"].clone(), inputs, trigger: trigger_data, dry_run: false, mocks: Default::default(), mode, principal: service::holder(Some(&user)), parent: Value::Null, folder, owner: Some(user), made_by };
     match service.launch(service.runner(catalog), launch) {
         Ok(launched) => {
             if let Err(error) = state::count(&owner, id, Count::Runs).and_then(|()| state::worked(&owner, id)) {

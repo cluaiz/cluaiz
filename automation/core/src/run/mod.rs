@@ -56,6 +56,9 @@ pub struct RunRequest {
     pub rerun_of: Value,
     /// The folder of the automation's file: `code` modules are found there
     pub folder: Option<std::path::PathBuf>,
+    /// Whom the run belongs to, and who started it (`RunRecord`)
+    pub owner: Option<String>,
+    pub made_by: Option<String>,
 }
 
 /// A run written to disk, ready to start
@@ -270,6 +273,8 @@ impl Runner {
             dry_run: request.dry_run,
             attempt: 0,
             folder: request.folder.as_ref().map(|d| d.display().to_string()),
+            owner: request.owner.clone(),
+            made_by: request.made_by.clone(),
         };
         drop(project);
         let dir = RunDir::create(&self.paths, &record, &request.automation, &trigger).map_err(|e| AutomationError::new(Kind::Unavailable, format!("cannot write the run: {e}")))?;
@@ -296,6 +301,8 @@ impl Runner {
             dry_run: record.dry_run,
             mocks: Map::new(),
             run_id: record.run_id.clone(),
+            owner: record.owner.clone(),
+            made_by: record.made_by.clone(),
             task_id: record.task_id.clone(),
             parent: record.parent.clone(),
             rerun_of: record.rerun_of.clone(),
@@ -342,7 +349,7 @@ impl Runner {
             // Steps that finished before the restart are counted once, whether or not run.json saw them
             record.steps_done = done.len() as u64;
         }
-        let info = RunInfo { project_id: record.project_id.clone(), automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone(), files: Some(dir.files()) };
+        let info = RunInfo { project_id: record.project_id.clone(), automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), user: record.owner.clone(), permissions: request.permissions.clone(), folder: request.folder.clone(), files: Some(dir.files()) };
         let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous.as_ref().cloned().unwrap_or_default(), self.paths.root());
         let shared = Shared {
             dir,

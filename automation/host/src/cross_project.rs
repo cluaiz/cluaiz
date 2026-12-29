@@ -11,8 +11,8 @@ fn names(value: &Value, field: &str, id: &str) -> bool {
     value[field].as_array().is_some_and(|list| list.iter().any(|v| v.as_str() == Some(id)))
 }
 
-/// The organisation of a project that may take part in a cross-project run
-fn project(id: &str) -> Result<String, AutomationError> {
+/// The organisation of a project that may take part in a cross-project run of `user`
+fn project(id: &str, user: &str) -> Result<String, AutomationError> {
     if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) {
         return Err(denied("Use a registered project id for a cross-project run"));
     }
@@ -20,7 +20,7 @@ fn project(id: &str) -> Result<String, AutomationError> {
     let org = found.ok_or_else(|| denied("Cross-project run project no longer exists"))?.project.org();
     let org = directory::org(&org).map_err(unavailable)?.ok_or_else(|| denied("Organisation no longer exists"))?;
     if org.deleting_after.is_some() { return Err(denied("Organisation pending deletion cannot run cross-project automations")); }
-    if !directory::manages(&org.id, directory::LOCAL_USER).map_err(unavailable)? { return Err(denied("Project owner membership required")); }
+    if !directory::manages(&org.id, user).map_err(unavailable)? { return Err(denied("Project owner membership required")); }
     Ok(org.id)
 }
 
@@ -31,12 +31,12 @@ fn grants(source: &Value, destination: &Value, source_id: &str, target_id: &str)
     Ok(())
 }
 
-pub fn authorize(service: &Service, source: &str, source_name: &str, target: &str, name: &str, granted: &Value, parent: &Value) -> Result<(), AutomationError> {
+pub fn authorize(service: &Service, user: &str, source: &str, source_name: &str, target: &str, name: &str, granted: &Value, parent: &Value) -> Result<(), AutomationError> {
     if parent["ancestors"].as_array().is_some_and(|a| a.iter().any(|p| p["project"] == target && p["automation"] == name)) {
         return Err(denied("Nested automation cycle rejected"));
     }
     if source == target { return Ok(()); }
-    if project(source)? != project(target)? { return Err(denied("Cross-organisation runs are not allowed")); }
+    if project(source, user)? != project(target, user)? { return Err(denied("Cross-organisation runs are not allowed")); }
     let from = service.store_at(source).map_err(unavailable)?;
     let to = service.store_at(target).map_err(unavailable)?;
     if from.find(source_name).map_err(unavailable)?.is_none() || to.find(name).map_err(unavailable)?.is_none() {
@@ -55,9 +55,10 @@ pub fn check_run(service: &Service, run: &RunInfo, parent: &Value) -> Result<(),
     let target = run.project_id.as_deref().unwrap_or(&run.project);
     if source == target { return Ok(()); }
     let source_name = parent["automation"].as_str().ok_or_else(|| denied("Missing parent automation"))?;
-    project(source)?;
+    let user = crate::chats::run_user(run);
+    project(source, &user)?;
     let source_settings = service.store_at(source).map_err(unavailable)?.settings(source_name).map_err(unavailable)?;
-    authorize(service, source, source_name, target, &run.automation, &source_settings["permissions"], parent)?;
+    authorize(service, &user, source, source_name, target, &run.automation, &source_settings["permissions"], parent)?;
     let settings = service.store_at(target).map_err(unavailable)?.settings(&run.automation).map_err(unavailable)?;
     if !permissions::covers(&settings["permissions"], &run.permissions) {
         return Err(denied("Child automation permissions were revoked"));

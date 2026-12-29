@@ -41,6 +41,14 @@ Every `automations.*` method and every `automation.*` event asks who may open th
 and the project do not exist; a viewer of the organisation reads and starts or changes nothing. Tests:
 `test_project_org.rs`.
 
+**Whose a run is.** The automation's settings in the Engine keep who saved it last (`made_by`; never its
+file, which can be copied). A run belongs to that person (`owner` in its record; the project's owner when
+nobody is named) and says who started it (`made_by`; empty for a schedule, a file or a poll). Its steps act
+as its owner, so `call` steps reach that person's chats and projects within the permissions of the
+automation, and nobody else's. `service.rs::launch` refuses a run whose owner may no longer change the
+project (`saver_has_no_access`). A saved connection of the machine is used only by the runs of the
+machine's own user. A run nobody waits for is a task of its owner.
+
 Database restores write definitions into the matching project and JSON state into the matching automation session. Unknown projects, foreign owners and conflicting formats stop the copy.
 For an offline files-to-database copy, the Automation extension exports native definitions and
 saved state for registered and open projects and folders already recorded in its settings. It uses

@@ -37,11 +37,11 @@ async fn bilateral_grants_rename_revocation_and_deletion() -> anyhow::Result<()>
     let grants = json!({"projects":[target_id]});
     let accepts = json!({"run_from":[source_id]});
     let parent = json!({"project":source_id,"automation":"same","ancestors":[{"project":source_id,"automation":"same"}]});
-    assert!(authorize(&service, source_id, "same", target_id, "same", &grants, &parent).is_err());
+    assert!(authorize(&service, "u_owner", source_id, "same", target_id, "same", &grants, &parent).is_err());
     from.set_settings("same", &json!({"permissions":grants}))?;
     to.set_settings("same", &json!({"permissions":accepts}))?;
-    assert!(authorize(&service, source_id, "same", target_id, "same", &grants, &parent).is_ok());
-    let run = RunInfo { automation:"same".into(), project:to.project_text(), project_id:Some(target_id.clone()),
+    assert!(authorize(&service, "u_owner", source_id, "same", target_id, "same", &grants, &parent).is_ok());
+    let run = RunInfo { user:None, automation:"same".into(), project:to.project_text(), project_id:Some(target_id.clone()),
         run_id:"run_cross040".into(), permissions:accepts.clone(), folder:None, files:None };
     assert!(check_run(&service, &run, &parent).is_ok());
     let old_local_parent = json!({"project":destination.work_dir,"automation":"older-local-parent"});
@@ -56,7 +56,7 @@ async fn bilateral_grants_rename_revocation_and_deletion() -> anyhow::Result<()>
     assert!(check_run(&service, &run, &parent).is_err(), "source revocation after wait");
     from.set_settings("same", &json!({"permissions":grants}))?;
     let cycle = json!({"ancestors":[{"project":target_id,"automation":"same"}]});
-    assert!(authorize(&service, source_id, "same", target_id, "same", &grants, &cycle).is_err());
+    assert!(authorize(&service, "u_owner", source_id, "same", target_id, "same", &grants, &cycle).is_err());
     directory::save_org(&directory::Org { id:"org_cross040".into(), name:"fixture".into(),
         owner:directory::LOCAL_USER.into(), ..Default::default() })?;
     let mut user = directory::ensure_user(directory::LOCAL_USER)?;
@@ -68,7 +68,7 @@ async fn bilateral_grants_rename_revocation_and_deletion() -> anyhow::Result<()>
     there.save("same", Format::Json, text)?;
     there.set_settings("same", &json!({"permissions":accepts}))?;
     let to_foreign = json!({"projects":[foreign]});
-    let refused = authorize(&service, source_id, "same", &foreign, "same", &to_foreign, &parent).unwrap_err();
+    let refused = authorize(&service, "u_owner", source_id, "same", &foreign, "same", &to_foreign, &parent).unwrap_err();
     assert_eq!(refused.message, "Cross-organisation runs are not allowed");
     user.active_org = None;
     directory::save_user(&user)?;

@@ -99,6 +99,9 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         principal: call.principal.id.clone(),
         parent: Value::Null,
         folder,
+        // Not saved: it is the caller's own
+        owner: expected.is_none().then(|| call.principal.user.clone()),
+        made_by: Some(call.principal.user.clone()),
     };
     let launched = service.launch(service.runner(catalog), launch)?;
     Ok(json!({ "task": launched.task, "run_id": launched.run_id, "status": launched.status }))
@@ -287,6 +290,9 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
         parent: earlier.parent.clone(),
         rerun_of: json!(earlier.run_id),
         folder: file.as_ref().and_then(|f| f.path.parent().map(std::path::PathBuf::from)),
+        // An automation that is not saved is run again as its caller's own
+        owner: Some(if file.is_some() { service.saver(&earlier.project, &earlier.automation).map_err(|error| common::io("cannot read automation settings", error))? } else { call.principal.user.clone() }),
+        made_by: Some(call.principal.user.clone()),
     };
     let runner = service.runner(catalog);
     let created = runner.rerun(request, &earlier, &params.from).map_err(|error| match error.kind.as_str() {

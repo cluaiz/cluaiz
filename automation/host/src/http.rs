@@ -34,7 +34,7 @@ fn scope(run: &RunInfo, input: &Value) -> Result<Option<http::connection::Scope>
             let root = project.work_dir.canonicalize().map_err(|_| error(Kind::Unavailable, "Cannot resolve upload root"))?;
             if !principal.within_roots(&root) { return Err(error(Kind::Permission, "Upload root needs a confirmed folder grant")); }
         }
-        Some(http::connection::Scope::owner(&project.work_dir, true)
+        Some(http::connection::Scope::owner(&project.work_dir, crate::chats::run_user(run) == cluaiz_cep::LOCAL_USER)
             .map_err(|_| error(Kind::Permission, "Protected HTTP requires an authorised project in the active organisation"))?)
     } else { None };
     Ok(scope)
@@ -70,7 +70,7 @@ mod tests {
     use super::*;
     #[test]
     fn only_confirmed_exact_http_calls_reach_the_approval_path() {
-        let mut run = RunInfo { automation:"fixture".into(), project:"fixture".into(), project_id:Some("fixture".into()),
+        let mut run = RunInfo { user:None, automation:"fixture".into(), project:"fixture".into(), project_id:Some("fixture".into()),
             run_id:"run_fixture".into(), permissions:json!({}), folder:None, files:None };
         let mut params = json!({"kind":"plugin","name":"http-request","fn":"http_request","input":{"url":"https://example.org/","method":"DELETE"}});
         assert!(protected("tools.call", &params));

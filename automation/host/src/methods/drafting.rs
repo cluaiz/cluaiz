@@ -56,7 +56,7 @@ impl<'a> Talk<'a> {
     }
 
     pub async fn ask(&mut self, messages: &[Value], schema: Option<&Value>) -> Result<AskAnswer, AutomationError> {
-        let info = cluaiz_automation::host::RunInfo { project_id: None, automation: "draft".into(), project: "user".into(), run_id: String::new(), permissions: Value::Null, folder: None, files: None };
+        let info = cluaiz_automation::host::RunInfo { project_id: None, automation: "draft".into(), project: "user".into(), run_id: String::new(), user: None, permissions: Value::Null, folder: None, files: None };
         let request = |schema: Option<&Value>| AskRequest { model: self.model.clone(), messages: messages.to_vec(), output_schema: schema.cloned(), temperature: Some(0.2), ..Default::default() };
         let schema = if self.schema_refused { None } else { schema };
         let answer = match self.once(&info, request(schema)).await {
@@ -336,6 +336,8 @@ async fn test_run(service: &Arc<service::Service>, principal: &cluaiz_cep::Princ
         principal: principal.id.clone(),
         parent: Value::Null,
         folder: None,
+        owner: Some(principal.user.clone()),
+        made_by: Some(principal.user.clone()),
     };
     let catalog = service.snapshot().await;
     let launched = match service.launch(service.runner(catalog), launch) {

@@ -43,7 +43,7 @@ pub(crate) fn expand_home(path: &str) -> PathBuf {
 }
 
 /// The run's principal: the automation's scopes (never admin) and its folders that still lead where
-/// the user confirmed them, plus the folders of the
+/// the user confirmed them; its user is the run's, so it opens what that user may open, plus the folders of the
 /// tools it may run (the Engine checks a tool's folder against the caller's roots)
 pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
     let list = |field: &str| -> Vec<String> { run.permissions.get(field).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect() };
@@ -70,7 +70,7 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
             roots.push(root);
         }
     }
-    Principal { groups: None, id: format!("automation:{}", run.automation), user: format!("u_automation_{}", run.automation.replace(|c: char| !c.is_ascii_alphanumeric(), "_")), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
+    Principal { groups: None, id: format!("automation:{}", run.automation), user: crate::chats::run_user(run), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
 }
 
 /// A CEP error as a step error, with its `data` kept in `details`

@@ -209,6 +209,8 @@ async fn read_only(w: &World) -> Result<()> {
         principal: "owner".into(),
         parent: Value::Null,
         folder: None,
+        owner: None,
+        made_by: None,
     };
     let launched = service.launch(service.runner(service.snapshot().await), launch).map_err(|e| anyhow!("{e:?}"))?;
     let done = w.ended(&launched.task).await?;

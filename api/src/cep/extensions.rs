@@ -23,6 +23,8 @@ pub struct Caller {
     pub kind: &'static str,
     /// The chat, for a call from a chat
     pub chat_id: Option<String>,
+    /// The user whose chat or program calls, when it is known
+    pub user: Option<String>,
     /// The user already said yes to this call (a chat's approval card): the tool does not ask again
     pub confirmed: bool,
 }

@@ -13,6 +13,8 @@ pub struct RunInfo {
     pub project: String,
     pub project_id: Option<String>,
     pub run_id: String,
+    /// The user it acts for: who saved the automation. None: not known
+    pub user: Option<String>,
     /// The automation's `permissions` (as confirmed by the user)
     pub permissions: Value,
     /// The folder of the automation's file, when known

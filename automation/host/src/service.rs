@@ -68,6 +68,19 @@ pub struct Launch {
     pub parent: Value,
     /// The folder of the automation file (`code` modules are found there)
     pub folder: Option<std::path::PathBuf>,
+    /// Whom the run belongs to; None: who saved the automation (`runs::saver`)
+    pub owner: Option<String>,
+    /// The user who starts it; None: a trigger does
+    pub made_by: Option<String>,
+}
+
+/// The caller id that holds the task of a run nobody waits for: the machine's own user reads its own with
+/// `tasks.get`; a run of another person is read with `automations.run_get`, by who may open its project
+pub fn holder(user: Option<&str>) -> String {
+    match user {
+        Some(user) if user != cluaiz_cep::LOCAL_USER => format!("user:{user}"),
+        _ => "owner".into(),
+    }
 }
 
 pub struct Launched {
@@ -133,6 +146,15 @@ impl Service {
     /// The automations of one project folder
     pub fn store_at(&self, project: &str) -> std::io::Result<Store> {
         Store::new(self.paths.clone(), std::path::Path::new(project))
+    }
+
+    /// Whom the runs of a saved automation belong to: who saved it last, else the project's owner
+    pub fn saver(&self, project: &str, name: &str) -> std::io::Result<String> {
+        let store = self.store_at(project)?;
+        match store.settings(name)?["made_by"].as_str() {
+            Some(user) => Ok(user.to_string()),
+            None => Ok(crate::runs::project_owner(&store.scope_text())),
+        }
     }
 
     pub async fn snapshot(&self) -> Snapshot {
@@ -230,7 +252,17 @@ impl Service {
 
     /// Creates a run and starts it: `automations.run` and every trigger come here
     pub fn launch(self: &Arc<Self>, runner: Runner, launch: Launch) -> Result<Launched, CepError> {
-        let Launch { automation, project, permissions, inputs, trigger, dry_run, mocks, mode, principal, parent, folder } = launch;
+        let Launch { automation, project, permissions, inputs, trigger, dry_run, mocks, mode, principal, parent, folder, owner, made_by } = launch;
+        let owner = match owner {
+            Some(owner) => owner,
+            None => self.saver(&project, automation["name"].as_str().unwrap_or_default()).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?,
+        };
+        // Who saved it may have left the organisation of the project since: then nothing runs in it any more
+        let scope = project_scope(&project);
+        let role = cluaiz_agents::workspace::project_role(&owner, &scope).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+        if role.is_none_or(|role| role == "viewer") {
+            return Err(CepError::conflict("saver_has_no_access", "the person who saved this automation may not change its project any more; save it again"));
+        }
         let request = RunRequest {
             automation,
             project: project.clone(),
@@ -244,6 +276,8 @@ impl Service {
             parent,
             rerun_of: Value::Null,
             folder,
+            owner: Some(owner),
+            made_by,
         };
         let created = runner.create(request).map_err(|e| CepError::unavailable("automation_storage", e.message))?;
         let run_id = created.run_id().to_string();
@@ -267,7 +301,7 @@ impl Service {
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);
                 let created = match runner.reopen(run.clone(), permissions) { Ok(Some(created)) => created, Ok(None) => continue, Err(error) => { tracing::error!("Automation reopen failed: {error}"); continue; } };
-                match service.start(runner, created, "owner", &concurrency(&automation)) {
+                match service.start(runner, created, &holder(run.owner.as_deref()), &concurrency(&automation)) {
                     Ok(_) => tracing::info!("Automation: run {} of {} goes on after a restart", run.run_id, run.automation),
                     Err(error) => tracing::warn!("Automation: run {} of {} could not go on: {}", run.run_id, run.automation, error.message),
                 }

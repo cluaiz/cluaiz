@@ -133,7 +133,8 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
     let path = store.save_inner(&name, format, &text).map_err(|e| common::io("cannot write the automation file", e))?;
     let enabled = params.enable.unwrap_or(true);
     let switched_off = store.settings_inner(&name).map_err(|error| common::io("cannot read automation settings", error))?["disabled_triggers"].clone();
-    store.set_settings_inner(&name, &json!({ "enabled": enabled, "permissions": kept, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text() })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    store.set_settings_inner(&name, &json!({ "enabled": enabled, "permissions": kept, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text(), "made_by": call.principal.user })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    crate::runs::belongs(&store.scope_text(), &name, &call.principal.user).map_err(|e| common::io("cannot keep the automation's settings", e))?;
         let file = store.find_inner(&name).map_err(|error| common::io("cannot read automations", error))?.ok_or_else(|| common::not_found(&name))?;
         (path, wanted, file)
     };

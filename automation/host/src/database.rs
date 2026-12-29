@@ -28,7 +28,7 @@ pub async fn execute(door: &EngineDoor, run: &RunInfo, params: &Value) -> Result
     let project = cluaiz_agents::workspace::projects::Projects::shared().get(project)
         .map_err(|_|error(Kind::Unavailable,"Cannot resolve database project"))?
         .ok_or_else(||error(Kind::Permission,"Database project no longer exists"))?;
-    let scope = Scope::owner(&project.work_dir,true).map_err(|_|error(Kind::Permission,"Database project or organisation not authorised"))?;
+    let scope = Scope::owner(&project.work_dir,crate::chats::run_user(run) == cluaiz_cep::LOCAL_USER).map_err(|_|error(Kind::Permission,"Database project or organisation not authorised"))?;
     let name = params["name"].as_str().unwrap_or("");
     let method = format!("mcp:{name}");
     let call = database::Call::prepare(scope,name,params["fn"].as_str(),params["input"].clone())
@@ -54,7 +54,7 @@ mod tests {
     use super::*;
     #[test]
     fn exact_write_grants_and_no_model_approval_fields() {
-        let mut run = RunInfo { automation:"fixture".into(),project:"fixture".into(),project_id:Some("fixture".into()),
+        let mut run = RunInfo { user:None, automation:"fixture".into(),project:"fixture".into(),project_id:Some("fixture".into()),
             run_id:"run_fixture".into(),permissions:json!({}),folder:None,files:None };
         let mut params = json!({"kind":"mcp","name":"sql-database-write","fn":"execute_sql","input":{"sql":"UPDATE fixture SET n=1"}});
         assert!(protected("tools.call",&params));

@@ -115,7 +115,7 @@ async fn answer(state: &Arc<AppState>, method: &str, params: Map<String, Value>)
                 Some(Value::Object(arguments)) => arguments.clone(),
                 Some(_) => return Err(CepError::invalid_params("`arguments` must be an object", Vec::new(), None)),
             };
-            let caller = super::extensions::Caller { kind: "mcp", chat_id: None, confirmed: false };
+            let caller = super::extensions::Caller { kind: "mcp", chat_id: None, user: Some(MCP.user.clone()), confirmed: false };
             if let Some(call) = super::extensions::call_tool(state, &name, arguments.clone(), caller) {
                 return Ok(tool_result(call.await));
             }

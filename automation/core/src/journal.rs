@@ -216,6 +216,12 @@ pub struct RunRecord {
     /// The folder of the automation's file when the run started (`code` modules are found there)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// The user it belongs to and acts for: who saved the automation (who ran it, when it is not saved)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// The user who started it; none when a trigger did, or when it is not known
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<String>,
 }
 
 impl RunRecord {
