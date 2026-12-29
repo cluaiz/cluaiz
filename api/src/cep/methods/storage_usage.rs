@@ -66,7 +66,8 @@ fn finish_top(mut items: Vec<LargestItem>) -> Vec<LargestItem> {
     items
 }
 fn disk_for(home: &Path) -> Option<DiskInfo> {
-    let target = norm(home);
+    // A resolved path of Windows starts with `\\?\`, a mount point does not
+    let target = PathBuf::from(crate::cep::roots::display(&norm(home)));
     let disks = sysinfo::Disks::new_with_refreshed_list();
     let d = disks.iter().filter(|d| target.starts_with(d.mount_point()) && d.total_space() > 0).max_by_key(|d| d.mount_point().as_os_str().len())?;
     let raw = d.mount_point().to_string_lossy();
@@ -116,7 +117,14 @@ pub(crate) fn scan_home_with_models(env: &EnvironmentManager, backup_dir: &Path,
     }
     rec(UsageKind::Downloads, db, Some(dc), di);
     let eng = walk_dir(&env.bin_dir(), &claimed); claimed.insert(norm(&env.bin_dir())); rec(UsageKind::Engine, eng.bytes, None, Vec::new());
-    let (bk, bki) = scan_children(backup_dir, &claimed, |_, s| (s.into(), s.into())); claimed.insert(norm(backup_dir)); rec(UsageKind::Backups, bk.bytes, Some(bk.files), bki);
+    // The home may lie in the backup folder: it is no backup, and its parts count below
+    let (homes, backups) = ([norm(&env.local_dir), norm(&env.global_dir)], norm(backup_dir));
+    let (bk, bki) = if homes.contains(&backups) { (DirSum::default(), Vec::new()) } else {
+        let skip = claimed.iter().chain(&homes).cloned().collect();
+        scan_children(backup_dir, &skip, |_, s| (s.into(), s.into()))
+    };
+    if !homes.iter().any(|home| home.starts_with(&backups)) { claimed.insert(backups); }
+    rec(UsageKind::Backups, bk.bytes, Some(bk.files), bki);
     let sess = env.global_dir.join("memory").join("sessions");
     let (ch, chi) = scan_children(&sess, &claimed, |p, s| (s.into(), json_str(&p.join("session.json"), "title").unwrap_or_else(|| s.into())));
     claimed.insert(norm(&sess)); rec(UsageKind::Chats, ch.bytes, Some(ch.files), chi);

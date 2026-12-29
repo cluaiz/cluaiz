@@ -140,3 +140,22 @@ fn concurrent_file_removal_does_not_abort_scan() {
     handle.join().unwrap();
     assert_eq!(snap.kinds.len(), 10);
 }
+
+#[test]
+fn a_home_inside_the_backup_folder_counts_once() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("home");
+    write_sized(&home.join("logs/a.log"), 300);
+    write_sized(&root.path().join("old.zip"), 50);
+    for (place, bytes) in [(root.path().to_path_buf(), 350), (home.clone(), 300)] {
+        let snap = scan_home_with_models(&env_at(&home), &place, Vec::new());
+        assert_eq!(snap.used_bytes, bytes, "{place:?}");
+    }
+}
+
+#[test]
+fn the_disk_of_the_home_is_found() {
+    let home = tempfile::tempdir().unwrap();
+    let disk = disk_for(home.path()).expect("the disk of the temporary folder");
+    assert!(disk.total_bytes >= disk.free_bytes && disk.total_bytes > 0 && !disk.name.is_empty());
+}
