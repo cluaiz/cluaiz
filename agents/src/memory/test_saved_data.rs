@@ -1,10 +1,10 @@
 //! Saved records in every kind of store: files and SQLite always, Postgres and MongoDB when
 //! `CLUAIZ_TEST_SAVED_POSTGRES_URL` / `CLUAIZ_TEST_SAVED_MONGODB_URL` name a server. Each test runs in an Engine
 //! home of its own; ids carry a random part, so a database may be used again.
-use super::backends::{block, config::{self, StorageConfig}};
+use super::backends::{block, config::{self, StorageConfig}, document::DocumentBackend, sql::SqlBackend, Generic};
 use super::directory::{self, Member, Org};
 use super::notes::NoteStore;
-use super::{store_for, HeaderChange, NewEvent, SessionHeader};
+use super::{store_for, EventStore, HeaderChange, NewEvent, SessionHeader};
 use crate::workspace::projects::Projects;
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
@@ -246,6 +246,32 @@ fn a_record_that_cannot_be_read_stops_nothing_and_stays() -> Result<()> {
         assert!(NoteStore::shared().all()?.iter().any(|n| n.id == data.note) || data.store == "files");
         let named = super::unreadable::list();
         assert!(!named.iter().any(|r| KINDS.iter().any(|kind| r.kind == *kind && r.id == data.id(kind))) || data.store == "files", "{named:?}");
+        Ok(())
+    })
+}
+
+/// Two Engines on one database write one record at the same moment: both writes are taken, and the store does not
+/// count as away
+#[test]
+fn two_writers_of_one_record_do_not_refuse_each_other() -> Result<()> {
+    in_every_store("two_writers_of_one_record_do_not_refuse_each_other", |data| {
+        if data.store == "files" { return Ok(()); }
+        let (kind, both) = (format!("t{}", &uuid::Uuid::new_v4().simple().to_string()[..20]), std::sync::Barrier::new(2));
+        let write = || -> Result<()> {
+            // A connection of its own, as another Engine has it
+            let wait = std::time::Duration::from_secs(10);
+            let store: Box<dyn EventStore> = match data.store.as_str() {
+                "mongodb" => Box::new(Generic::new(DocumentBackend::connect(&data.url, None, wait)?)),
+                _ => Box::new(Generic::new(SqlBackend::connect(&data.url, wait)?)),
+            };
+            // The other writer waits for each round, so an error ends the test only after the last one
+            let rounds = (0..60).map(|n| { both.wait(); store.put_record(&kind, &n.to_string(), &data.org, "body") });
+            rounds.collect::<Vec<_>>().into_iter().collect()
+        };
+        let (one, two) = std::thread::scope(|threads| { let other = threads.spawn(write); (write(), other.join().unwrap()) });
+        one?;
+        two?;
+        assert_eq!(config::record_store("db")?.records(&kind)?.len(), 60);
         Ok(())
     })
 }

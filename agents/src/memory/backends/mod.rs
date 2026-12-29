@@ -132,7 +132,7 @@ pub trait Backend: Send + Sync {
 /// database); past that the append fails and the caller (the outbox) tries later
 const SEQ_RETRIES: usize = 8;
 
-/// A refused insert because the (session, seq) key is taken (SQLite, Postgres, MySQL wording)
+/// A refused insert because the key, (session, seq) or a record's, is taken (SQLite, Postgres, MySQL wording)
 fn is_seq_conflict(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
     ["UNIQUE constraint", "duplicate key", "Duplicate entry", "E11000"].iter().any(|m| text.contains(m))
@@ -181,7 +181,16 @@ fn apply(mut header: SessionHeader, change: HeaderChange) -> SessionHeader {
 }
 
 impl<B: Backend> EventStore for Generic<B> {
-    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.backend.put_record(kind, id, org, body) }
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+        let mut attempt = 0;
+        loop {
+            match self.backend.put_record(kind, id, org, body) {
+                // Another Engine on this database wrote the same record at the same moment
+                Err(error) if attempt < SEQ_RETRIES && is_seq_conflict(&error) => { attempt += 1; append_backoff(attempt); }
+                result => return result,
+            }
+        }
+    }
     fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.backend.record(kind, id) }
     fn records(&self, kind: &str) -> Result<Vec<String>> { self.backend.records(kind) }
     fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.backend.delete_record(kind, id) }
