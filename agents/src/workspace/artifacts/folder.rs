@@ -11,10 +11,13 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 const VERSIONS: &str = "versions";
-/// A folder being written; it becomes visible with one rename
-pub(super) const PART: &str = ".part-";
+/// A folder being written or removed; it becomes an item, or is none any more, with one rename
+const PART: &str = ".part-";
+/// Such a folder is left over after this time
+const LEFT_OVER: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_RECORD_BYTES: u64 = 4 * 1024 * 1024;
 /// Saves remembered per artifact, so that a client may repeat them
 const MAX_SEEN: usize = 1000;
@@ -228,6 +231,7 @@ pub(super) fn save_record(folder: &Path, record: &Record) -> std::io::Result<()>
 /// A new folder with its first version, visible only when it is complete
 pub(super) fn create(place: &Path, record: &mut Record, bytes: &[u8]) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(place)?;
+    sweep(place);
     let base = names::name(&record.title, record.kind);
     let (name, folder) = (1u32..)
         .map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") })
@@ -236,7 +240,7 @@ pub(super) fn create(place: &Path, record: &mut Record, bytes: &[u8]) -> std::io
         .ok_or(std::io::ErrorKind::AlreadyExists)?;
     record.file = format!("{base}.{}", record.current().map_or("txt", |v| v.extension.as_str()));
     record.folder = name;
-    let part = place.join(format!("{PART}{}", uuid::Uuid::new_v4().simple()));
+    let part = part(place);
     let done = (|| {
         std::fs::create_dir_all(part.join(VERSIONS))?;
         write(&part.join(&record.file), bytes)?;
@@ -248,6 +252,20 @@ pub(super) fn create(place: &Path, record: &mut Record, bytes: &[u8]) -> std::io
         return Err(error);
     }
     Ok(folder)
+}
+
+fn part(root: &Path) -> PathBuf {
+    root.join(format!("{PART}{}", uuid::Uuid::new_v4().simple()))
+}
+
+/// Removes folders that a stopped Engine left half written or half removed
+fn sweep(root: &Path) {
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let age = || SystemTime::now().duration_since(entry.metadata().ok()?.modified().ok()?).ok();
+        if entry.file_name().to_string_lossy().starts_with(PART) && age().is_some_and(|age| age > LEFT_OVER) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 /// Makes `bytes` the newest version and drops the oldest ones over `keep` (0: keep all)
@@ -328,13 +346,25 @@ pub(super) fn content(folder: &Path, record: &Record, version: &Version) -> Resu
     std::fs::read(real).map_err(gone)
 }
 
-/// Removes what the Engine wrote, the record last: a removal cut short is still in Trash and is
-/// finished later. A folder in which the user put other files stays with them.
+/// Its folder leaves the list with one
+/// rename, so a file that a program holds open on Windows is an error and the item stays whole. A folder
+/// in which the user put other files stays with them; then the record goes last.
 pub(super) fn remove(folder: &Path, record: &Record) -> std::io::Result<()> {
+    let damaged = format!("{}.damaged", names::RECORD);
+    let ours = |name: &str| [&record.file, VERSIONS, names::RECORD, &damaged].contains(&name);
+    let mut others = false;
+    for entry in std::fs::read_dir(folder)? {
+        others |= !ours(&entry?.file_name().to_string_lossy());
+    }
+    if let (false, Some(root)) = (others, folder.parent()) {
+        let part = part(root);
+        std::fs::rename(folder, &part)?;
+        // What cannot go now goes with the next `sweep` after a day
+        let _ = std::fs::remove_dir_all(part);
+        return Ok(());
+    }
     absent(std::fs::remove_file(folder.join(&record.file)))?;
     absent(std::fs::remove_dir_all(folder.join(VERSIONS)))?;
-    absent(std::fs::remove_file(folder.join(format!("{}.damaged", names::RECORD))))?;
-    absent(std::fs::remove_file(folder.join(names::RECORD)))?;
-    let _ = std::fs::remove_dir(folder);
-    Ok(())
+    absent(std::fs::remove_file(folder.join(damaged)))?;
+    absent(std::fs::remove_file(folder.join(names::RECORD)))
 }

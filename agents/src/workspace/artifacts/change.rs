@@ -4,12 +4,9 @@
 use super::{folder, names, now, personal, places, projects, stamp, Error, Item, Kind, Place, Version, Viewer};
 use crate::memory::directory;
 use folder::{Record, Seen};
-use std::time::{Duration, SystemTime};
 
 /// Longest key and message id a client may send
 const KEY_BYTES: usize = 200;
-/// A folder left half written by a stopped Engine is removed after this time
-const LEFT_OVER: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// What a client saves
 pub struct New {
@@ -207,8 +204,7 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     Ok((own, from))
 }
 
-/// Removes what is in Trash for longer than the setting, in every place, and folders a stopped
-/// Engine left half written. Returns the removed items with the user whose own place they were in.
+/// Removes what is in Trash for longer than the setting, in every place. Returns the removed items with the user whose own place they were in.
 pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<(Item, String)>, Error> {
     let days = settings().trash_days;
     let _guard = projects::lock();
@@ -218,12 +214,6 @@ pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<(Item, Strin
     let mut removed = Vec::new();
     let oldest = stamp(at - chrono::Duration::days(days.into()));
     for (place, user) in all {
-        for entry in std::fs::read_dir(&place.folder).into_iter().flatten().flatten() {
-            let old = || entry.metadata().and_then(|data| data.modified()).is_ok_and(|at| SystemTime::now().duration_since(at).is_ok_and(|age| age > LEFT_OVER));
-            if entry.file_name().to_string_lossy().starts_with(folder::PART) && old() {
-                let _ = std::fs::remove_dir_all(entry.path());
-            }
-        }
         if days == 0 {
             continue;
         }

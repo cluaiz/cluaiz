@@ -399,6 +399,14 @@ fn a_save_cut_short_at_any_step_leaves_the_old_version() -> Result<()> {
         std::fs::create_dir_all(part.join("versions"))?;
         std::fs::write(part.join("Half.html"), "<ht")?;
         assert_eq!(w.list(OWNER, json!({})).await?.len(), 1);
+        w.page(OWNER, &chat, "m3", "Other", "<html>").await?;
+        assert!(part.exists());
+        #[cfg(unix)]
+        {
+            std::fs::File::open(&part)?.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(25 * 60 * 60))?;
+            w.page(OWNER, &chat, "m4", "Third", "<html>").await?;
+            assert!(!part.exists());
+        }
         Ok(())
     })
 }
