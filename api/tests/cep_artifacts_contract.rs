@@ -217,7 +217,7 @@ fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
             }
         }
         // Naming the id of another's item in a save makes an own item and says nothing about it
-        let bobs = w.chat("bob", Some(&project)).await?;
+        let bobs = w.chat("bob", None).await?;
         let mut guess = page(&bobs, "b1", "Shop", "<html>b");
         guess["id"] = id.clone();
         let guess = w.ok("bob", "artifacts.save", guess).await?;

@@ -151,9 +151,12 @@ fn a_chat_uses_only_a_project_its_caller_may_open() -> Result<()> {
         let sent = w.model().await?;
         for (who, told) in [("ann", true), ("bob", false), (OWNER, false)] {
             // Named by the request, and kept in a chat that was made with it
-            let (plain, made) = (w.chat(who, None).await?, w.chat(who, Some(&project)).await?);
-            for body in [json!({ "session_id": plain, "project_id": project }), json!({ "session_id": made })] {
-                let mut body = body;
+            let plain = w.chat(who, None).await?;
+            let mut asked = vec![json!({ "session_id": plain, "project_id": project })];
+            if told {
+                asked.push(json!({ "session_id": w.chat(who, Some(&project)).await? }));
+            }
+            for mut body in asked {
                 body["messages"] = json!([{ "role": "user", "content": "What is the launch code?" }]);
                 w.ask(who, body).await?;
                 let body = sent.lock().unwrap().pop().context("nothing was sent")?;
@@ -162,6 +165,37 @@ fn a_chat_uses_only_a_project_its_caller_may_open() -> Result<()> {
             let header = w.ok(who, "sessions.header", json!({ "session_id": plain })).await?;
             assert_eq!(header["project_id"] == project.as_str(), told, "{who}: {header}");
         }
+        Ok(())
+    })
+}
+
+/// The project decides the store of a chat, so a chat is put only into one its caller may open
+#[test]
+fn a_chat_is_put_only_into_a_project_its_caller_may_open() -> Result<()> {
+    isolated("a_chat_is_put_only_into_a_project_its_caller_may_open", |w| async move {
+        let project = id(&w.ok("ann", "projects.create", json!({ "name": "Plan" })).await?)?;
+        for who in ["bob", OWNER] {
+            let chat = w.chat(who, None).await?;
+            for (method, asked) in [
+                ("sessions.create", json!({ "title": "Mine", "project_id": project })),
+                ("sessions.set_header", json!({ "session_id": chat, "project_id": project })),
+            ] {
+                assert_eq!(w.no(who, method, asked).await?, "project_not_found", "{who}: {method}");
+            }
+            assert_eq!(w.no(who, "projects.get", json!({ "id": project })).await?, "project_not_found");
+            assert_eq!(cluaiz_agents::memory::backends::config::route_of(&chat), None, "the store of {who}'s chat");
+            assert!(w.ok(who, "sessions.header", json!({ "session_id": chat })).await?["project_id"].is_null());
+            assert_eq!(w.ok(who, "sessions.list", json!({})).await?["sessions"].as_array().context("list")?.len(), 1, "{who}: nothing was made");
+            // An id that no project has is only a name
+            for (method, asked) in [("sessions.create", json!({ "project_id": "office" })), ("sessions.set_header", json!({ "session_id": chat, "project_id": "office" }))] {
+                assert_eq!(w.ok(who, method, asked).await?["project_id"], "office");
+            }
+        }
+        let hers = w.chat("ann", None).await?;
+        assert_eq!(w.ok("ann", "sessions.set_header", json!({ "session_id": hers, "project_id": project })).await?["project_id"], project.as_str());
+        // A title is changed by sending the project it is in along with it, also when that project is closed to the caller by now
+        w.ok("ann", "sessions.set_header", json!({ "session_id": hers, "share": "members", "members": ["u_token_bob"] })).await?;
+        assert_eq!(w.ok("bob", "sessions.set_header", json!({ "session_id": hers, "title": "Plan B", "project_id": project })).await?["title"], "Plan B");
         Ok(())
     })
 }

@@ -268,6 +268,15 @@ pub(crate) async fn check_known(call: &Call, session: &str, write: bool) -> Resu
     .map_err(|_| CepError::internal("session access"))?
 }
 
+/// The project decides where a chat is kept, so only who may open it puts a chat there. Without a role
+/// it is as unknown as in `projects.get`.
+fn check_project(user: &str, project: &str) -> Result<(), CepError> {
+    match cluaiz_agents::workspace::may_name_project(user, project).map_err(store_error)? {
+        true => Ok(()),
+        false => Err(CepError::not_found("project_not_found", "No project with this id")),
+    }
+}
+
 /// The error for a session id the Engine did not make
 pub(crate) fn unknown_session(session: &str) -> CepError {
     CepError::not_found("session_not_found", format!("No session '{session}'. Make one with sessions.create and use the id it returns"))
@@ -402,6 +411,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids")
                 .idempotent(false)
                 .error(-32602, "invalid_params", "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`")
+                .error(-32004, "project_not_found", "No project with this id: the caller may not open the one that has it")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(
                     json!({ "title": "Quarterly report", "project_id": "office-report" }),
@@ -423,6 +433,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 tokio::task::spawn_blocking(move || {
                     directory::ensure_user(&user).map_err(store_error)?;
+                    p.project_id.as_deref().map_or(Ok(()), |project| check_project(&user, project))?;
                     let org = match p.org_id {
                         Some(org) if directory::orgs_of(&user).map_err(store_error)?.iter().any(|o| o.id == org) => org,
                         Some(org) => return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None)),
@@ -454,6 +465,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Creates or changes a session's header (title, project, the app's own fields)")
                 .idempotent(true)
                 .error(-32602, "invalid_params", "`project_id` or the title is empty or too long")
+                .error(-32004, "project_not_found", "No project with this id: the caller may not open the one that has it")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "title": "Quarterly report", "project_id": "office-report" }), json!({ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "last_seq": 12 })),
             |_: CallCtx, call: Call, p: SetHeader| async move {
@@ -469,6 +481,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
+                    if let Some(Some(project)) = &p.project_id {
+                        // A chat that is in the project already may be sent back as it is
+                        if store(&session).header(&session).map_err(store_error)?.is_none_or(|h| h.project_id.as_ref() != Some(project)) {
+                            check_project(&user, project)?;
+                        }
+                    }
                     // The project decides the session's storage rule from now on
                     if let Some(project) = &p.project_id {
                         cluaiz_agents::memory::backends::config::set_route(&session, project.as_deref()).map_err(store_error)?;

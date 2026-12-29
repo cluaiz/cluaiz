@@ -543,8 +543,21 @@ pub fn project_role(user: &str, id: &str) -> anyhow::Result<Option<String>> {
     }
 }
 
-/// The organisation of a project. Takes no lock, since a [`ProjectOperation`] may be held.
+/// Whether `user` may put a chat into this project. An id that no project has is only a name, and free.
+pub fn may_name_project(user: &str, id: &str) -> anyhow::Result<bool> {
+    match find_project(id).map_err(anyhow::Error::msg)? {
+        Some(found) => Ok(found.project.role(user)?.is_some()),
+        None => Ok(true),
+    }
+}
+
+/// The organisation of a project
 pub(crate) fn find_project_org(id: &str) -> Result<Option<String>, String> {
+    Ok(find_project(id)?.map(|found| found.project.org()))
+}
+
+/// Takes no lock, since a [`ProjectOperation`] may be held.
+fn find_project(id: &str) -> Result<Option<projects::Found>, String> {
     let projects = projects::Projects::shared();
     // While the store is away a write still waits in the outbox: this machine's copy says where it goes
     let find = || projects.get_inner(id).or_else(|error| match projects.local().into_iter().find(|found| found.project.id == id) {
@@ -552,8 +565,7 @@ pub(crate) fn find_project_org(id: &str) -> Result<Option<String>, String> {
         None => Err(format!("{error:#}")),
     });
     // A folder that is renamed while the list is read is missing for that moment
-    let found = match find()? { None if !id.starts_with(memory::FOLDER) => find()?, found => found };
-    Ok(found.map(|found| found.project.org()))
+    match find()? { None if !id.starts_with(memory::FOLDER) => find(), found => Ok(found) }
 }
 
 /// The organisation a new chat of `user` goes to: its project's while the user is in that one, else the

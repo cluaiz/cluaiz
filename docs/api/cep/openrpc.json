@@ -10789,6 +10789,13 @@
           "message": "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
         },
         {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id: the caller may not open the one that has it"
+        },
+        {
           "code": -32010,
           "data": {
             "type": "session_store_unavailable"
@@ -12424,6 +12431,13 @@
             "type": "invalid_params"
           },
           "message": "`project_id` or the title is empty or too long"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id: the caller may not open the one that has it"
         },
         {
           "code": -32010,

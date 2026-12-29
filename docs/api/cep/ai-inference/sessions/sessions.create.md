@@ -67,6 +67,9 @@ errors:
   - code: -32602
     type: "invalid_params"
     when: "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
+  - code: -32004
+    type: "project_not_found"
+    when: "No project with this id: the caller may not open the one that has it"
   - code: -32010
     type: "session_store_unavailable"
     when: "The session's store could not be reached"
