@@ -146,22 +146,13 @@ fn read_record(kind: Kind, folder: &Path) -> Result<Record, String> {
     Ok(record)
 }
 
-/// The role `user` has in a project, or with None in Personal: `owner` for the local owner and the
-/// project's own, else the role in the project's organisation (Personal is in the local owner's).
-/// None: it may not know of it.
+/// The role `user` has in a project, or with None in the machine's Personal (`directory::role`)
 pub fn role(user: &str, project: Option<&str>) -> anyhow::Result<Option<String>> {
-    if user == directory::LOCAL_USER {
-        return Ok(Some("owner".into()));
+    let owner = directory::LOCAL_USER;
+    match project {
+        Some(id) => super::project_role(user, id),
+        None => directory::role(&directory::Thing { owner: Some(owner), org: directory::personal_org(owner), share: Some("org"), members: &[] }, user),
     }
-    let org = match project {
-        Some(id) => match projects::Projects::shared().get_inner(id)? {
-            Some(found) if found.project.owner() == user => return Ok(Some("owner".into())),
-            Some(found) => found.project.org(),
-            None => return Ok(None),
-        },
-        None => directory::personal_org(directory::LOCAL_USER),
-    };
-    Ok(directory::org(&org)?.and_then(|org| org.role_of(user).map(str::to_string)))
 }
 
 /// Whether `user` may read the sources of a project, or with None the Personal ones

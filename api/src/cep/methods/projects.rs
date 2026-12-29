@@ -136,7 +136,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "projects.link",
             Meta::new(Scope::Write, "A folder as a project: the project that already has it, else a new linked project")
                 .idempotent(true)
-                .error(-32602, "invalid_params", "Not an absolute path to a folder")
+                .error(-32602, "invalid_params", "Not an absolute path to a folder, or this folder cannot be used")
                 .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
                 .example(json!({ "path": "C:/Users/me/Downloads" }), json!({ "created": true, "project": { "id": "downloads-a1b2c3", "kind": "linked", "path": "C:/Users/me/Downloads" } })),
             |_: CallCtx, call: Call, p: Link| async move {

@@ -373,8 +373,67 @@ pub fn orgs_of(user: &str) -> Result<Vec<Org>> {
     Ok(orgs)
 }
 
-/// The organisation of a session (its personal organisation when it names none)
+/// Whose a saved thing is and who else it is for: what [`role`] is asked about
+pub struct Thing<'a> {
+    /// None: the organisation's own (its connections, a run across projects), for its admins
+    pub owner: Option<&'a str>,
+    pub org: String,
+    /// `members` (those listed), `org` (every member of the organisation), else the owner and admins
+    pub share: Option<&'a str>,
+    pub members: &'a [String],
+}
+
+/// The one access rule. The role `caller` has towards a thing: `owner` of it; else its role in the
+/// thing's organisation when that is `owner` or `admin`, or when the thing is shared with it. None: it
+/// may not know of it. The machine's own user also reaches a thing that nobody else would: its owner
+/// cannot be found, or its organisation is gone. An organisation whose record only cannot be read keeps
+/// its things closed to all but their owners. An error says that a store is away, and opens nothing.
+pub fn role(thing: &Thing, caller: &str) -> Result<Option<String>> {
+    if thing.owner == Some(caller) {
+        return Ok(Some("owner".into()));
+    }
+    let local = || (caller == LOCAL_USER).then(|| "owner".to_string());
+    let org = match org(&thing.org) {
+        Ok(None) if caller == LOCAL_USER => return Ok(local()),
+        Err(error) if super::unreadable::is(&error) => None,
+        found => found?,
+    };
+    let role = org.and_then(|org| org.role_of(caller).map(str::to_string));
+    if matches!(role.as_deref(), Some("owner" | "admin")) {
+        return Ok(role);
+    }
+    let shared = match thing.share {
+        Some("members") => thing.members.iter().any(|member| member == caller),
+        Some("org") => role.is_some(),
+        _ => false,
+    };
+    if shared {
+        // A listed member outside the organisation reads and writes as a member
+        return Ok(Some(role.unwrap_or_else(|| "member".into())));
+    }
+    let lost = caller == LOCAL_USER && match thing.owner {
+        Some(owner) => user(owner).or_else(|error| if super::unreadable::is(&error) { Ok(None) } else { Err(error) })?.is_none(),
+        None => false,
+    };
+    Ok(if lost { local() } else { None })
+}
+
+/// Whether `caller` is the owner or an admin of the organisation `org`
+pub fn manages(org: &str, caller: &str) -> Result<bool> {
+    let role = role(&Thing { owner: None, org: org.into(), share: None, members: &[] }, caller)?;
+    Ok(matches!(role.as_deref(), Some("owner" | "admin")))
+}
+
+/// The organisation of a session (its personal organisation when it names none). An automation and its
+/// runs name none: theirs is their project's, now
 pub fn org_of(header: &SessionHeader) -> String {
+    if let (Some("automation" | "run"), Some(project)) = (header.kind.as_deref(), &header.project_id) {
+        match crate::workspace::find_project_org(project) {
+            Ok(Some(org)) => return org,
+            Ok(None) => return personal_org(owner_of(header)),
+            Err(error) => tracing::warn!("The organisation of project {project} cannot be read: {error}"),
+        }
+    }
     header.org_id.clone().unwrap_or_else(|| personal_org(owner_of(header)))
 }
 
@@ -399,24 +458,12 @@ pub fn may_write(header: &SessionHeader, user: &str) -> bool {
 /// The caller's role towards a session it may open (`owner` of the session, or its role in the
 /// session's organisation), None when it may not open it
 fn access(header: &SessionHeader, user: &str) -> Option<String> {
-    if owner_of(header) == user {
+    let owner = owner_of(header);
+    if owner == user {
         return Some("owner".into());
     }
-    let org = match org(&org_of(header)) {
-        Ok(org) => org,
-        Err(error) => { tracing::warn!("Organisation access check failed: {error:#}"); return None; }
-    };
-    let role = org.as_ref().and_then(|o| o.role_of(user)).map(str::to_string);
-    if matches!(role.as_deref(), Some("owner" | "admin")) {
-        return role;
-    }
-    let shared = match header.share.as_deref() {
-        Some("members") => header.members.iter().any(|m| m == user),
-        Some("org") => role.is_some(),
-        _ => false,
-    };
-    // A listed member outside the organisation reads and writes as a member
-    shared.then(|| role.unwrap_or_else(|| "member".into()))
+    role(&Thing { owner: Some(owner), org: org_of(header), share: header.share.as_deref(), members: &header.members }, user)
+        .unwrap_or_else(|error| { tracing::warn!("Organisation access check failed: {error:#}"); None })
 }
 
 /// Whether `user` may change who owns or sees the session: its owner or an admin of its organisation
@@ -562,6 +609,15 @@ mod tests {
         assert!(may_open(&old, LOCAL_USER));
         assert!(!may_open(&old, "u_sita"));
         assert_eq!(org_of(&old), "org_u_owner");
+        // Whose owner or organisation is gone: only the machine's own user still reaches it
+        for lost in [header(Some("u_nobody"), Some("org_acme"), None, &[]), header(Some("u_sita"), Some("org_gone"), Some("org"), &[])] {
+            assert!(may_manage(&lost, LOCAL_USER));
+            assert!(!may_open(&lost, "u_john") && !may_open(&lost, "u_vee"));
+        }
+        assert!(!may_open(&private, LOCAL_USER), "not somebody else's, only because it is on this machine");
+        assert!(manages("org_acme", "u_ravi").unwrap() && !manages("org_acme", "u_sita").unwrap() && !manages("org_acme", LOCAL_USER).unwrap());
+        let unknown = |user: &str| crate::workspace::project_role(user, "no-such-project").unwrap();
+        assert_eq!((unknown(LOCAL_USER).as_deref(), unknown("u_sita"), unknown("u_ravi")), (Some("owner"), None, None));
         // Personal orgs were made; orgs_of lists membership
         assert!(org("org_u_sita").is_some());
         assert_eq!(orgs_of("u_sita").iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["org_acme", "org_u_sita"]);

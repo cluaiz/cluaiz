@@ -60,7 +60,7 @@ errors:
 
 # projects.link
 
-Makes a folder a project. When a project already has that folder (in any spelling of the path), that project is returned with `created: false`, so the IDE and Work share one project per folder. A folder elsewhere becomes a linked project: its own folder in the workspace is named after its id and holds only its agent files and the link; the files stay where they are. A folder directly in the workspace becomes a dedicated project in place.
+Makes a folder a project. When a project already has that folder (in any spelling of the path), that project is returned with `created: false`, so the IDE and Work share one project per folder. When that project is not open to the caller, the answer is only that the folder cannot be used. A folder elsewhere becomes a linked project: its own folder in the workspace is named after its id and holds only its agent files and the link; the files stay where they are. A folder directly in the workspace becomes a dedicated project in place.
 
 ## Endpoint, execution and permissions
 
@@ -79,7 +79,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Refuse a path that is not absolute
 2. Check that the folder is inside the caller's roots
-3. Return the project that already has this folder, or make a linked project for it
+3. Return the project that already has this folder when the caller may open it (else refuse), or make a linked project for it
 4. Return whether a project was created
 
 ```mermaid

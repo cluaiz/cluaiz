@@ -121,3 +121,12 @@ made in a project goes to the project's organisation when its user is in it (`wo
 While the database is away `project_org` reads this machine's `project.json`; a project made then has no
 `org_id` and is in its owner's Personal. Test: `an_automation_stays_in_its_projects_organisation`
 (automation/host).
+
+Who may open, change or manage a thing is decided in one place, `memory::directory::role`: the owner; the
+owner and admins of its organisation; those it is shared with (named members, or the whole
+organisation). A project is shared with its organisation; a run and an automation ask their project. An
+answer that a caller may not open something says the same as one that does not exist. The machine's own
+user also reaches what would be lost: an unknown project, a thing whose owner has no record, or whose
+organisation is gone. A folder that already is somebody else's project is refused by `projects.link` without
+its name or id. Tests: `test_who_may_open_a_session` (`directory.rs`), `a_folder_of_somebody_elses_project_says_nothing_of_it`
+(api), `a_run_is_only_for_those_who_may_open_its_project` (automation/host).

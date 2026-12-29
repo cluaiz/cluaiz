@@ -527,8 +527,23 @@ pub fn project_id(dir: &Path) -> Result<String, String> {
 }
 
 /// The organisation of a record scope: the project's; a folder that is no project is the machine's
-/// own user's. Takes no lock, since a [`ProjectOperation`] may be held.
+/// own user's. It says where a record goes, not who may have it: that is [`project_role`].
 pub fn project_org(id: &str) -> Result<String, String> {
+    use crate::memory::directory::{personal_org, LOCAL_USER};
+    Ok(find_project_org(id)?.unwrap_or_else(|| personal_org(LOCAL_USER)))
+}
+
+/// The role `user` has in the project of a record scope (`directory::role`). A folder that is no
+/// project, or a project that is not known, is for the machine's own user alone.
+pub fn project_role(user: &str, id: &str) -> anyhow::Result<Option<String>> {
+    match projects::Projects::shared().get_inner(id)? {
+        Some(found) => found.project.role(user),
+        None => Ok((user == crate::memory::directory::LOCAL_USER).then(|| "owner".into())),
+    }
+}
+
+/// The organisation of a project. Takes no lock, since a [`ProjectOperation`] may be held.
+pub(crate) fn find_project_org(id: &str) -> Result<Option<String>, String> {
     let projects = projects::Projects::shared();
     // While the store is away a write still waits in the outbox: this machine's copy says where it goes
     let find = || projects.get_inner(id).or_else(|error| match projects.local().into_iter().find(|found| found.project.id == id) {
@@ -537,7 +552,7 @@ pub fn project_org(id: &str) -> Result<String, String> {
     });
     // A folder that is renamed while the list is read is missing for that moment
     let found = match find()? { None if !id.starts_with(memory::FOLDER) => find()?, found => found };
-    Ok(found.map_or_else(|| crate::memory::directory::personal_org(crate::memory::directory::LOCAL_USER), |found| found.project.org()))
+    Ok(found.map(|found| found.project.org()))
 }
 
 /// The organisation a new chat of `user` goes to: its project's while the user is in that one, else the

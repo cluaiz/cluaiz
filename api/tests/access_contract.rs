@@ -89,6 +89,25 @@ fn a_key_signs_in_a_person_and_is_not_one() -> Result<()> {
 }
 
 #[test]
+fn a_folder_of_somebody_elses_project_says_nothing_of_it() -> Result<()> {
+    isolated("a_folder_of_somebody_elses_project_says_nothing_of_it", |w| async move {
+        let folder = w.home.join("workspace/shared-folder");
+        std::fs::create_dir_all(&folder)?;
+        let link = |who: &'static str| w.reply(who, "projects.link", json!({ "path": folder, "name": "Ann's plan" }));
+        let made = link("ann").await?["result"]["project"].clone();
+        let id = made["id"].as_str().context("id")?;
+        assert_eq!(link("ann").await?["result"]["project"]["id"], id, "her own again");
+        for who in ["bob", OWNER] {
+            let reply = link(who).await?;
+            assert!(reply.get("result").is_none(), "{who}: {reply}");
+            let error = reply["error"].to_string();
+            assert!(error.contains("This folder cannot be used") && !error.contains(id) && !error.contains("Ann"), "{who}: {error}");
+        }
+        Ok(())
+    })
+}
+
+#[test]
 fn a_search_over_other_chats_is_the_callers() -> Result<()> {
     isolated("a_search_over_other_chats_is_the_callers", |w| async move {
         let chat = shared(&w).await?;

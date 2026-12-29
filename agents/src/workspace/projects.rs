@@ -69,6 +69,11 @@ impl Project {
     pub fn org(&self) -> String {
         self.org_id.clone().unwrap_or_else(|| directory::personal_org(self.owner()))
     }
+
+    /// The role `user` has in it (`directory::role`): a project is for every member of its organisation
+    pub fn role(&self, user: &str) -> Result<Option<String>> {
+        directory::role(&directory::Thing { owner: Some(self.owner()), org: self.org(), share: Some("org"), members: &[] }, user)
+    }
 }
 
 /// A project with where it is on disk
@@ -111,9 +116,11 @@ fn new_id(name: &str) -> String {
 }
 
 /// The organisation the user has open. A project can be made while the database is away: then it is
-/// not known, and the project is in its owner's Personal, where nobody else sees it
-fn open_org(user: &str) -> Option<String> {
-    directory::working_org(user).inspect_err(|error| tracing::warn!("A new project goes to Personal, the open organisation cannot be read: {error:#}")).ok()
+/// not known, and the project is in its owner's Personal, where nobody else sees it. Another person
+/// than the machine's own has a record first: a project of somebody unknown would be taken for lost
+fn open_org(user: &str) -> Result<Option<String>> {
+    if user != directory::LOCAL_USER { directory::ensure_user(user)?; }
+    Ok(directory::working_org(user).inspect_err(|error| tracing::warn!("A new project goes to Personal, the open organisation cannot be read: {error:#}")).ok())
 }
 
 fn check_name(name: &str) -> Result<String> {
@@ -333,10 +340,10 @@ impl Projects {
     pub fn create(&self, user: &str, name: &str, app: Option<Value>) -> Result<Found> {
         let _guard = lock();
         let name = check_name(name)?;
+        let (time, org) = (now(), open_org(user)?);
         std::fs::create_dir_all(&self.root)?;
         let folder = self.free_folder(&kebab(&name));
         std::fs::create_dir_all(&folder)?;
-        let (time, org) = (now(), open_org(user));
         let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Self::read(&folder)?.context("project written")
@@ -349,6 +356,8 @@ impl Projects {
         anyhow::ensure!(path.is_absolute(), "The folder path must be absolute");
         anyhow::ensure!(path.is_dir(), "No folder at {}", path.display());
         if let Some(existing) = self.list_inner()?.into_iter().find(|f| same_place(&f.work_dir, path)) {
+            // Somebody else's project: no name and no id of it
+            anyhow::ensure!(existing.project.role(user)?.is_some(), "This folder cannot be used");
             return Ok((existing, false));
         }
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
@@ -356,13 +365,13 @@ impl Projects {
         let fallback = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Folder".into());
         let name = check_name(name.unwrap_or(&fallback))?;
         let id = new_id(&name);
+        let (time, org) = (now(), open_org(user)?);
         std::fs::create_dir_all(&self.root)?;
         // A folder directly in the workspace becomes a dedicated project in place
         let inside = path.parent().is_some_and(|parent| same_place(parent, &self.root));
         let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
         Self::read(&folder)?;
-        let (time, org) = (now(), open_org(user));
         let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Ok((Self::read(&folder)?.context("project written")?, true))

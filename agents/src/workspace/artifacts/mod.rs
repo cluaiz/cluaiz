@@ -195,7 +195,7 @@ fn personal(user: &str) -> Place {
 fn places(user: &str) -> Result<Vec<Place>, Error> {
     let mut places = vec![personal(user)];
     for found in projects::Projects::shared().list_inner()? {
-        if let Some(role) = sources::role(user, Some(&found.project.id))? {
+        if let Some(role) = found.project.role(user)? {
             places.push(Place { project: Some(found.project.id), folder: found.folder.join(FOLDER), write: role != "viewer" });
         }
     }

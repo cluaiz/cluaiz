@@ -161,8 +161,14 @@ fn tell(name: &str, item: &Item, user: &str) {
     cluaiz_cep::events::note(&format!("{EVENTS}{name}"), json!({ "id": item.id(), "project_id": item.project(), "user": item.project().is_none().then_some(user) }));
 }
 
-/// An event of an artifact is only for who may see the artifact; every other event is for all
+/// An event of an artifact is only for who may see the artifact, one of an automation for who may open
+/// its project; every other event is for all
 pub(super) fn may_see_event(name: &str, data: &Value, user: &str) -> bool {
+    if name.starts_with("automation.") {
+        let project = data["project"].as_str().or(data["from"]["project"].as_str()).unwrap_or_default();
+        let id = cluaiz_agents::workspace::project_id(std::path::Path::new(project));
+        return id.is_ok_and(|id| cluaiz_agents::workspace::project_role(user, &id).is_ok_and(|role| role.is_some()));
+    }
     !name.starts_with(EVENTS) || artifacts::may_see(user, data["project_id"].as_str(), data["user"].as_str().unwrap_or_default())
 }
 
