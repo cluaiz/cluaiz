@@ -4,9 +4,14 @@ use cluaiz_core::EnvironmentManager;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+/// Chats, downloads of the terminal and files that the user moves are not told to the cache, so a count
+/// older than this is made again; the answer still comes at once, with the last one
+const OLD: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
-struct CacheState { home: PathBuf, cached: Option<UsageSnapshot>, in_flight: bool, generation: u64, stale: bool }
+struct CacheState { home: PathBuf, cached: Option<UsageSnapshot>, in_flight: bool, generation: u64, stale: bool, counted: Option<Instant> }
 
 static CACHE: LazyLock<Mutex<CacheState>> = LazyLock::new(|| Mutex::new(CacheState::default()));
 
@@ -38,7 +43,7 @@ fn start_if_needed(
     cache: &'static Mutex<CacheState>,
     home: &Path,
     kind: Option<UsageKind>,
-    spawn: impl FnOnce(Box<dyn FnOnce() -> UsageSnapshot + Send>),
+    spawn: impl FnOnce(Box<dyn FnOnce() + Send>),
     scanner: impl FnOnce() -> UsageSnapshot + Send + 'static,
 ) -> Value {
     let (reply, ticket) = {
@@ -50,21 +55,23 @@ fn start_if_needed(
             state.stale = false;
             state.generation = state.generation.wrapping_add(1);
         }
-        let need_scan = !state.in_flight && (state.cached.is_none() || state.stale);
+        let need_scan = !state.in_flight && (state.cached.is_none() || state.stale || state.counted.is_none_or(|at| at.elapsed() > OLD));
         let ticket = if need_scan { state.in_flight = true; Some((state.home.clone(), state.generation)) } else { None };
         let counting = state.in_flight || state.cached.is_none();
         (format_snapshot(state.cached.as_ref(), counting, kind), ticket)
     };
     if let Some((start_home, start_gen)) = ticket {
         spawn(Box::new(move || {
-            let snap = scanner();
+            // A count that fails must not stop the next one
+            let snap = std::panic::catch_unwind(std::panic::AssertUnwindSafe(scanner));
             let mut state = lock_cache(cache);
-            if state.home == start_home {
-                state.in_flight = false;
-                state.cached = Some(snap.clone());
-                state.stale = state.generation != start_gen;
+            if state.home != start_home { return; }
+            state.in_flight = false;
+            state.counted = Some(Instant::now());
+            match snap {
+                Ok(snap) => { state.cached = Some(snap); state.stale = state.generation != start_gen; }
+                Err(_) => tracing::warn!("The used disk space could not be counted"),
             }
-            snap
         }));
     }
     reply

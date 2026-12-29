@@ -24,10 +24,10 @@ fn cache_is_single_flight_non_blocking_and_invalidates() {
     static TEST_CACHE: LazyLock<Mutex<CacheState>> = LazyLock::new(|| Mutex::new(CacheState::default()));
     let home = PathBuf::from("/fake/home");
     let spawns = Arc::new(AtomicUsize::new(0));
-    let pending: Arc<Mutex<Vec<Box<dyn FnOnce() -> UsageSnapshot + Send>>>> =
+    let pending: Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>> =
         Arc::new(Mutex::new(Vec::new()));
 
-    let queue_job = |pending: &Arc<Mutex<Vec<Box<dyn FnOnce() -> UsageSnapshot + Send>>>>,
+    let queue_job = |pending: &Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>>,
                      spawns: &Arc<AtomicUsize>| {
         let pending = Arc::clone(pending);
         let spawns = Arc::clone(spawns);
@@ -86,7 +86,7 @@ fn cache_is_single_flight_non_blocking_and_invalidates() {
 fn invalidate_during_inflight_scan_marks_cache_stale() {
     static TEST_CACHE_2: LazyLock<Mutex<CacheState>> = LazyLock::new(|| Mutex::new(CacheState::default()));
     let home = PathBuf::from("/fake/home2");
-    let job_slot: Arc<Mutex<Option<Box<dyn FnOnce() -> UsageSnapshot + Send>>>> = Arc::new(Mutex::new(None));
+    let job_slot: Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>> = Arc::new(Mutex::new(None));
     let slot_clone = Arc::clone(&job_slot);
     let _ = start_if_needed(
         &TEST_CACHE_2,
@@ -99,4 +99,20 @@ fn invalidate_during_inflight_scan_marks_cache_stale() {
     let job = job_slot.lock().unwrap().take().unwrap();
     job();
     assert!(TEST_CACHE_2.lock().unwrap().stale);
+}
+
+#[test]
+fn an_old_count_and_a_failed_count_are_made_again() {
+    static CACHE_3: LazyLock<Mutex<CacheState>> = LazyLock::new(|| Mutex::new(CacheState::default()));
+    let home = PathBuf::from("/fake/home3");
+    let ask = |scan: fn() -> UsageSnapshot| start_if_needed(&CACHE_3, &home, None, |job| job(), scan);
+    ask(|| panic!("a folder that cannot be read"));
+    assert!(!CACHE_3.lock().unwrap().in_flight);
+    ask(|| sample_snap(10));
+    assert_eq!(ask(|| sample_snap(20))["used_bytes"], 10);
+    assert!(!CACHE_3.lock().unwrap().in_flight);
+    let Some(past) = Instant::now().checked_sub(OLD * 2) else { return };
+    CACHE_3.lock().unwrap().counted = Some(past);
+    ask(|| sample_snap(20));
+    assert_eq!(ask(|| sample_snap(30))["used_bytes"], 20);
 }

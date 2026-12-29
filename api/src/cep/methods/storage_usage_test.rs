@@ -43,7 +43,7 @@ fn every_kind_sums_exactly_without_double_counting() {
     write_sized(&env.bin_dir().join("cluaiz"), 300);
     write_sized(&root.path().join("backups/b1.zip"), 400);
     write_sized(&root.path().join("memory/sessions/s1/events.jsonl"), 500);
-    write_sized(&env.default_workspace_dir().join("p1/artifacts/a1/page.html"), 600);
+    write_sized(&env.default_workspace_dir().join(".artifact/a1/page.html"), 600);
     write_sized(&env.default_workspace_dir().join("p1/code.rs"), 700);
     write_sized(&env.local_dir.join("temp_media/img.png"), 800);
     write_sized(&env.tools_dir().join("skills/sk1/run.py"), 900);

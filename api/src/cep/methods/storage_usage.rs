@@ -34,21 +34,20 @@ fn is_link_or_junction(meta: &fs::Metadata) -> bool {
     #[cfg(not(windows))]
     false
 }
-fn is_real_dir(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link_or_junction(&m))
-}
 fn norm(path: &Path) -> PathBuf { fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()) }
+/// `skip` holds resolved paths. The way down starts at a resolved path and follows no link, so every path
+/// on it is resolved too.
 fn walk_dir(root: &Path, skip: &HashSet<PathBuf>) -> DirSum {
     let mut sum = DirSum::default();
     let Ok(meta) = fs::symlink_metadata(root) else { return sum };
     if is_link_or_junction(&meta) { return sum; }
     if meta.is_file() { return DirSum { bytes: meta.len(), files: 1 }; }
-    let mut stack = vec![root.to_path_buf()];
+    let mut stack = vec![norm(root)];
     while let Some(dir) = stack.pop() {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
-            if skip.contains(&norm(&path)) { continue; }
+            if skip.contains(&path) { continue; }
             let Ok(m) = fs::symlink_metadata(&path) else { continue };
             if is_link_or_junction(&m) { continue; }
             if m.is_dir() { stack.push(path); } else if m.is_file() { sum.bytes += m.len(); sum.files += 1; }
@@ -74,17 +73,20 @@ fn disk_for(home: &Path) -> Option<DiskInfo> {
     let name = if cfg!(windows) { raw.trim_end_matches('\\').to_string() } else { raw.into_owned() };
     Some(DiskInfo { name, total_bytes: d.total_space(), free_bytes: d.available_space() })
 }
+/// Each entry of `dir` is an item, except the Engine's own files there: names with a dot in front
 fn scan_children(dir: &Path, skip: &HashSet<PathBuf>, label: impl Fn(&Path, &str) -> (String, String)) -> (DirSum, Vec<LargestItem>) {
     let (mut total, mut items) = (DirSum::default(), Vec::new());
-    let Ok(entries) = fs::read_dir(dir) else { return (total, items) };
+    let Ok(entries) = fs::read_dir(norm(dir)) else { return (total, items) };
     for entry in entries.flatten() {
         let path = entry.path();
-        if skip.contains(&norm(&path)) { continue; }
+        if skip.contains(&path) { continue; }
         let Ok(m) = fs::symlink_metadata(&path) else { continue };
         if is_link_or_junction(&m) { continue; }
         let stem = entry.file_name().to_string_lossy().into_owned();
         let s = walk_dir(&path, skip);
-        total.bytes += s.bytes; total.files += 1;
+        total.bytes += s.bytes;
+        if stem.starts_with('.') { continue; }
+        total.files += 1;
         let (id, name) = label(&path, &stem);
         items.push(LargestItem { id, name, bytes: s.bytes });
     }
@@ -119,19 +121,14 @@ pub(crate) fn scan_home_with_models(env: &EnvironmentManager, backup_dir: &Path,
     let (ch, chi) = scan_children(&sess, &claimed, |p, s| (s.into(), json_str(&p.join("session.json"), "title").unwrap_or_else(|| s.into())));
     claimed.insert(norm(&sess)); rec(UsageKind::Chats, ch.bytes, Some(ch.files), chi);
     let ws = env.default_workspace_dir();
-    let mut art_roots = vec![ws.join("artifacts")];
-    for base in [&ws, &env.global_dir.join("memory").join("users")] {
-        if let Ok(rd) = fs::read_dir(base) { for e in rd.flatten() { let a = e.path().join("artifacts"); if is_real_dir(&a) { art_roots.push(a); } } }
-    }
-    let (mut ab, mut ac, mut ai) = (0, 0, Vec::new());
-    for root in art_roots {
-        if claimed.contains(&norm(&root)) { continue; }
-        let (s, mut items) = scan_children(&root, &claimed, |p, s| (s.into(), json_str(&p.join("artifact.json"), "title").unwrap_or_else(|| s.into())));
-        claimed.insert(norm(&root)); ab += s.bytes; ac += s.files; ai.append(&mut items);
-    }
-    rec(UsageKind::Artifacts, ab, Some(ac), ai);
+    let art_root = ws.join(cluaiz_agents::workspace::artifacts::FOLDER);
+    let (art, arti) = scan_children(&art_root, &claimed, |p, s| (s.into(), json_str(&p.join("artifact.json"), "title").unwrap_or_else(|| s.into())));
+    claimed.insert(norm(&art_root)); rec(UsageKind::Artifacts, art.bytes, Some(art.files), arti);
+    // Files that chats and projects refer to: they count with the projects and are none
+    let sources = ws.join(cluaiz_agents::workspace::sources::FOLDER);
+    let src = walk_dir(&sources, &claimed); claimed.insert(norm(&sources));
     let (pj, pji) = scan_children(&ws, &claimed, |p, s| { let m = p.join(".agents").join("project.json"); (json_str(&m, "id").unwrap_or_else(|| s.into()), json_str(&m, "name").unwrap_or_else(|| s.into())) });
-    claimed.insert(norm(&ws)); rec(UsageKind::Projects, pj.bytes, Some(pj.files), pji);
+    claimed.insert(norm(&ws)); rec(UsageKind::Projects, pj.bytes + src.bytes, Some(pj.files), pji);
     let med_dir = env.local_dir.join("temp_media");
     let med = walk_dir(&med_dir, &claimed); claimed.insert(norm(&med_dir)); rec(UsageKind::Media, med.bytes, Some(med.files), Vec::new());
     let tools_dir = env.tools_dir();
