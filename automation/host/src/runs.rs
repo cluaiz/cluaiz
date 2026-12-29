@@ -4,7 +4,7 @@
 //! run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header
 //! holds the run record (`run`), its events the run's events, its folder the files it wrote.
 
-use cluaiz_agents::memory::{backends::config, directory, store_for, HeaderChange, NewEvent, SessionHeader, SessionFilter};
+use cluaiz_agents::memory::{backends::config, directory, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
 use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
@@ -199,13 +199,13 @@ impl RunStore for SessionRuns {
             for header in config::record_store(&primary).map_err(other)?.list_sessions(&SessionFilter::default()).map_err(other)? {
                 if header.kind.as_deref() != Some("run") || directory::org_of(&header) != org || settings.resolve(&header.id, header.project_id.as_deref()).primary != primary { continue; }
                 if let Some(body) = header.run {
-                    let mut record: RunRecord = serde_json::from_value(body).map_err(std::io::Error::other)?;
+                    let Ok(mut record) = serde_json::from_value::<RunRecord>(body) else { unreadable::name("automation_run", &header.id); continue; };
                     let mut scoped = record.clone(); scoped.project_id = header.project_id.clone();
                     if run_session(&scoped.key()) == header.id { record.project_id = scoped.project_id; }
                     if let Some(id) = &record.project_id {
                         if let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(id).map_err(other)? { current_folder(&mut record, &found.work_dir, &found.folder)?; }
                     }
-                    if run_session(&record.key()) != header.id { return Err(std::io::Error::other("Stored automation run session mismatch")); }
+                    if run_session(&record.key()) != header.id { unreadable::name("automation_run", &header.id); continue; }
                     config::set_route(&header.id, header.project_id.as_deref()).map_err(other)?;
                     found.insert(header.id, record);
                 }

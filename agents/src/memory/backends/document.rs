@@ -9,7 +9,7 @@
 //! users, organisations and activity lines).
 
 use super::{block, Backend};
-use crate::memory::events::Event;
+use crate::memory::{events::Event, unreadable};
 use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
@@ -126,9 +126,9 @@ impl Backend for DocumentBackend {
     }
 
     fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
-        let (sessions, session) = (self.sessions.clone(), session.to_string());
-        let found = block(async move { sessions.find_one(doc! { "_id": session }).await })?;
-        found.map(|d| Ok(serde_json::from_str(d.get_str("header")?)?)).transpose()
+        let (sessions, id) = (self.sessions.clone(), session.to_string());
+        let found = block(async move { sessions.find_one(doc! { "_id": id }).await })?;
+        found.map(|d| unreadable::parse("session", session, d.get_str("header").unwrap_or_default().as_bytes())).transpose()
     }
 
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
@@ -141,7 +141,7 @@ impl Backend for DocumentBackend {
     fn headers(&self) -> Result<Vec<SessionHeader>> {
         let sessions = self.sessions.clone();
         let found: Vec<Document> = block(async move { sessions.find(doc! {}).sort(doc! { "updated": -1 }).await?.try_collect().await })?;
-        found.iter().map(|d| Ok(serde_json::from_str(d.get_str("header")?)?)).collect()
+        Ok(found.iter().filter_map(|d| unreadable::parse("session", d.get_str("_id").unwrap_or_default(), d.get_str("header").unwrap_or_default().as_bytes()).ok()).collect())
     }
 
     fn delete(&self, session: &str) -> Result<DeleteReport> {

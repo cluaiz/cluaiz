@@ -17,7 +17,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use crate::memory::{backends::records, directory};
+use crate::memory::{backends::records, directory, unreadable};
 use cluaiz_core::later::saved;
 
 pub const FILE: &str = "project.json";
@@ -132,13 +132,15 @@ impl Projects {
         Self::new(Self::default_root())
     }
 
-    fn read(folder: &Path) -> Option<Found> {
-        let project: Project = serde_json::from_slice(&std::fs::read(folder.join(".agents").join(FILE)).ok()?).ok()?;
+    fn read(folder: &Path) -> Result<Option<Found>> {
+        // Its id is in the file, so a file that cannot be read is named by its folder
+        let name = folder.file_name().unwrap_or_default().to_string_lossy();
+        let Some(project) = unreadable::file::<Project>("project", &name, &folder.join(".agents").join(FILE))? else { return Ok(None) };
         let work_dir = match (&project.kind[..], &project.path) {
             ("linked", Some(path)) => PathBuf::from(path),
             _ => folder.to_path_buf(),
         };
-        Some(Found { project, folder: folder.to_path_buf(), work_dir })
+        Ok(Some(Found { project, folder: folder.to_path_buf(), work_dir }))
     }
 
     fn write(folder: &Path, project: &Project) -> Result<()> {
@@ -167,20 +169,24 @@ impl Projects {
             .flatten()
             .flatten()
             .filter(|e| e.path().is_dir())
-            .filter_map(|e| Self::read(&e.path()))
+            .filter_map(|e| Self::read(&e.path()).ok().flatten())
             .collect();
         found.sort_by(|a, b| b.project.updated.cmp(&a.project.updated));
         found
     }
 
     fn stored(&self, id: &str, body: &str) -> Result<Found> {
-        let project: Project = serde_json::from_str(body)?;
+        let project: Project = unreadable::parse("project", id, body.as_bytes())?;
         Self::validate_record(id, &project)?;
         let local = self.local().into_iter().find(|f| f.project.id == id).map(|f| f.folder);
         let folder = local.clone().unwrap_or_else(|| self.free_folder(id));
         let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
         anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
-        if local.is_none() { Self::write_file(&folder, &project)?; }
+        if local.is_none() {
+            // Its folder may be here with a file that cannot be read; a second folder would hide the first one's files
+            for name in [id.to_string(), kebab(&project.name)] { Self::read(&self.root.join(name))?; }
+            Self::write_file(&folder, &project)?;
+        }
         Ok(Found { project, folder, work_dir })
     }
 
@@ -269,7 +275,11 @@ impl Projects {
         let mut found = Vec::new();
         for local in self.local() { if records::files_primary("project", &local.project.id)? { found.push(local); } }
         for (id, body) in records::list_with_ids("project")? {
-            if !records::files_primary("project", &id)? { found.push(self.stored(&id, &body)?); }
+            if records::files_primary("project", &id)? { continue; }
+            match self.stored(&id, &body) {
+                Ok(project) => found.push(project),
+                Err(_) => { unreadable::name("project", &id); }
+            }
         }
         found.sort_by(|a, b| b.project.updated.cmp(&a.project.updated));
         Ok(found)
@@ -309,7 +319,7 @@ impl Projects {
         let time = now();
         let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
-        Self::read(&folder).context("project written")
+        Self::read(&folder)?.context("project written")
     }
 
     /// A folder as a project: the project that already has it, else a new linked one (a folder
@@ -331,10 +341,11 @@ impl Projects {
         let inside = path.parent().is_some_and(|parent| same_place(parent, &self.root));
         let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
+        Self::read(&folder)?;
         let time = now();
         let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
-        Ok((Self::read(&folder).context("project written")?, true))
+        Ok((Self::read(&folder)?.context("project written")?, true))
     }
 
     /// Changes a project. `revision` must be the one the caller read; a stale change is refused.
@@ -361,7 +372,7 @@ impl Projects {
         project.revision = next_revision;
         project.updated = now();
         Self::write(&folder, &project)?;
-        Self::read(&folder).context("project written")
+        Self::read(&folder)?.context("project written")
     }
 
     /// Records that the project was opened (IDE recent folders)
@@ -371,7 +382,7 @@ impl Projects {
         let mut project = found.project.clone();
         project.opened = Some(now());
         Self::write(&found.folder, &project)?;
-        Self::read(&found.folder).context("project written")
+        Self::read(&found.folder)?.context("project written")
     }
 
     /// Takes the project out of the list; no file of the user is deleted

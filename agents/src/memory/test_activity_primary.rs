@@ -44,12 +44,15 @@ fn test_activity_primary_across_two_homes() -> Result<()> {
             records::put("activity","a","org_a",&json!({"id":"a","ts":"2026-12-08T09:00:00Z","kind":"model_call","org":"org_a","user":"u_a","model":"test","input_tokens":20}).to_string())?;
             assert_eq!(overview()?["input_tokens"],31);
             records::delete("activity","b")?;
+            let whole = || -> Result<_> { Ok((day("2026-12-08")?.len(), overview()?, rebuild()?, usage(date,date,None,None)?)) };
+            let before = whole()?; assert!(before.0 > 0);
             records::put("activity","bad","org_a","invalid JSON")?;
-            assert!(day("2026-12-08").is_err() && month("2026-12").is_err() && overview().is_err());
-            assert!(usage(date,date,None,None).is_err() && rebuild().is_err());
+            // One line that cannot be read is left out and named; the others are still counted
+            let named = |id: &str| crate::memory::unreadable::list().iter().any(|r| r.kind == "activity" && r.id == id);
+            assert_eq!(whole()?, before); assert!(named("bad"));
             records::delete("activity","bad")?;
             records::put("activity","bad","org_a",&json!({"id":"bad","ts":"../../escape"}).to_string())?;
-            assert!(overview().is_err() && rebuild().is_err());
+            assert_eq!(whole()?, before); assert!(named("bad"));
             assert!(!root().parent().context("activity parent")?.join("escape").exists());
             records::delete("activity","bad")?;
         }

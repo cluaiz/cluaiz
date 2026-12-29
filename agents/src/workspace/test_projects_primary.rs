@@ -183,7 +183,9 @@ fn test_projects_across_two_homes() -> Result<()> {
                 assert!(projects.list()?.iter().all(|f| f.project.id != id));
                 assert!(root.join("linked/keep.txt").exists());
                 records::put("project", "bad", "org_u_owner", "invalid JSON")?;
-                assert!(projects.get("bad").is_err() && projects.list().is_err());
+                let others = projects.list()?;
+                assert!(projects.get("bad").is_err() && !others.is_empty() && others.iter().all(|f| f.project.id != "bad"));
+                assert_eq!(records::get("project", "bad")?.as_deref(), Some("invalid JSON"), "it stays as it is");
                 records::delete("project", "bad")?;
                 let mut bad = projects
                     .get(ids["second"].as_str().context("second")?)?

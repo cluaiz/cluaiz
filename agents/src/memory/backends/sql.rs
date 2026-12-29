@@ -8,7 +8,7 @@
 //! lines: `kind`, `id`, `org_id`, the JSON; row level security on Postgres too).
 
 use super::{block, Backend};
-use crate::memory::events::Event;
+use crate::memory::{events::Event, unreadable};
 use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
@@ -265,9 +265,9 @@ impl Backend for SqlBackend {
 
     fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
         let sql = format!("SELECT header FROM cluaiz_sessions WHERE session_id = {}", self.dialect.p(1));
-        let (pool, session) = (self.pool.clone(), session.to_string());
+        let (pool, session, id) = (self.pool.clone(), session.to_string(), session.to_string());
         let row = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(session).fetch_optional(&pool).await })?;
-        row.map(|r| Ok(serde_json::from_str(&text(&r, 0)?)?)).transpose()
+        row.map(|r| unreadable::parse("session", &id, text(&r, 0)?.as_bytes())).transpose()
     }
 
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
@@ -287,8 +287,9 @@ impl Backend for SqlBackend {
 
     fn headers(&self) -> Result<Vec<SessionHeader>> {
         let pool = self.pool.clone();
-        let rows = block(async move { sqlx::query("SELECT header FROM cluaiz_sessions ORDER BY updated DESC").fetch_all(&pool).await })?;
-        rows.iter().map(|r| Ok(serde_json::from_str(&text(r, 0)?)?)).collect()
+        let rows = block(async move { sqlx::query("SELECT session_id, header FROM cluaiz_sessions ORDER BY updated DESC").fetch_all(&pool).await })?;
+        let read = |r: &AnyRow| Ok(unreadable::parse("session", &text(r, 0)?, text(r, 1).unwrap_or_default().as_bytes()).ok());
+        rows.iter().filter_map(|r| read(r).transpose()).collect()
     }
 
     fn delete(&self, session: &str) -> Result<DeleteReport> {

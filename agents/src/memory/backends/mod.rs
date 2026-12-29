@@ -270,7 +270,12 @@ impl<B: Backend> EventStore for Generic<B> {
         if last_seq == 0 {
             return Ok(());
         }
-        let mut header = self.backend.get_header(session)?.unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now_rfc3339(), ..Default::default() });
+        let mut header = match self.backend.get_header(session) {
+            Ok(header) => header.unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now_rfc3339(), ..Default::default() }),
+            // The events are stored; a header that cannot be read stays as it is
+            Err(error) if crate::memory::unreadable::is(&error) => return Ok(()),
+            Err(error) => return Err(error),
+        };
         if last_seq > header.last_seq {
             header.last_seq = last_seq;
             header.updated = now_rfc3339();

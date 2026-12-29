@@ -41,9 +41,9 @@ fn test_agent_definitions_across_two_homes() -> Result<()> {
             assert!(save("s_parent","worker",&def("mismatch")).is_err());
             let mut edited=def("worker");edited.instructions="Edited in home B".into();save("s_parent","worker",&edited)?;
             records::put("agent","s_parent/agents/bad","org_a","invalid YAML")?;
-            assert!(get("s_parent","bad").is_err() && list("s_parent").is_err());records::delete("agent","s_parent/agents/bad")?;
+            assert!(get("s_parent","bad").is_err() && !list("s_parent")?.is_empty() && list("s_parent")?.iter().all(|d| d.name != "bad" && d.name != "mismatch"));records::delete("agent","s_parent/agents/bad")?;
             records::put("agent","s_parent/agents/bad","org_a",&render(&def("mismatch")))?;
-            assert!(get("s_parent","bad").is_err() && list("s_parent").is_err());records::delete("agent","s_parent/agents/bad")?;
+            assert!(get("s_parent","bad").is_err() && !list("s_parent")?.is_empty() && list("s_parent")?.iter().all(|d| d.name != "bad" && d.name != "mismatch"));records::delete("agent","s_parent/agents/bad")?;
             assert!(config::named_store("db")?.record("agent","s_override/agents/worker")?.is_none());
             assert!(get("s_override","worker")?.is_some());
         }

@@ -242,7 +242,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 fn save(session: &str, path: &str, def: &AgentDef, title: &str, user: String) -> Result<(), CepError> {
     agents::save(session, path, def).map_err(failed)?;
     let id = agents::agent_session(session, path);
-    let parent = store_for(session).header(session).ok().flatten().unwrap_or_default();
+    let parent = store_for(session).header(session).map_err(failed)?.unwrap_or_default();
     let change = HeaderChange {
         title: Some(Some(title.to_string())),
         kind: Some(Some("agent".into())),

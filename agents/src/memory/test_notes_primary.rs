@@ -111,7 +111,9 @@ fn test_notes_primary_across_two_homes() -> Result<()> {
         Some("negative") => {
             assert_eq!(notes.all()?[0].id,"n:6");
             records::put("note","bad","org_u_owner","not JSON")?;
-            assert!(notes.all().is_err() && notes.add("X","global",None,"confirmed",false,"user",vec![],0).is_err());
+            assert_eq!(notes.all()?.iter().map(|n|n.id.as_str()).collect::<Vec<_>>(),["n:6"],"the others are listed");
+            for pinned in [true,false] { assert_eq!(notes.update("n:6",None,Some(pinned),0)?.context("note")?.note.pinned,pinned); }
+            assert_eq!(records::get("note","bad")?.as_deref(),Some("not JSON"),"it stays as it is");
             records::delete("note","bad")?;
             records::put("note_sequence","highest","org_u_owner","bad sequence")?;
             assert!(notes.add("X","global",None,"confirmed",false,"user",vec![],0).is_err());

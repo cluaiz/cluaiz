@@ -449,11 +449,14 @@ pub fn search_other_chats(query: &str, this_chat: &str, user: Option<&str>, work
     let mut found: Vec<(f32, String)> = Vec::new();
     let mut searched = 0;
     // Another user's sessions never come back
-    let header_of = |id: &str| cluaiz_agents::memory::store_for(id).header(id).ok().flatten().unwrap_or_else(|| cluaiz_agents::memory::SessionHeader { id: id.to_string(), ..Default::default() });
-    let user = user.map_or_else(|| cluaiz_agents::memory::directory::owner_of(&header_of(this_chat)).to_string(), str::to_string);
+    // A header that cannot be read opens nothing
+    let header_of = |id: &str| Some(cluaiz_agents::memory::store_for(id).header(id).ok()?.unwrap_or_default());
+    let Some(user) = user.map(str::to_string).or_else(|| Some(cluaiz_agents::memory::directory::owner_of(&header_of(this_chat)?).to_string())) else {
+        return "This chat cannot be read, so no other chat was searched.".into();
+    };
     let chats: Vec<String> = super::background::chats_within(CROSS_CHAT_DAYS)
         .into_iter()
-        .filter(|c| c != this_chat && cluaiz_agents::memory::directory::may_open(&header_of(c), &user))
+        .filter(|c| c != this_chat && header_of(c).is_some_and(|header| cluaiz_agents::memory::directory::may_open(&header, &user)))
         .take(CROSS_CHAT_LIMIT)
         .collect();
     for (rank, chat) in chats.iter().enumerate() {

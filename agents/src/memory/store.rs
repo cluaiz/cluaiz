@@ -6,6 +6,7 @@
 //! the log is read, so the rest of the session stays readable.
 
 use super::events::{Event, NewEvent, EVENT_VERSION};
+use super::unreadable;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -335,8 +336,8 @@ impl JsonlStore {
         Some(SessionHeader { id: first.session.clone(), created: first.ts.clone(), updated: last.ts.clone(), last_seq: last.seq, ..Default::default() })
     }
 
-    fn read_header_file(path: &std::path::Path) -> Option<SessionHeader> {
-        serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+    fn read_header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        unreadable::file("session", session, &self.header_path(session))
     }
 
     /// Writes the header through a temp file, so a crash leaves the old one whole
@@ -620,11 +621,11 @@ impl EventStore for JsonlStore {
         }
         // The header follows the log once per turn, not on every append
         let last_seq = guard.as_ref().map_or(0, |s| s.next_seq.saturating_sub(1));
-        let mut header = Self::read_header_file(&self.header_path(session)).unwrap_or_else(|| SessionHeader {
-            id: session.to_string(),
-            created: now_rfc3339(),
-            ..Default::default()
-        });
+        let mut header = match self.read_header(session) {
+            Ok(header) => header.unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now_rfc3339(), ..Default::default() }),
+            // The events are on disk; a header that cannot be read stays as it is
+            Err(_) => return Ok(()),
+        };
         if last_seq > header.last_seq {
             header.last_seq = last_seq;
             header.updated = now_rfc3339();
@@ -739,14 +740,14 @@ impl EventStore for JsonlStore {
     }
 
     fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
-        Ok(Self::read_header_file(&self.header_path(session)))
+        self.read_header(session)
     }
 
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
         let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let now = now_rfc3339();
-        let mut header = Self::read_header_file(&self.header_path(session))
+        let mut header = self.read_header(session)?
             .unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now.clone(), ..Default::default() });
         change.apply(&mut header);
         if self.session_dir(session).exists() {

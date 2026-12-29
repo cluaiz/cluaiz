@@ -20,7 +20,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-use super::SessionHeader;
+use super::{unreadable, SessionHeader};
 use super::backends::records;
 use cluaiz_core::later::saved;
 
@@ -185,20 +185,18 @@ fn write_native_json(path: &PathBuf, body: &str) -> Result<()> {
     Ok(())
 }
 
-fn read_json<T: for<'de> Deserialize<'de>>(path: &PathBuf) -> Option<T> {
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-}
-
 fn read_primary<T: serde::de::DeserializeOwned>(kind: &str, id: &str, path: PathBuf) -> Result<Option<T>> {
-    if records::default_files_primary()? { return Ok(read_json(&path)); }
-    records::get(kind, id)?.map(|body| Ok(serde_json::from_str(&body)?)).transpose()
+    if records::default_files_primary()? { return unreadable::file(kind, id, &path); }
+    records::get(kind, id)?.map(|body| unreadable::parse(kind, id, body.as_bytes())).transpose()
 }
 
+/// Every record that can be read
 fn list_primary<T: serde::de::DeserializeOwned>(kind: &str, dir: PathBuf, file: &str) -> Result<Vec<T>> {
     if records::default_files_primary()? {
-        return Ok(std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join(file))).collect());
+        let read = |entry: std::fs::DirEntry| unreadable::file(kind, &entry.file_name().to_string_lossy(), &entry.path().join(file)).ok().flatten();
+        return Ok(std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(read).collect());
     }
-    records::list(kind)?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect()
+    Ok(records::list_with_ids(kind)?.into_iter().filter_map(|(id, body)| unreadable::parse(kind, &id, body.as_bytes()).ok()).collect())
 }
 
 pub fn user(id: &str) -> Result<Option<User>> {

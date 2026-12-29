@@ -43,7 +43,9 @@ fn test_directory_primary_across_two_homes() -> Result<()> {
             mark_deleting("org_team")?;
             assert!(orgs_due(chrono::Utc::now())?.iter().any(|o| o.id == "org_team"));
             records::put("user", "u_bad", "org_u_bad", "not JSON")?;
-            assert!(user("u_bad").is_err() && list_users().is_err());
+            assert!(user("u_bad").is_err() && ensure_user("u_bad").is_err());
+            assert_eq!(list_users()?.len(), 3, "the others are listed");
+            assert_eq!(records::get("user", "u_bad")?.as_deref(), Some("not JSON"), "it stays as it is");
             records::delete("user", "u_bad")?;
         }
         Some("verify_delete") => {

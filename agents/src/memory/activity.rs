@@ -135,11 +135,13 @@ fn add(totals: &mut Value, line: &Value) {
 /// The lines of one day (`yyyy-mm-dd`), oldest first
 fn database_lines() -> Result<Option<Vec<Value>>> {
     if super::backends::records::default_files_primary()? { return Ok(None); }
-    let mut lines: Vec<Value> = super::backends::records::list("activity")?.into_iter()
-        .map(|body| owned(serde_json::from_str(&body)?)).collect::<Result<_>>()?;
-    for line in &lines {
-        chrono::DateTime::parse_from_rfc3339(line["ts"].as_str().context("Activity timestamp")?)?;
-    }
+    let read = |(id, body): (String, String)| {
+        let line = serde_json::from_str(&body).ok().and_then(|line| owned(line).ok());
+        let line = line.filter(|line| line["ts"].as_str().is_some_and(|ts| chrono::DateTime::parse_from_rfc3339(ts).is_ok()));
+        if line.is_none() { super::unreadable::name("activity", &id); }
+        line
+    };
+    let mut lines: Vec<Value> = super::backends::records::list_with_ids("activity")?.into_iter().filter_map(read).collect();
     lines.sort_by(|a, b| a["ts"].as_str().cmp(&b["ts"].as_str()).then_with(|| a["id"].as_str().cmp(&b["id"].as_str())));
     Ok(Some(lines))
 }

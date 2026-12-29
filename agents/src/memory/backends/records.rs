@@ -1,5 +1,6 @@
 //! Two-way records over the existing configured stores and their outboxes.
 use super::config::{self, Resolved, StorageConfig};
+use crate::memory::unreadable;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -163,7 +164,7 @@ pub fn get(kind: &str, id: &str) -> Result<Option<String>> {
     check(kind, id)?;
     let config = StorageConfig::load()?;
     config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?
-        .map(|body| Ok(serde_json::from_str::<Record>(&body)?.body)).transpose()
+        .map(|body| Ok(unreadable::parse::<Record>(kind, id, body.as_bytes())?.body)).transpose()
 }
 
 /// Lists current primaries only; stale rows left in an old primary are not returned.
@@ -179,7 +180,11 @@ fn entries(kind: &str, prefix: Option<&str>) -> Result<Vec<Record>> {
     }
     for name in rules.into_iter().map(|rule| rule.primary).collect::<std::collections::BTreeSet<_>>() {
         for body in config::record_store(&name)?.records(kind)? {
-            let record: Record = serde_json::from_str(&body).context("Invalid stored record envelope")?;
+            let Ok(record) = serde_json::from_str::<Record>(&body) else {
+                let value: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+                unreadable::name(kind, value["id"].as_str().unwrap_or("?"));
+                continue;
+            };
             if prefix.is_none_or(|prefix| record.id.starts_with(prefix)) && rule(&config, kind, &record.id).primary == name { found.insert(record.id.clone(), record); }
         }
     }
@@ -208,7 +213,7 @@ pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
     check(kind, id)?;
     let config = StorageConfig::load()?;
     let encoded = config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?;
-    let record = encoded.map(|body| serde_json::from_str::<Record>(&body)).transpose()?;
+    let record = encoded.map(|body| unreadable::parse::<Record>(kind, id, body.as_bytes())).transpose()?;
     Ok(record.filter(|record| record.org_id == org).map(|record| record.body))
 }
 
@@ -224,6 +229,7 @@ fn delete_from(kind: &str, id: &str, native: bool) -> Result<()> {
     for name in destinations(&config, kind, id, native)? {
         config::record_store(&name)?.delete_record(kind, id)?;
     }
+    unreadable::forget(kind, id);
     Ok(())
 }
 

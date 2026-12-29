@@ -30,6 +30,7 @@ pub(crate) mod prompt_overrides;
 pub mod records;
 pub mod store;
 pub mod transcript;
+pub mod unreadable;
 
 pub use events::{Event, NewEvent};
 pub use external::{is_external, register_external, store_for};

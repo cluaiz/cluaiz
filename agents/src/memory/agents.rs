@@ -103,6 +103,14 @@ fn stored(id: &str, body: &str) -> Result<AgentDef> {
     Ok(def)
 }
 
+fn read_file(path: &std::path::Path, id: &str) -> Result<Option<AgentDef>> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => parse(&text).map(Some).map_err(|_| super::unreadable::name("agent", id)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(super::unreadable::name("agent", id)),
+    }
+}
+
 fn write_native(id: &str, body: &str) -> Result<()> {
     let dir = folder(id);
     std::fs::create_dir_all(&dir)?;
@@ -183,8 +191,7 @@ pub fn get(session: &str, path: &str) -> Result<Option<AgentDef>> {
     if !records::files_primary("agent", &id)? {
         return records::get_for_org("agent", &id, &organisation(session)?)?.map(|body| stored(&id, &body)).transpose();
     }
-    let file = folder(&id).join("AGENT.md");
-    Ok(std::fs::read_to_string(file).ok().and_then(|body| parse(&body).ok()))
+    read_file(&folder(&id).join("AGENT.md"), &id)
 }
 
 /// Saves the agent `path` of `session`; its folder is made when new
@@ -207,7 +214,11 @@ pub fn list(session: &str) -> Result<Vec<AgentDef>> {
     if !records::files_primary("agent", &prefix)? {
         let mut agents = Vec::new();
         for (id, body) in records::list_prefix_for_org("agent", &prefix, &organisation(session)?)? {
-            if id.strip_prefix(&prefix).is_some_and(|tail| !tail.contains('/')) { agents.push(stored(&id, &body)?); }
+            if id.strip_prefix(&prefix).is_none_or(|tail| tail.contains('/')) { continue; }
+            match stored(&id, &body) {
+                Ok(agent) => agents.push(agent),
+                Err(_) => { super::unreadable::name("agent", &id); }
+            }
         }
         agents.sort_by(|a, b| a.name.cmp(&b.name));
         return Ok(agents);
@@ -216,8 +227,7 @@ pub fn list(session: &str) -> Result<Vec<AgentDef>> {
         .into_iter()
         .flatten()
         .flatten()
-        .filter_map(|e| std::fs::read_to_string(e.path().join("AGENT.md")).ok())
-        .filter_map(|text| parse(&text).ok())
+        .filter_map(|e| read_file(&e.path().join("AGENT.md"), &format!("{prefix}{}", e.file_name().to_string_lossy())).ok().flatten())
         .collect();
     agents.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(agents)

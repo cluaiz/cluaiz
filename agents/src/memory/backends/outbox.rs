@@ -13,6 +13,7 @@
 //! down has no known seq: that append fails with a clear error instead of guessing.
 
 use super::{blob_hex, blob_reference, blob_refs, move_large_fields};
+use crate::memory::unreadable;
 use crate::memory::events::{valid_client_id, Event, NewEvent, EVENT_VERSION};
 use crate::memory::store::{SessionFilter, SessionHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog};
 use anyhow::{Context, Result};
@@ -172,7 +173,8 @@ impl Shared {
             anyhow::bail!("The remote session store is not reachable now; new messages wait in the outbox");
         }
         let result = call(&*self.remote);
-        if result.is_err() {
+        // One record that cannot be read is not a store that is down
+        if result.as_ref().is_err_and(|error| !unreadable::is(error)) {
             *self.down_until.lock().unwrap() = Some(std::time::Instant::now() + *self.down_for.lock().unwrap());
         }
         result
@@ -618,6 +620,7 @@ impl EventStore for Outbox {
                 }
                 Ok(header)
             }
+            Err(e) if unreadable::is(&e) => Err(e),
             // Down: the header this machine saw last, so a session used here keeps working (its
             // owner and share still decide who may open it)
             Err(e) => match self.shared.kept_header(session) {

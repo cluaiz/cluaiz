@@ -182,3 +182,70 @@ fn fields_of_a_later_version_stay_when_a_record_is_changed() -> Result<()> {
         Ok(())
     })
 }
+
+/// One record of each kind is cut off, then empty: the others are still there, nothing is written over it, nobody
+/// is let in by it, and it is named by its kind and id
+#[test]
+fn a_record_that_cannot_be_read_stops_nothing_and_stays() -> Result<()> {
+    in_every_store("a_record_that_cannot_be_read_stops_nothing_and_stays", |data| {
+        let projects = Projects::shared();
+        directory::ensure_user("u_token_other")?;
+        directory::save_org(&Org { id: "org_other".into(), owner: "u_token_other".into(), ..Default::default() })?;
+        let project = projects.create("Other", None)?.project.id;
+        let note = NoteStore::shared().add("a second note", "global", None, "active", false, "user", Vec::new(), 0)?.id;
+        store_for("s_other").set_header("s_other", HeaderChange { owner: Some(Some("u_token_other".into())), ..Default::default() })?;
+        let whole: Vec<String> = KINDS.iter().map(|kind| data.raw(kind)).collect::<Result<_>>()?;
+        let first_note = whole[3].lines().next().context("note")?.to_string();
+        let damaged = |body: &str, kind: &str, whole: &str| if kind == "note" && data.store == "files" { format!("{body}\n{}\n", whole.lines().last().unwrap()) } else { body.to_string() };
+
+        for cut in [true, false] {
+            for (kind, whole) in KINDS.iter().zip(&whole) {
+                let one = if *kind == "note" { &first_note } else { whole };
+                let body = if cut { &one[..one.len() / 2] } else { "" };
+                data.put_raw(kind, &damaged(body, kind, whole))?;
+            }
+            // The rest goes on
+            assert!(directory::list_users()?.iter().any(|u| u.id == "u_token_other"));
+            assert!(directory::orgs_of("u_token_other")?.iter().any(|o| o.id == "org_other"));
+            assert!(projects.list()?.iter().any(|f| f.project.id == project) && !projects.list()?.iter().any(|f| f.project.id == data.project));
+            let notes = NoteStore::shared().all()?;
+            assert!(notes.iter().any(|n| n.id == note) && !notes.iter().any(|n| n.id == data.note));
+            let chats: Vec<String> = super::all_sessions(None).into_iter().map(|h| h.id).collect();
+            assert!(chats.contains(&"s_other".into()) && !chats.contains(&data.chat), "{chats:?}");
+            store_for("s_other").set_header("s_other", HeaderChange { title: Some(Some("still there".into())), ..Default::default() })?;
+
+            // Nothing takes it for a missing one
+            assert!(directory::user(&data.user).is_err() && directory::ensure_user(&data.user).is_err());
+            assert!(directory::org(&data.org).is_err());
+            let chat = store_for(&data.chat);
+            assert!(chat.header(&data.chat).is_err() && chat.set_header(&data.chat, HeaderChange::default()).is_err());
+            chat.append(&data.chat, vec![NewEvent::new("message", json!({ "role": "user", "text": "kept" }))])?;
+            let _ = chat.sync(&data.chat);
+            NoteStore::shared().add("a third note", "global", None, "active", false, "user", Vec::new(), 0)?;
+            let theirs = SessionHeader { owner: Some("u_token_other".into()), org_id: Some(data.org.clone()), share: Some("org".into()), ..Default::default() };
+            assert!(!directory::may_open(&theirs, &data.user) && !directory::may_open(&theirs, directory::LOCAL_USER));
+
+            for (kind, whole) in KINDS.iter().zip(&whole) {
+                let one = if *kind == "note" { &first_note } else { whole };
+                let body = if cut { &one[..one.len() / 2] } else { "" };
+                let saved = data.raw(kind)?;
+                if *kind == "note" && data.store == "files" { assert!(cut && saved.lines().any(|line| line == body) || !cut && !saved.is_empty()); } else { assert_eq!(saved, body, "{kind} was written over"); }
+                if *kind == "note" && data.store == "files" && !cut { continue; }
+                let named = super::unreadable::list();
+                assert!(named.iter().any(|r| r.kind == *kind && (r.id == data.id(kind) || data.store == "files")), "{kind}: {named:?}");
+                assert!(!serde_json::to_string(&named)?.contains("office"), "content is named nowhere");
+            }
+        }
+        // Repaired, they are back as they were
+        for (kind, whole) in KINDS.iter().zip(&whole) {
+            if *kind != "note" || data.store != "files" { data.put_raw(kind, whole)?; }
+        }
+        assert!(directory::user(&data.user)?.is_some() && directory::org(&data.org)?.is_some() && projects.get(&data.project)?.is_some());
+        let header = store_for(&data.chat).header(&data.chat)?.context("header")?;
+        assert_eq!((header.title.as_deref(), header.owner.as_deref()), (Some("Chat"), Some(data.user.as_str())));
+        assert!(NoteStore::shared().all()?.iter().any(|n| n.id == data.note) || data.store == "files");
+        let named = super::unreadable::list();
+        assert!(!named.iter().any(|r| KINDS.iter().any(|kind| r.kind == *kind && r.id == data.id(kind))) || data.store == "files", "{named:?}");
+        Ok(())
+    })
+}

@@ -355,6 +355,7 @@ Details are in `backends/` under [Files](#files).
 | `file_index.rs` | The files the user sent, per chat, for one list over all chats (`sessions.files`): made from `app_messages::view`, so an edited or deleted message has no old files in it. Name, type, size, blob reference or address, never content. A file inside its message has the hash of its content as reference; `content` takes the bytes out of the message for `sessions.get_blob`. A list is used only when it is the one of the chat's last event (`is_current`); missing, damaged or older ones are made again within the time a call has, the longest unchecked first |
 | `app_index.rs` | `AppIndex`: per session the App message ids in view order, a hash of each newest version and the last seq covered; `sessions.put_messages` diffs against it and reads only events after that seq (`catch_up`); a native session, a lower last seq or a missing file reads the log whole once. Run 102 (debug build, 9,000 messages of 3.7 KB): first call after a restart 222 ms with the index, 2,433 ms without (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item4_put_messages.out`) |
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
+| `unreadable.rs` | `Unreadable`, `parse`, `file`, `name`, `forget`, `is`, `list`: records that cannot be read, by kind and id |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
 | `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Encoding` (`f16b64`, `f32b64`), `model_key`, `text_hash`, `cosine`, `encode`, `decode`, `normalise`, `chunks`, `sections`, `embeddable`, `dead_targets`, `pending`, `coverage`, `active_model`, `chunk_text`, `Job`, `Index`, `Filter`, `Hit`, `VectorQuery`, `search`, memory sessions (`MEMORY_KIND`, `NOTES_SESSION`, `project_session`, `live_items`, `sync_items`, `item_scores`, `project_files`), `sync_document`, `resolve_texts`; settings are `cluaiz_core::EmbeddingSettings` |
@@ -492,7 +493,11 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   (`ReadLog`); later events are kept.
 - **Disk full / write error:** the append fails and the error goes up to the caller; the session
   answer is not lost, only its log line.
-- **Corrupt notes file:** the notes that parse are read; a change rewrites the file whole.
+- **A record that cannot be read** (cut off, empty, or of a form this version does not know): the lists leave it
+  out and go on, reading it alone is an error, nothing is written over it, and nobody opens a chat through it.
+  `unreadable.rs` names its kind and id, once in the log and in `unreadable::list()`; its content is named nowhere.
+  Lines of `notes.jsonl` that cannot be read stay in the file. Checked in files, SQLite, Postgres and MongoDB with
+  a cut off and an empty record of each kind (`test_saved_data.rs`).
 - **Embedding model removed or changed:** its vector file is dropped; notes fall back to word
   matching (`api/src/handlers/chat/semantic.rs`).
 - **Temporary sessions (`temporary_chat`):** nothing is logged.

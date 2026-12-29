@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
-use super::backends::records;
+use super::{backends::records, unreadable};
 use cluaiz_core::later::saved;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -255,7 +255,10 @@ impl NoteStore {
     fn write_native(&self, notes: &[Note], highest: u64) -> anyhow::Result<()> {
         if let Some(dir) = self.path.parent() { std::fs::create_dir_all(dir)?; }
         let mut buffer = Vec::new();
+        // Lines that cannot be read stay in the file
+        let kept = self.lines()?.1;
         for note in notes { saved(|| serde_json::to_writer(&mut buffer, note))?; buffer.push(b'\n'); }
+        for line in kept { buffer.extend_from_slice(&line); buffer.push(b'\n'); }
         let temporary = self.path.with_extension("jsonl.tmp");
         let mut file = std::fs::File::create(&temporary)?;
         file.write_all(&buffer)?;
@@ -271,13 +274,31 @@ impl NoteStore {
 
     fn read(&self) -> anyhow::Result<Vec<Note>> {
         if !records::default_files_primary()? {
-            let notes = records::list("note")?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect::<anyhow::Result<Vec<Note>>>()?;
+            let notes: Vec<Note> = records::list_with_ids("note")?.into_iter().filter_map(|(id, body)| unreadable::parse("note", &id, body.as_bytes()).ok()).collect();
             return Ok(fold(&notes));
         }
-        let lines: Vec<Note> = std::fs::read_to_string(&self.path)
-            .map(|text| text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
-            .unwrap_or_default();
-        Ok(fold(&lines))
+        Ok(fold(&self.lines()?.0))
+    }
+
+    /// The notes of the file, and the lines that cannot be read as one
+    fn lines(&self) -> anyhow::Result<(Vec<Note>, Vec<Vec<u8>>)> {
+        let text = match std::fs::read(&self.path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error.into()),
+        };
+        let (mut notes, mut kept) = (Vec::new(), Vec::new());
+        for line in text.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii).filter(|line| !line.is_empty()) {
+            match serde_json::from_slice(line) {
+                Ok(note) => notes.push(note),
+                Err(_) => {
+                    kept.push(line.to_vec());
+                    let value: serde_json::Value = serde_json::from_slice(line).unwrap_or_default();
+                    unreadable::name("note", &value["id"].as_str().map_or_else(|| format!("notes.jsonl#{}", kept.len()), str::to_string));
+                }
+            }
+        }
+        Ok((notes, kept))
     }
 
     /// Writes the notes as the whole file (through a temporary file, so a crash never leaves half

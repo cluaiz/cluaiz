@@ -60,7 +60,9 @@ fn test_record_routing_files_sqlite_replicas_scopes() -> Result<()> {
     assert!(config::record_store("db")?.record("agent", "s_agent/worker")?.is_none());
     config::record_store("db")?.put_record("note", "malformed", "a", "not an envelope")?;
     assert!(get("note", "malformed").is_err());
-    assert!(list("note").is_err());
+    assert!(!list("note")?.is_empty(), "the others are listed");
+    assert!(crate::memory::unreadable::list().iter().any(|r| r.kind == "note"));
+    assert!(config::record_store("db")?.record("note", "malformed")?.is_some(), "it stays as it is");
     config::record_store("db")?.delete_record("note", "malformed")?;
     delete("note", "n")?;
     assert!(get("note", "n")?.is_none());

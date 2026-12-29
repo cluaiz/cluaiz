@@ -1,4 +1,5 @@
 //! Native session discovery includes the same agents/runs hierarchy as session_stem.
+use crate::memory::unreadable;
 use super::{JsonlStore, SessionFilter, SessionHeader};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,9 @@ pub(super) fn list(root: &Path, filter: &SessionFilter) -> Result<Vec<SessionHea
     let mut pending = folders(&root.join("sessions"))?;
     let mut headers = Vec::new();
     while let Some(dir) = pending.pop() {
-        if let Some(header) = JsonlStore::read_header_file(&dir.join("session.json")).or_else(|| JsonlStore::header_from_log(&dir)) {
+        let name = dir.strip_prefix(root.join("sessions")).unwrap_or(&dir).to_string_lossy().replace('\\', "/");
+        // Only a chat without a header is read from its log: one whose header cannot be read may be anybody's
+        if let Ok(Some(header)) = unreadable::file("session", &name, &dir.join("session.json")).map(|header| header.or_else(|| JsonlStore::header_from_log(&dir))) {
             if filter.matches(&header) { headers.push(header); }
         }
         for kind in ["agents", "runs"] { pending.extend(folders(&dir.join(kind))?); }

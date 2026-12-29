@@ -19,7 +19,7 @@
 //! A bearer token, when configured, is sent as `Authorization: Bearer <token>`.
 
 use super::{block, Backend};
-use crate::memory::events::Event;
+use crate::memory::{events::Event, unreadable};
 use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
@@ -97,13 +97,16 @@ impl Backend for PluginBackend {
         self.call("store.all", json!({ "session": session }))
     }
     fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
-        self.call("store.get_header", json!({ "session": session }))
+        let header: Value = self.call("store.get_header", json!({ "session": session }))?;
+        serde_json::from_value(header).map_err(|_| unreadable::name("session", session))
     }
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.call::<Value>("store.put_header", json!({ "header": saved(|| serde_json::to_value(header))? })).map(|_| ())
     }
     fn headers(&self) -> Result<Vec<SessionHeader>> {
-        self.call("store.headers", json!({}))
+        let headers: Vec<Value> = self.call("store.headers", json!({}))?;
+        let id = |header: &Value| header["id"].as_str().unwrap_or("?").to_string();
+        Ok(headers.into_iter().filter_map(|header| { let id = id(&header); serde_json::from_value(header).map_err(|_| unreadable::name("session", &id)).ok() }).collect())
     }
     fn delete(&self, session: &str) -> Result<DeleteReport> {
         let reply: Value = self.call("store.delete", json!({ "session": session }))?;
