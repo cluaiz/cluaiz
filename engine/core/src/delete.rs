@@ -158,30 +158,41 @@ fn has_bin(path: &Path) -> Result<(), DeleteError> {
     if !emptied {
         return Err(DeleteError::NoBin("this machine has no desktop, so no bin that somebody empties".into()));
     }
-    if !data.is_some_and(|data| disk_has_bin(path, &data)) {
-        return Err(DeleteError::NoBin("the disk it is on has no bin".into()));
-    }
-    Ok(())
+    data.map_or_else(|| Err(DeleteError::NoBin("there is no home folder, so no bin".into())), |data| disk_has_bin(path, &data))
 }
 
 /// A thing on another disk than the home goes into the bin of its own disk, `.Trash-<user>` in the top
-/// folder. Without that one the library copies the thing into the home's bin: a model of 40 GB, onto a disk
-/// that may be full.
+/// folder. Without that one, or where the thing cannot be moved out of its folder, the library copies it into
+/// the home's bin: a model of 40 GB, onto a disk that may be full. Asked is what can be written, not who owns
+/// it: a disk with NTFS or exFAT may show every file as root's.
 #[cfg(all(unix, not(target_os = "macos")))]
-fn disk_has_bin(path: &Path, data: &Path) -> bool {
+fn disk_has_bin(path: &Path, data: &Path) -> Result<(), DeleteError> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    let no_bin = || DeleteError::NoBin("the disk it is on has no bin".into());
     let disk = |path: &Path| std::fs::metadata(path).ok().map(|found| found.dev());
-    let Some(folder) = path.parent().and_then(|folder| folder.canonicalize().ok()) else { return false };
+    let folder = path.parent().unwrap_or(Path::new("/")).canonicalize()?;
     let own = disk(&folder);
     if data.ancestors().find_map(disk) == own {
-        return true;
+        return Ok(());
     }
-    let (Some(top), Ok(me)) = (folder.ancestors().take_while(|folder| disk(folder) == own).last(), std::fs::metadata("/proc/self")) else { return false };
-    let bin = top.join(format!(".Trash-{}", me.uid()));
-    match std::fs::symlink_metadata(&bin) {
-        Ok(found) => found.is_dir() && found.uid() == me.uid(),
-        Err(_) => std::fs::DirBuilder::new().mode(0o700).create(&bin).is_ok(),
+    if !can_change(&folder) {
+        return Err(DeleteError::Denied(format!("{} cannot be changed", folder.display())));
     }
+    let top = folder.ancestors().take_while(|folder| disk(folder) == own).last().ok_or_else(no_bin)?;
+    let bin = top.join(format!(".Trash-{}", std::fs::metadata("/proc/self").map_err(|_| no_bin())?.uid()));
+    let _ = std::fs::DirBuilder::new().mode(0o700).create(&bin);
+    // `files` and `info` are made by the first thing that goes in
+    let ready = std::fs::symlink_metadata(&bin).is_ok_and(|found| found.is_dir())
+        && ["", "files", "info"].iter().map(|inner| bin.join(inner)).all(|folder| !folder.exists() || can_change(&folder));
+    if ready { Ok(()) } else { Err(no_bin()) }
+}
+
+/// Whether this user may add and remove entries of `folder`
+#[cfg(all(unix, not(target_os = "macos")))]
+fn can_change(folder: &Path) -> bool {
+    let name = std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(folder.as_os_str()));
+    // SAFETY: `name` ends with a zero byte and lives through the call, which only reads it
+    name.is_ok_and(|name| unsafe { libc::access(name.as_ptr(), libc::W_OK | libc::X_OK) } == 0)
 }
 
 #[cfg(not(all(unix, not(target_os = "macos"))))]
@@ -389,17 +400,33 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn another_disk_counts_with_a_bin_of_its_own() {
-        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let home = std::env::temp_dir();
-        let thing = Path::new("/dev/shm").join(format!("cluaiz-del-disk-{}", std::process::id()));
-        if std::fs::write(&thing, b"x").is_err() || std::fs::metadata(&thing).unwrap().dev() == std::fs::metadata(&home).unwrap().dev() { return; }
+        let folder = Path::new("/dev/shm").join(format!("cluaiz-del-disk-{}", std::process::id()));
+        if std::fs::create_dir_all(&folder).is_err() || std::fs::metadata(&folder).unwrap().dev() == std::fs::metadata(&home).unwrap().dev() { return; }
+        let thing = folder.join("model");
+        std::fs::create_dir_all(&thing).unwrap();
         let bin = Path::new("/dev/shm").join(format!(".Trash-{}", std::fs::metadata(&thing).unwrap().uid()));
         let was = bin.exists();
-        assert!(disk_has_bin(&thing, &home), "its top folder can be written");
+        assert_eq!(disk_has_bin(&thing, &home), Ok(()), "its top folder can be written");
+        assert_eq!(disk_has_bin(&thing, &home), Ok(()), "the second time as the first");
         assert!(bin.is_dir());
-        assert!(!disk_has_bin(Path::new("/proc/version"), &home), "a disk that takes no bin");
-        assert!(disk_has_bin(&home.join("x"), &home.join("not/yet/there")), "the home's own disk");
-        std::fs::remove_file(&thing).unwrap();
+        assert!(matches!(disk_has_bin(&Path::new("/proc").join("version"), &home), Err(DeleteError::NoBin(_) | DeleteError::Denied(_))), "a disk that takes no bin");
+        assert_eq!(disk_has_bin(&home.join("x"), &home.join("not/yet/there")), Ok(()), "the home's own disk");
+        let rights = |path: &Path, mode| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        // Root may write everywhere, so these say nothing for it
+        rights(&folder, 0o500);
+        if !can_change(&folder) {
+            assert!(matches!(disk_has_bin(&thing, &home), Err(DeleteError::Denied(_))), "it cannot be moved out of its folder");
+            rights(&folder, 0o700);
+            if !was {
+                rights(&bin, 0o500);
+                assert!(matches!(disk_has_bin(&thing, &home), Err(DeleteError::NoBin(_))), "a bin that cannot be written");
+                rights(&bin, 0o700);
+            }
+        }
+        rights(&folder, 0o700);
+        std::fs::remove_dir_all(&folder).unwrap();
         if !was { let _ = std::fs::remove_dir(&bin); }
     }
 

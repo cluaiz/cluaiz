@@ -19,5 +19,8 @@ cluaiz-context = { path = "../../context" }
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 trash = "5.4.2"
 
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }
