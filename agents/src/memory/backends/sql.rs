@@ -275,9 +275,17 @@ impl Backend for SqlBackend {
         let delete = format!("DELETE FROM cluaiz_sessions WHERE session_id = {}", d.p(1));
         let insert = format!("INSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES ({}, {}, {}, {}, {})", d.p(1), d.p(2), d.p(3), d.p(4), d.p(5));
         let (pool, id, updated, body) = (self.pool.clone(), header.id.clone(), header.updated.clone(), saved(|| serde_json::to_string(header))?);
-        let (org, owner) = (crate::memory::directory::org_of(header), crate::memory::directory::owner_of(header).to_string());
+        let (mut org, owner) = (crate::memory::directory::named_org(header), crate::memory::directory::owner_of(header).to_string());
+        // An automation and its runs are in the organisation of their project, whose record is in this database
+        let project = header.project_id.clone().filter(|_| matches!(header.kind.as_deref(), Some("automation" | "run")));
+        let of_project = format!("SELECT org_id FROM cluaiz_records WHERE kind = 'project' AND id = {}", d.p(1));
         block(async move {
             let mut tx = pool.begin().await?;
+            if let Some(project) = project {
+                if let Some(row) = sqlx::query(AssertSqlSafe(of_project.as_str())).bind(project).fetch_optional(&mut *tx).await? {
+                    org = text(&row, 0).map_err(|e| sqlx::Error::Decode(e.into()))?;
+                }
+            }
             sqlx::query(AssertSqlSafe(delete.as_str())).bind(id.clone()).execute(&mut *tx).await?;
             sqlx::query(AssertSqlSafe(insert.as_str())).bind(id).bind(org).bind(owner).bind(updated).bind(body).execute(&mut *tx).await?;
             tx.commit().await
@@ -363,6 +371,22 @@ mod tests {
     fn test_sqlite_store_conformance() {
         let (store, path) = sqlite();
         crate::memory::store::tests::conformance(&store);
+        drop(store);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// The column that row level security reads: a run is in its project's organisation, a chat in its own
+    #[test]
+    fn a_header_is_filed_under_its_organisation() {
+        let (store, path) = sqlite();
+        store.put_record("project", "p_team", "org_team", "{}").unwrap();
+        let header = |id: &str, project: &str, kind: Option<&str>| SessionHeader { id: id.into(), owner: Some("u_ann".into()), project_id: Some(project.into()), kind: kind.map(str::to_string), ..Default::default() };
+        for (id, project, kind, org) in [("s_run", "p_team", Some("run"), "org_team"), ("s_lost", "p_gone", Some("run"), "org_u_ann"), ("s_chat", "p_team", None, "org_u_ann")] {
+            store.backend.put_header(&header(id, project, kind)).unwrap();
+            let (pool, session) = (store.backend.pool.clone(), id.to_string());
+            let row = block(async move { sqlx::query("SELECT org_id FROM cluaiz_sessions WHERE session_id = ?").bind(session).fetch_one(&pool).await }).unwrap();
+            assert_eq!(text(&row, 0).unwrap(), org, "{id}");
+        }
         drop(store);
         let _ = std::fs::remove_file(path);
     }

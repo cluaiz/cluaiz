@@ -434,6 +434,12 @@ pub fn org_of(header: &SessionHeader) -> String {
             Err(error) => tracing::warn!("The organisation of project {project} cannot be read: {error}"),
         }
     }
+    named_org(header)
+}
+
+/// The organisation as the header alone tells it. A store that writes a header may ask nothing else: a
+/// question to the project's store waits for the queue of records, which may be waiting for this write
+pub fn named_org(header: &SessionHeader) -> String {
     header.org_id.clone().unwrap_or_else(|| personal_org(owner_of(header)))
 }
 

@@ -419,7 +419,8 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     No file: everything stays in the files store, as before. Each database adapter is one
     `Backend`: SQL (`sqlx` with its generic driver: one code path for SQLite, Postgres, MySQL;
     tables `cluaiz_events` with key `(session_id, seq)` and unique `(session_id, id)`, `cluaiz_sessions`
-    with `org_id` and `owner` columns, `cluaiz_blobs`; on Postgres both session tables have row level
+    with `org_id` and `owner` columns (an automation and its runs are filed under the organisation of their project's
+    record in the same database; writing a header asks no other store, see `directory::named_org`), `cluaiz_blobs`; on Postgres both session tables have row level
     security: a database role other than the Engine's sees only the rows of the organisation named
     by `SET cluaiz.org_id`), document databases (MongoDB: one document per event, blobs in 8 MiB parts,
     because a document is capped at 16 MiB), store plugins (JSON-RPC 2.0 over HTTP, methods
