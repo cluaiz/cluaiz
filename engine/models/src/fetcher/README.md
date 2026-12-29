@@ -90,10 +90,11 @@ everywhere.
     primary weight file exists; an ONNX package has every required asset).
   - **Flow:** `discard` removes what a stopped download left permanently (an installed model is never
     touched; `discard_local` also works offline for `<category>/<folder>` or a `.download.json` id written when a pull starts);
-    `uninstall` / `uninstall_with_mode` delete the folder via `cluaiz_core::delete_path` before removing the registry entry,
+    `uninstall` deletes the folder via `cluaiz_core::delete_path` before removing the registry entry,
     so a failed delete leaves the model installed and usable; `complete_onnx_assets` fetches assets an existing ONNX install is missing.
     `InstalledStateRegistry::load()` and `find()` rescan for unregistered model folders (skipping symlinks, `.part`, and `.download.json` folders)
-    so a model restored from the system bin reappears without restart.
+    so a model restored from the system bin reappears without restart; a folder that is no
+    complete model is looked at again only after something in it changed.
 - `auto_heal.rs`: fetches a missing config or tokenizer file from listed fallback repositories
   when the model's own repository does not have it.
 - `package_tests/bundles.rs`: bundle tests for manifest-owned packages.

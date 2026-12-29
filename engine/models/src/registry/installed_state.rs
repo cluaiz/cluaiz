@@ -4,6 +4,7 @@
 
 use crate::models::types::entities::{SlotType, SlotTypeTasksExt};
 use crate::models::types::manifest::{ModelRegistry, ModelRegistryEntry, RegistryModelFile};
+use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
@@ -36,6 +37,17 @@ fn content_hash(bytes: &[u8]) -> u64 {
 }
 
 pub struct InstalledStateRegistry;
+
+/// Folders that are no complete model, as they were when that was found: they are looked at again only
+/// after something in them changed, not with every read of the registry
+fn refused() -> std::sync::MutexGuard<'static, HashSet<(PathBuf, Option<std::time::SystemTime>)>> {
+    static REFUSED: LazyLock<Mutex<HashSet<(PathBuf, Option<std::time::SystemTime>)>>> = LazyLock::new(Default::default);
+    REFUSED.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn dir_state(dir: &Path) -> (PathBuf, Option<std::time::SystemTime>) {
+    (dir.to_path_buf(), std::fs::metadata(dir).and_then(|data| data.modified()).ok())
+}
 
 impl InstalledStateRegistry {
     /// Resolves the absolute path to model_registry.json dynamically via EnvironmentManager
@@ -396,6 +408,9 @@ impl InstalledStateRegistry {
                 if reg.installed_models.contains_key(&id) || dir.join(crate::fetcher::ModelDownloader::DOWNLOAD_META_FILE).exists() {
                     continue;
                 }
+                if refused().contains(&dir_state(&dir)) {
+                    continue;
+                }
                 let has_weight = std::fs::read_dir(&dir).ok().is_some_and(|files| {
                     files.flatten().any(|f| {
                         let name = f.file_name().to_string_lossy().to_ascii_lowercase();
@@ -420,12 +435,18 @@ impl InstalledStateRegistry {
                 if !dir.is_dir() || reg.installed_models.contains_key(&id) || dir.join(crate::fetcher::ModelDownloader::DOWNLOAD_META_FILE).exists() {
                     continue;
                 }
-                if let Some(registry_entry) = Self::entry_for_folder(category, &dir, None, "") {
+                let state = dir_state(&dir);
+                let Some(registry_entry) = Self::entry_for_folder(category, &dir, None, "") else {
+                    refused().insert(state);
+                    continue;
+                };
+                {
                     // A pull that stopped before its helper files is not a model that can load
                     let incomplete = registry_entry.metadata.capabilities.as_ref().is_some_and(|package| {
                         !package.onnx_graphs.is_empty() && !package.missing_onnx_assets().is_empty()
                     });
                     if incomplete {
+                        refused().insert(state);
                         continue;
                     }
                     added.push(id.clone());

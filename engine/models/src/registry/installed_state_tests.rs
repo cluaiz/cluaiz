@@ -228,3 +228,19 @@ fn readers_during_writes_always_see_a_whole_registry() {
         .collect();
     assert!(left.is_empty(), "no temporary or set-aside file is left: {left:?}");
 }
+
+/// Every read of the registry asks this: a folder that is no model must not cost a full scan each time
+#[test]
+fn a_folder_that_is_no_model_is_looked_at_again_only_after_a_change() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("chat/only-projector");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("mmproj-model.gguf"), b"gguf").unwrap();
+    let mut reg = ModelRegistry::default();
+    assert!(InstalledStateRegistry::has_unregistered_folder(&reg, root.path()));
+    assert!(!InstalledStateRegistry::add_new_folders(&mut reg, root.path()));
+    assert!(!InstalledStateRegistry::has_unregistered_folder(&reg, root.path()));
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    std::fs::write(folder.join("model.gguf"), b"gguf").unwrap();
+    assert!(InstalledStateRegistry::has_unregistered_folder(&reg, root.path()));
+}
