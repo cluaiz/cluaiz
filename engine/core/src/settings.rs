@@ -700,6 +700,9 @@ pub struct ActiveUserSettings {
     /// Trash, versions and file size of artifacts (`crate::serving::ArtifactSettings`)
     #[serde(default)]
     pub artifacts: crate::serving::ArtifactSettings,
+    /// How files and folders are deleted (`crate::delete::DeleteSettings`)
+    #[serde(default)]
+    pub delete: crate::delete::DeleteSettings,
 }
 
 fn default_cleanup_policy() -> String {
@@ -724,6 +727,7 @@ impl Default for ActiveUserSettings {
             auth: crate::serving::AuthSettings::default(),
             ops: crate::serving::OpsSettings::default(),
             artifacts: crate::serving::ArtifactSettings::default(),
+            delete: crate::delete::DeleteSettings::default(),
         }
     }
 }
