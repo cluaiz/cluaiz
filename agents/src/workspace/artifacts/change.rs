@@ -1,6 +1,7 @@
 //! Every change of an artifact. All of them hold one lock, so two saves never work on one folder at once.
 
 use super::{folder, names, now, removed, root, Error, Item, Kind, Version, Viewer};
+use crate::memory::directory;
 use folder::{Record, Seen};
 use std::sync::{Mutex, MutexGuard};
 
@@ -200,4 +201,17 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     let own = first(from.record.clone(), version, seen, &bytes)?;
     folder::take_out(&from.folder, &mut from.record, number)?;
     Ok((own, from))
+}
+
+/// Every item of an organisation that ends stays with its owner, in the owner's Personal
+pub fn leave_org(org: &str) -> std::io::Result<()> {
+    let _guard = lock();
+    for mut item in super::scan() {
+        let personal = directory::personal_org(item.owner());
+        if item.record.org_id.as_deref() == Some(org) && personal != org {
+            item.record.org_id = Some(personal);
+            folder::save_record(&item.folder, &item.record)?;
+        }
+    }
+    Ok(())
 }

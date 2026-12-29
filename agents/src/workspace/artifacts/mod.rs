@@ -13,7 +13,7 @@ mod known;
 mod names;
 mod removed;
 
-pub use change::{delete, restore, save, separate, update, Change, New, Saved};
+pub use change::{delete, leave_org, restore, save, separate, update, Change, New, Saved};
 pub use folder::Version;
 pub use removed::forget as forget_chat;
 

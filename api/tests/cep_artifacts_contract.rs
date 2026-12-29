@@ -289,7 +289,7 @@ fn an_item_is_only_for_its_owner() -> Result<()> {
     })
 }
 
-/// The project and the chat of an item go; the item stays with its owner
+/// The project, the chat and the organisation of an item go; the item stays with its owner
 #[test]
 fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
     isolated("an_item_outlives_its_project_and_its_organisation", |w| async move {
@@ -311,6 +311,8 @@ fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
         assert!(w.list("ann", json!({ "project_id": project })).await?.is_empty() && w.list(OWNER, json!({})).await?.is_empty());
 
         w.ok(OWNER, "projects.unlink", json!({ "id": project })).await?;
+        cluaiz_agents::workspace::org_end::projects_to_personal("org_team")?;
+        assert_eq!(record(&id)?["org_id"], "org_u_token_ann");
         w.ok("ann", "sessions.delete", json!({ "session_id": chat })).await?;
         let shown = w.ok("ann", "artifacts.get", json!({ "id": id })).await?;
         assert!(shown["text"] == "<html>1" && shown["artifact"]["session_id"].is_null() && shown["versions"][0]["session_id"].is_null(), "{shown}");

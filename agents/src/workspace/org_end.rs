@@ -10,6 +10,7 @@ const NESTED: &str = "/agents/";
 /// Moves every project of `org` to its owner's Personal; the number of moved projects. Stopped at any
 /// point it can be called again: a project itself is written last, after all that is found through it.
 pub fn projects_to_personal(org: &str) -> Result<usize> {
+    super::artifacts::leave_org(org)?;
     let projects = Projects::shared();
     let mut moved = 0;
     let found: Vec<_> = projects.list()?.into_iter().filter(|found| found.project.org() == org).collect();
