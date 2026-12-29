@@ -1621,6 +1621,7 @@
                 {
                   "created": "2026-12-25T10:15:02.000Z",
                   "extension": "md",
+                  "made_by": "u_owner",
                   "message_id": "m3",
                   "number": 1,
                   "session_id": "s_20261225_101500_k3p9",
@@ -7973,6 +7974,13 @@
           "message": "`replaces` names no live note"
         },
         {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "`chat_id` is a chat the caller may not open"
+        },
+        {
           "code": -32010,
           "data": {
             "type": "notes_unavailable"
@@ -8260,7 +8268,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only the notes of this user of an app (the chat request's `user`); without it, every note",
+            "description": "Only the notes of this user of an app (the chat request's `user`); without it, every note the\ncaller may see",
             "type": [
               "string",
               "null"
@@ -8274,7 +8282,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Notes, newest last",
+      "summary": "The caller's notes and those of chats it may open, newest last",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9165,7 +9173,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The Work page's groups",
+      "summary": "The caller's groups of the Work page",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9182,7 +9190,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "Not an absolute path to a folder"
+          "message": "Not an absolute path to a folder, or this folder cannot be used"
         },
         {
           "code": -32002,
@@ -9294,7 +9302,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Projects of the workspace, newest change first",
+      "summary": "The caller's projects and those of its organisations, newest change first",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9409,7 +9417,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Saves the Work page's groups (the whole list)",
+      "summary": "Saves the caller's groups of the Work page (the whole list)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9427,6 +9435,13 @@
             "type": "project_not_found"
           },
           "message": "No project with this id"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is neither its owner nor an admin of its organisation (`data.needs: \"org_admin\"`)"
         }
       ],
       "examples": [
@@ -9491,6 +9506,13 @@
             "type": "stale_revision"
           },
           "message": "The project changed since it was read"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads the project (`data.needs: \"write\"`)"
         }
       ],
       "examples": [

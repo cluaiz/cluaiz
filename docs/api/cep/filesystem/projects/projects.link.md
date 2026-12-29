@@ -52,7 +52,7 @@ response: |
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "Not an absolute path to a folder"
+    when: "Not an absolute path to a folder, or this folder cannot be used"
   - code: -32002
     type: "forbidden"
     when: "The folder is outside the caller's roots (`data.needs: \"roots\"`)"

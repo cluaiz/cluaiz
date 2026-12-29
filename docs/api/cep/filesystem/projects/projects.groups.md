@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "The Work page's groups"
+summary: "The caller's groups of the Work page"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -37,7 +37,7 @@ errors: []
 
 # projects.groups
 
-Returns the Work page's groups as the app saved them.
+Returns the Work page's groups as the app saved them. The groups are the caller's own.
 
 ## Endpoint, execution and permissions
 

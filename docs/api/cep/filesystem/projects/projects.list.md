@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "Projects of the workspace, newest change first"
+summary: "The caller's projects and those of its organisations, newest change first"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -41,7 +41,7 @@ errors: []
 
 # projects.list
 
-Lists the projects in `<CLUAIZ_HOME>/workspace/`: every folder there with `.agents/project.json`. Nothing else stores the list. `folder` holds the project's agent files (`.agents/`); `work_dir` is where its files are: the folder itself, or the folder a linked project points at.
+Lists the projects in `<CLUAIZ_HOME>/workspace/`: every folder there with `.agents/project.json`. Nothing else stores the list. `folder` holds the project's agent files (`.agents/`); `work_dir` is where its files are: the folder itself, or the folder a linked project points at. A caller sees its own projects and those of the organisations it is a member of.
 
 ## Endpoint, execution and permissions
 

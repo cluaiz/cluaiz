@@ -43,7 +43,7 @@ errors:
 
 # projects.open
 
-Records the time a project was opened. Recent folders of the IDE are the projects ordered by `opened`.
+Records the time a project was opened. Recent folders of the IDE are the projects ordered by `opened`. A project the caller has no role in answers `project_not_found`, like one that is not there.
 
 ## Endpoint, execution and permissions
 

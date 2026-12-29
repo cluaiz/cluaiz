@@ -107,35 +107,18 @@ fn a_folder_of_somebody_elses_project_says_nothing_of_it() -> Result<()> {
     })
 }
 
-/// A provider on a local port that says "Noted." to everything; its base URL
-async fn provider() -> Result<String> {
-    let chunk = |delta: Value, reason: Value| format!("data: {}\n\n", json!({ "choices": [{ "index": 0, "delta": delta, "finish_reason": reason }] }));
-    let text = format!("{}{}data: [DONE]\n\n", chunk(json!({ "role": "assistant", "content": "Noted." }), Value::Null), chunk(json!({}), json!("stop")));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let url = format!("http://{}/v1", listener.local_addr()?);
-    let router = axum::Router::new().fallback(move || async move { ([("content-type", "text/event-stream")], text) });
-    tokio::spawn(async move { axum::serve(listener, router).await });
-    Ok(url)
-}
-
 #[test]
 fn what_somebody_makes_names_them() -> Result<()> {
     isolated("what_somebody_makes_names_them", |w| async move {
         let chat = shared(&w).await?;
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "member" })).await?;
-        let mock = json!({ "type": "openai", "base_url": provider().await?, "api_key": "test", "models": { "writer": {} } });
-        std::fs::create_dir_all(w.home.join("config"))?;
-        std::fs::write(w.home.join("config/providers.json"), json!({ "providers": { "mock": mock } }).to_string())?;
+        w.model().await?;
 
         // Two people write into one chat
         let mut messages = Vec::new();
         for (who, says) in [("ann", "The price is 12"), ("bob", "The price is 14")] {
             messages.push(json!({ "role": "user", "content": says }));
-            let body = json!({ "model": "mock/writer", "session_id": chat, "messages": messages });
-            let request = axum::http::Request::builder().method("POST").uri("/v1/chat/completions").header("content-type", "application/json").header("authorization", format!("Bearer {who}"));
-            let response = tower::ServiceExt::oneshot(w.router.clone(), request.body(axum::body::Body::from(body.to_string()))?).await?;
-            let (status, answer) = (response.status(), axum::body::to_bytes(response.into_body(), usize::MAX).await?);
-            assert!(status.is_success(), "{who}: {}", String::from_utf8_lossy(&answer));
+            w.ask(who, json!({ "session_id": chat, "messages": messages })).await?;
             messages.push(json!({ "role": "assistant", "content": "Noted." }));
         }
         let log = store_for(&chat).read(&chat)?;
@@ -223,6 +206,28 @@ fn a_preview_leaves_the_chat_where_it_is() -> Result<()> {
             assert_eq!(store_for(&chat).header(&chat)?, before, "{extra}");
         }
         assert_eq!(w.ok("ann", "sessions.events", json!({ "session_id": chat })).await?["total"], 1);
+        Ok(())
+    })
+}
+
+/// An agent, a source and an entry of the search index save no owner of their own: an agent has its chat in
+/// its id, a source its project in its place, and an entry stands in the log of its chat
+#[test]
+fn what_names_no_owner_leads_back_to_one() -> Result<()> {
+    isolated("what_names_no_owner_leads_back_to_one", |w| async move {
+        let chat = w.chat("ann", None).await?;
+        w.ok("ann", "agents.set", json!({ "session_id": chat, "name": "raman", "instructions": "Answer short." })).await?;
+        let agent = format!("{chat}/agents/raman");
+        assert_eq!(directory::owner_of(&store_for(&agent).header(&agent)?.context("the agent's session")?), ANN);
+        w.ok("ann", "agents.get", json!({ "session_id": chat, "name": "raman" })).await?;
+        let project = w.ok("ann", "projects.create", json!({ "name": "Plan" })).await?["id"].as_str().context("id")?.to_string();
+        for (who, may) in [(ANN, true), (BOB, false), ("u_owner", false)] {
+            assert_eq!(cluaiz_agents::workspace::sources::may_read(who, Some(&project)), may, "{who}");
+        }
+        for who in ["bob", OWNER] {
+            assert_eq!(w.no(who, "agents.get", json!({ "session_id": chat, "name": "raman" })).await?, "session_not_found", "{who}");
+            assert_eq!(w.no(who, "embeddings.search", json!({ "session_id": chat, "query": "price" })).await?, "session_not_found", "{who}");
+        }
         Ok(())
     })
 }

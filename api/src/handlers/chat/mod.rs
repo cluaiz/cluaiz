@@ -72,29 +72,29 @@ pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
 }
 
 /// The project a request works in: its `project_id`, else the project its chat was last used
-/// in. A chat that names a project is recorded with it (its header and storage route).
+/// in, when the caller may open that project. A chat that names a project is recorded with it (its header
+/// and storage route).
 pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::Result<Option<Arc<cluaiz_agents::ProjectDirs>>> {
     let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
-    let id = match &request.project_id {
-        Some(id) => {
-            if let Some(chat) = chat.filter(|_| !request.preview) {
-                if cluaiz_agents::memory::backends::config::route_of(chat).as_deref() != Some(id) {
-                    let (chat, id) = (chat.to_string(), id.clone());
-                    let remember = move || -> anyhow::Result<()> {
-                        cluaiz_agents::memory::backends::config::set_route(&chat, Some(&id))?;
-                        let change = cluaiz_agents::memory::HeaderChange { project_id: Some(Some(id.clone())), ..Default::default() };
-                        cluaiz_agents::memory::store_for(&chat).set_header(&chat, change)?;
-                        Ok(())
-                    };
-                    if let Err(e) = remember() {
-                        tracing::warn!("⚠️ [Projects] The chat's project was not recorded: {:#}", e);
-                    }
-                }
+    let id = request.project_id.clone().or_else(|| chat.and_then(cluaiz_agents::memory::backends::config::route_of));
+    let Some(id) = id else { return Ok(None) };
+    if !opens_project(request, chat, &id)? {
+        tracing::warn!("⚠️ [Projects] The caller has no project '{}'; the chat uses the open workspace", id);
+        return Ok(None);
+    }
+    if let Some(chat) = chat.filter(|_| request.project_id.is_some() && !request.preview) {
+        if cluaiz_agents::memory::backends::config::route_of(chat).as_deref() != Some(id.as_str()) {
+            let remember = || -> anyhow::Result<()> {
+                cluaiz_agents::memory::backends::config::set_route(chat, Some(&id))?;
+                let change = cluaiz_agents::memory::HeaderChange { project_id: Some(Some(id.clone())), ..Default::default() };
+                cluaiz_agents::memory::store_for(chat).set_header(chat, change)?;
+                Ok(())
+            };
+            if let Err(e) = remember() {
+                tracing::warn!("⚠️ [Projects] The chat's project was not recorded: {:#}", e);
             }
-            id.clone()
         }
-        None => match chat.and_then(cluaiz_agents::memory::backends::config::route_of) { Some(id) => id, None => return Ok(None) },
-    };
+    }
     match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id)? {
         Some(dirs) => Ok(Some(Arc::new(dirs))),
         None => {
@@ -102,6 +102,19 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::R
             Ok(None)
         }
     }
+}
+
+/// Whether the request's caller may open the project (`Project::role`). A request the Engine makes itself
+/// (an agent of a chat) asks for the owner of its session. An id that is no project is not refused here.
+fn opens_project(request: &types::ExternalChatRequest, chat: Option<&str>, id: &str) -> anyhow::Result<bool> {
+    use cluaiz_agents::memory::{directory, store_for};
+    let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(id)? else { return Ok(true) };
+    let caller = match (&request.caller_user, chat) {
+        (Some(caller), _) => caller.clone(),
+        (None, Some(chat)) => directory::owner_of(&store_for(chat).header(chat)?.unwrap_or_default()).to_string(),
+        (None, None) => directory::LOCAL_USER.to_string(),
+    };
+    Ok(found.project.role(&caller)?.is_some())
 }
 
 /// A request that names a session the Engine did not make is refused (404), before anything is written:

@@ -1,10 +1,12 @@
 //! `projects.*`: the projects in `<CLUAIZ_HOME>/workspace/` (`cluaiz_agents::workspace::projects`).
 //! Work, the IDE and chats share them by id: the IDE's "Open Folder" links a folder as a project,
-//! Work shows it, and a chat request names it with `project_id`. Groups of the Work page are kept
-//! in `<CLUAIZ_HOME>/config/work_groups.json`.
+//! Work shows it, and a chat request names it with `project_id`. A caller sees the projects it has a role
+//! in (`Project::role`); any other does not exist for it. The groups of the Work page are per person: those
+//! of the machine's own user in `<CLUAIZ_HOME>/config/work_groups.json`, others in their user's folder.
 
 use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
+use cluaiz_agents::memory::directory;
 use cluaiz_agents::workspace::projects::{Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
@@ -87,8 +89,17 @@ fn failure(e: anyhow::Error) -> CepError {
     }
 }
 
-fn groups_path() -> std::path::PathBuf {
-    cluaiz_core::EnvironmentManager::current().global_dir.join("config").join("work_groups.json")
+/// The project and the caller's role in it; without a role there is none
+fn open(id: &str, caller: &str) -> Result<(Found, String), CepError> {
+    let missing = || CepError::not_found("project_not_found", "No project with this id");
+    let found = Projects::shared().get(id).map_err(failure)?.ok_or_else(missing)?;
+    let role = found.project.role(caller).map_err(failure)?.ok_or_else(missing)?;
+    Ok((found, role))
+}
+
+fn groups_path(user: &str) -> std::path::PathBuf {
+    let folder = if user == directory::LOCAL_USER { cluaiz_core::EnvironmentManager::current().global_dir.join("config") } else { directory::user_dir(user) };
+    folder.join("work_groups.json")
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
@@ -99,13 +110,19 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "projects.list",
-            Meta::new(Scope::Read, "Projects of the workspace, newest change first").example(
+            Meta::new(Scope::Read, "The caller's projects and those of its organisations, newest change first").example(
                 json!({}),
                 json!({ "projects": [{ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/office-report", "work_dir": "C:/Users/me/.cluaiz/workspace/office-report", "revision": 1 }] }),
             ),
-            |_: CallCtx, _: Call, _: NoParams| async move {
-                blocking(|| {
-                    let projects: Vec<Value> = Projects::shared().list().map_err(failure)?.iter().map(project_json).collect();
+            |_: CallCtx, call: Call, _: NoParams| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let mut projects = Vec::new();
+                    for found in Projects::shared().list().map_err(failure)? {
+                        if found.project.role(&user).map_err(failure)?.is_some() {
+                            projects.push(project_json(&found));
+                        }
+                    }
                     Ok(json!({ "projects": projects, "root": roots::display(&Projects::default_root()) }))
                 })
                 .await
@@ -116,8 +133,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Read, "One project by id")
                 .error(-32004, "project_not_found", "No project with this id")
                 .example(json!({ "id": "office-report-a1b2c3" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
-            |_: CallCtx, _: Call, p: Id| async move {
-                blocking(move || Projects::shared().get(&p.id).map_err(failure)?.map(|f| project_json(&f)).ok_or_else(|| CepError::not_found("project_not_found", "No project with this id"))).await
+            |_: CallCtx, call: Call, p: Id| async move {
+                let user = user_of(&call);
+                blocking(move || open(&p.id, &user).map(|(found, _)| project_json(&found))).await
             },
         )
         .add(
@@ -161,9 +179,17 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Renames a project or changes the app's fields; names the revision it read")
                 .error(-32004, "project_not_found", "No project with this id")
                 .error(-32005, "stale_revision", "The project changed since it was read")
+                .error(-32002, "forbidden", "The caller only reads the project (`data.needs: \"write\"`)")
                 .example(json!({ "id": "office-report-a1b2c3", "revision": 1, "name": "Yearly report" }), json!({ "id": "office-report-a1b2c3", "name": "Yearly report", "revision": 2 })),
-            |_: CallCtx, _: Call, p: Update| async move {
-                blocking(move || Projects::shared().update(&p.id, p.revision, p.name.as_deref(), p.app).map(|f| project_json(&f)).map_err(failure)).await
+            |_: CallCtx, call: Call, p: Update| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    if open(&p.id, &user)?.1 == "viewer" {
+                        return Err(CepError::forbidden("write"));
+                    }
+                    Projects::shared().update(&p.id, p.revision, p.name.as_deref(), p.app).map(|f| project_json(&f)).map_err(failure)
+                })
+                .await
             },
         )
         .add(
@@ -171,15 +197,27 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Records that a project was opened (the IDE's recent folders) and returns it")
                 .error(-32004, "project_not_found", "No project with this id")
                 .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "opened": "2026-12-03T10:00:00.000Z" })),
-            |_: CallCtx, _: Call, p: Id| async move { blocking(move || Projects::shared().touch(&p.id).map(|f| project_json(&f)).map_err(failure)).await },
+            |_: CallCtx, call: Call, p: Id| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    open(&p.id, &user)?;
+                    Projects::shared().touch(&p.id).map(|f| project_json(&f)).map_err(failure)
+                })
+                .await
+            },
         )
         .add(
             "projects.unlink",
             Meta::new(Scope::Write, "Takes a project out of the list; no file is deleted (its project.json is renamed)")
                 .error(-32004, "project_not_found", "No project with this id")
+                .error(-32002, "forbidden", "The caller is neither its owner nor an admin of its organisation (`data.needs: \"org_admin\"`)")
                 .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "removed": true, "files_kept": true })),
-            |_: CallCtx, _: Call, p: Id| async move {
+            |_: CallCtx, call: Call, p: Id| async move {
+                let user = user_of(&call);
                 blocking(move || {
+                    if !matches!(open(&p.id, &user)?.1.as_str(), "owner" | "admin") {
+                        return Err(CepError::forbidden("org_admin"));
+                    }
                     Projects::shared().remove(&p.id).map_err(failure)?;
                     Ok(json!({ "id": p.id, "removed": true, "files_kept": true }))
                 })
@@ -188,24 +226,26 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "projects.groups",
-            Meta::new(Scope::Read, "The Work page's groups").example(json!({}), json!({ "groups": [{ "id": "g1", "name": "Office" }] })),
-            |_: CallCtx, _: Call, _: NoParams| async move {
-                let groups = std::fs::read(groups_path()).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(json!([]));
+            Meta::new(Scope::Read, "The caller's groups of the Work page").example(json!({}), json!({ "groups": [{ "id": "g1", "name": "Office" }] })),
+            |_: CallCtx, call: Call, _: NoParams| async move {
+                let groups = std::fs::read(groups_path(&user_of(&call))).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(json!([]));
                 Ok(json!({ "groups": groups }))
             },
         )
         .add(
             "projects.set_groups",
-            Meta::new(Scope::Write, "Saves the Work page's groups (the whole list)")
+            Meta::new(Scope::Write, "Saves the caller's groups of the Work page (the whole list)")
                 .idempotent(true)
                 .error(-32006, "too_large", "More than 1 MiB")
                 .example(json!({ "groups": [{ "id": "g1", "name": "Office" }] }), json!({ "saved": true })),
-            |_: CallCtx, _: Call, p: Groups| async move {
+            |_: CallCtx, call: Call, p: Groups| async move {
                 let bytes = serde_json::to_vec_pretty(&p.groups).map_err(|_| CepError::internal("projects.set_groups"))?;
                 if bytes.len() > 1024 * 1024 {
                     return Err(CepError::too_large(1024 * 1024, bytes.len() as u64));
                 }
-                let path = groups_path();
+                let user = user_of(&call);
+                directory::ensure_user(&user).map_err(failure)?;
+                let path = groups_path(&user);
                 let write = || -> std::io::Result<()> {
                     std::fs::create_dir_all(path.parent().unwrap_or(&path))?;
                     let temp = path.with_extension("json.part");

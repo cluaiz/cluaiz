@@ -45,7 +45,7 @@ errors:
 
 # projects.get
 
-Returns one project by its id. The id never changes, also when the project is renamed.
+Returns one project by its id. The id never changes, also when the project is renamed. A project the caller has no role in answers `project_not_found`, like one that is not there.
 
 ## Endpoint, execution and permissions
 

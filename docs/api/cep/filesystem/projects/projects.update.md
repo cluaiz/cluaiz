@@ -60,11 +60,14 @@ errors:
   - code: -32005
     type: "stale_revision"
     when: "The project changed since it was read"
+  - code: -32002
+    type: "forbidden"
+    when: "The caller only reads the project (`data.needs: \"write\"`)"
 ---
 
 # projects.update
 
-Renames a project or replaces the app's fields (`app`). `revision` must be the revision the caller read; a change to a project that changed since is refused with `stale_revision`. Renaming a dedicated project renames its folder; chats name the project by id and keep working.
+Renames a project or replaces the app's fields (`app`). `revision` must be the revision the caller read; a change to a project that changed since is refused with `stale_revision`. Renaming a dedicated project renames its folder; chats name the project by id and keep working. A member of the project's organisation may change it, a viewer may not (`forbidden`); for everybody else it does not exist.
 
 ## Endpoint, execution and permissions
 

@@ -40,11 +40,14 @@ errors:
   - code: -32004
     type: "project_not_found"
     when: "No project with this id"
+  - code: -32002
+    type: "forbidden"
+    when: "The caller is neither its owner nor an admin of its organisation (`data.needs: \"org_admin\"`)"
 ---
 
 # projects.unlink
 
-Takes a project out of the list without deleting any file: its `project.json` is renamed to `project.removed.json`. The folder and, for a linked project, the linked files stay.
+Takes a project out of the list without deleting any file: its `project.json` is renamed to `project.removed.json`. The folder and, for a linked project, the linked files stay. Only its owner and the owner and admins of its organisation may do this; a member gets `forbidden`, and for everybody else the project does not exist.
 
 ## Endpoint, execution and permissions
 

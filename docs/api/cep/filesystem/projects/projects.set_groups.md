@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "Saves the Work page's groups (the whole list)"
+summary: "Saves the caller's groups of the Work page (the whole list)"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -47,7 +47,7 @@ errors:
 
 # projects.set_groups
 
-Saves the Work page's groups (the whole list) in `<CLUAIZ_HOME>/config/work_groups.json`.
+Saves the Work page's groups (the whole list) in `<CLUAIZ_HOME>/config/work_groups.json`. The groups are the caller's own: that file holds those of the machine's own user, others are kept in the folder of their user.
 
 ## Endpoint, execution and permissions
 

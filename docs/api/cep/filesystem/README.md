@@ -22,11 +22,11 @@
 | [`fs.write`](./fs/fs.write.md) | write | sync | Writes exactly one of text or data_base64 to a file |
 | [`projects.create`](./projects/projects.create.md) | write | sync | Creates a project with its own folder in the workspace |
 | [`projects.get`](./projects/projects.get.md) | read | sync | One project by id |
-| [`projects.groups`](./projects/projects.groups.md) | read | sync | The Work page's groups |
+| [`projects.groups`](./projects/projects.groups.md) | read | sync | The caller's groups of the Work page |
 | [`projects.link`](./projects/projects.link.md) | write | sync | A folder as a project: the project that already has it, else a new linked project |
-| [`projects.list`](./projects/projects.list.md) | read | sync | Projects of the workspace, newest change first |
+| [`projects.list`](./projects/projects.list.md) | read | sync | The caller's projects and those of its organisations, newest change first |
 | [`projects.open`](./projects/projects.open.md) | write | sync | Records that a project was opened (the IDE's recent folders) and returns it |
-| [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the Work page's groups (the whole list) |
+| [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the caller's groups of the Work page (the whole list) |
 | [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
 | [`projects.update`](./projects/projects.update.md) | write | sync | Renames a project or changes the app's fields; names the revision it read |
 | [`web.connect`](./web/web.connect.md) | write | sync | Save an API key for a project; the Engine sends it only to its origin, with its methods, after an approval |

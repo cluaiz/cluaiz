@@ -1,0 +1,167 @@
+//! Whose notes and projects a caller reaches, through the real router: Ann and Bob are two API keys.
+#[path = "support/home.rs"]
+#[allow(dead_code)]
+mod home;
+
+use anyhow::{Context, Result};
+use home::{isolated, World, OWNER};
+use serde_json::{json, Value};
+
+const ANN: &str = "u_token_ann";
+const BOB: &str = "u_token_bob";
+
+fn id(value: &Value) -> Result<String> {
+    Ok(value["id"].as_str().context("id")?.to_string())
+}
+
+async fn note(w: &World, who: &str, params: Value) -> Result<String> {
+    id(&w.ok(who, "notes.create", params).await?["note"])
+}
+
+async fn texts(w: &World, who: &str, params: Value) -> Result<Vec<String>> {
+    let notes = w.ok(who, "notes.list", params).await?["notes"].clone();
+    Ok(notes.as_array().context("notes")?.iter().filter_map(|n| n["text"].as_str().map(str::to_string)).collect())
+}
+
+#[test]
+fn a_note_is_only_for_who_made_it() -> Result<()> {
+    isolated("a_note_is_only_for_who_made_it", |w| async move {
+        let ann = note(&w, "ann", json!({ "text": "Ann likes green tea", "scope": "global", "pinned": true })).await?;
+        let own = note(&w, OWNER, json!({ "text": "The safe number is 4711", "scope": "global", "pinned": true })).await?;
+        assert_eq!(texts(&w, "ann", json!({})).await?, ["Ann likes green tea"]);
+        assert_eq!(texts(&w, OWNER, json!({})).await?, ["The safe number is 4711"]);
+        assert!(texts(&w, "bob", json!({})).await?.is_empty());
+        // Nobody else changes it or learns of it
+        for (who, id) in [("bob", &ann), (OWNER, &ann), ("ann", &own)] {
+            for method in ["notes.confirm", "notes.invalidate", "notes.move"] {
+                assert_eq!(w.no(who, method, json!({ "id": id })).await?, "note_not_found", "{who} {method}");
+            }
+            assert_eq!(w.no(who, "notes.pin", json!({ "id": id, "pinned": false })).await?, "note_not_found", "{who}");
+            assert_eq!(w.no(who, "notes.create", json!({ "text": "Changed", "scope": "global", "replaces": id })).await?, "note_not_found", "{who}");
+        }
+        let similar = w.ok("bob", "notes.create", json!({ "text": "Bob likes green tea too", "scope": "global" })).await?["similar"].clone();
+        assert_eq!(similar, json!([]), "a note of Ann is not shown to Bob");
+        // Its maker changes it
+        assert_eq!(w.ok("ann", "notes.pin", json!({ "id": ann, "pinned": true })).await?["note"]["pinned"], true);
+
+        // The model is told only the notes of who asks
+        let sent = w.model().await?;
+        for (who, told, others) in [("ann", "green tea", "4711"), ("bob", "Say", "4711"), (OWNER, "4711", "green tea")] {
+            let chat = w.chat(who, None).await?;
+            w.ask(who, json!({ "session_id": chat, "messages": [{ "role": "user", "content": "Say what you know of the tea and the safe number" }] })).await?;
+            let body = sent.lock().unwrap().pop().context("nothing was sent")?;
+            assert!(body.contains(told) && !body.contains(others) && (who != "bob" || !body.contains("Ann likes")), "{who}: {body}");
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn the_notes_of_an_app_stay_with_its_key() -> Result<()> {
+    isolated("the_notes_of_an_app_stay_with_its_key", |w| async move {
+        // One app, one key, two visitors, and chat ids of its own
+        for user in ["visitor-1", "visitor-2"] {
+            note(&w, "ann", json!({ "text": format!("Order of {user}"), "scope": "global", "user": user })).await?;
+        }
+        note(&w, "ann", json!({ "text": "Asked for a refund", "scope": "chat", "chat_id": "shop-42" })).await?;
+        assert_eq!(texts(&w, "ann", json!({ "user": "visitor-1" })).await?, ["Order of visitor-1"]);
+        assert_eq!(texts(&w, "ann", json!({})).await?.len(), 3);
+        for who in ["bob", OWNER] {
+            assert!(texts(&w, who, json!({ "user": "visitor-1" })).await?.is_empty(), "{who}");
+        }
+        let sent = w.model().await?;
+        let ask = |who: &'static str| w.ask(who, json!({ "user": "visitor-1", "storage": "none", "messages": [{ "role": "user", "content": "What was the order of visitor-1?" }] }));
+        ask("ann").await?;
+        ask("bob").await?;
+        let sent = sent.lock().unwrap().clone();
+        assert!(sent[0].contains("Order of visitor-1") && !sent[0].contains("Order of visitor-2"), "{}", sent[0]);
+        assert!(!sent[1].contains("Order of visitor"), "{}", sent[1]);
+        Ok(())
+    })
+}
+
+#[test]
+fn a_note_of_a_chat_is_for_who_may_open_the_chat() -> Result<()> {
+    isolated("a_note_of_a_chat_is_for_who_may_open_the_chat", |w| async move {
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN })).await?;
+        w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "viewer" })).await?;
+        let own = w.chat("ann", None).await?;
+        let shared = id(&w.ok("ann", "sessions.create", json!({ "title": "Prices", "org_id": "org_team", "share": "org" })).await?)?;
+        note(&w, "ann", json!({ "text": "Only mine", "scope": "chat", "chat_id": own })).await?;
+        let team = note(&w, "ann", json!({ "text": "For the team", "scope": "chat", "chat_id": shared })).await?;
+        assert_eq!(texts(&w, "bob", json!({})).await?, ["For the team"]);
+        // A viewer reads
+        assert_eq!(w.no("bob", "notes.invalidate", json!({ "id": team })).await?, "note_not_found");
+        assert_eq!(w.no("bob", "notes.create", json!({ "text": "Mine too", "scope": "chat", "chat_id": shared })).await?, "forbidden");
+        assert_eq!(w.no("bob", "notes.create", json!({ "text": "Mine too", "scope": "chat", "chat_id": own })).await?, "session_not_found");
+        Ok(())
+    })
+}
+
+#[test]
+fn a_project_is_for_its_owner_and_organisation() -> Result<()> {
+    isolated("a_project_is_for_its_owner_and_organisation", |w| async move {
+        let listed = |who: &'static str| {
+            let w = &w;
+            async move { anyhow::Ok(w.ok(who, "projects.list", json!({})).await?["projects"].as_array().context("projects")?.iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect::<Vec<_>>()) }
+        };
+        let own = id(&w.ok("ann", "projects.create", json!({ "name": "Ann's plan" })).await?)?;
+        for who in ["bob", OWNER] {
+            assert!(listed(who).await?.is_empty(), "{who}");
+            for (method, params) in [("get", json!({ "id": own })), ("open", json!({ "id": own })), ("unlink", json!({ "id": own })), ("update", json!({ "id": own, "revision": 1, "name": "Mine" }))] {
+                assert_eq!(w.no(who, &format!("projects.{method}"), params).await?, "project_not_found", "{who} {method}");
+            }
+        }
+        assert_eq!(listed("ann").await?, ["Ann's plan"]);
+
+        // In an organisation: a member changes it, a viewer reads it, its owner and the admins take it out
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        for (user, role) in [(ANN, "member"), (BOB, "viewer")] {
+            w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": user, "role": role })).await?;
+        }
+        w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
+        let team = w.ok(OWNER, "projects.create", json!({ "name": "Team plan" })).await?;
+        let (team, revision) = (id(&team)?, team["revision"].clone());
+        assert_eq!(listed("bob").await?, ["Team plan"]);
+        let rename = |who: &'static str| w.reply(who, "projects.update", json!({ "id": team, "revision": revision, "name": "Team plan 2" }));
+        assert_eq!(rename("bob").await?["error"]["data"]["type"], "forbidden");
+        assert_eq!(rename("ann").await?["result"]["name"], "Team plan 2");
+        for who in ["ann", "bob"] {
+            assert_eq!(w.no(who, "projects.unlink", json!({ "id": team })).await?, "forbidden", "{who}");
+        }
+        w.ok(OWNER, "projects.unlink", json!({ "id": team })).await?;
+
+        // The groups of the Work page are each person's own
+        w.ok("ann", "projects.set_groups", json!({ "groups": [{ "id": "g1", "name": "Salaries" }] })).await?;
+        for (who, groups) in [("ann", json!([{ "id": "g1", "name": "Salaries" }])), ("bob", json!([])), (OWNER, json!([]))] {
+            assert_eq!(w.ok(who, "projects.groups", json!({})).await?["groups"], groups, "{who}");
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn a_chat_uses_only_a_project_its_caller_may_open() -> Result<()> {
+    isolated("a_chat_uses_only_a_project_its_caller_may_open", |w| async move {
+        let project = w.ok("ann", "projects.create", json!({ "name": "Plan" })).await?;
+        let folder = std::path::PathBuf::from(project["work_dir"].as_str().context("folder")?);
+        std::fs::write(folder.join("AGENTS.md"), "The launch code is 7788.")?;
+        let project = id(&project)?;
+        let sent = w.model().await?;
+        for (who, told) in [("ann", true), ("bob", false), (OWNER, false)] {
+            // Named by the request, and kept in a chat that was made with it
+            let (plain, made) = (w.chat(who, None).await?, w.chat(who, Some(&project)).await?);
+            for body in [json!({ "session_id": plain, "project_id": project }), json!({ "session_id": made })] {
+                let mut body = body;
+                body["messages"] = json!([{ "role": "user", "content": "What is the launch code?" }]);
+                w.ask(who, body).await?;
+                let body = sent.lock().unwrap().pop().context("nothing was sent")?;
+                assert_eq!(body.contains("7788"), told, "{who}: {body}");
+            }
+            let header = w.ok(who, "sessions.header", json!({ "session_id": plain })).await?;
+            assert_eq!(header["project_id"] == project.as_str(), told, "{who}: {header}");
+        }
+        Ok(())
+    })
+}

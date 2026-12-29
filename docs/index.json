@@ -379,7 +379,7 @@
  },
  {
   "title": "notes.list",
-  "description": "Notes, newest last",
+  "description": "The caller's notes and those of chats it may open, newest last",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/notes/notes.list.md",
   "metadata": true
@@ -778,7 +778,7 @@
  },
  {
   "title": "projects.groups",
-  "description": "The Work page's groups",
+  "description": "The caller's groups of the Work page",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.groups.md",
   "metadata": true
@@ -792,7 +792,7 @@
  },
  {
   "title": "projects.list",
-  "description": "Projects of the workspace, newest change first",
+  "description": "The caller's projects and those of its organisations, newest change first",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.list.md",
   "metadata": true
@@ -806,7 +806,7 @@
  },
  {
   "title": "projects.setgroups",
-  "description": "Saves the Work page's groups (the whole list)",
+  "description": "Saves the caller's groups of the Work page (the whole list)",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.set_groups.md",
   "metadata": true
