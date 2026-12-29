@@ -150,6 +150,32 @@ struct ModelParams {
     model: String,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+enum DeleteModeParam {
+    Bin,
+    Permanent,
+}
+
+impl From<DeleteModeParam> for cluaiz_core::DeleteMode {
+    fn from(value: DeleteModeParam) -> Self {
+        match value {
+            DeleteModeParam::Bin => Self::Bin,
+            DeleteModeParam::Permanent => Self::Permanent,
+        }
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct DeleteParams {
+    /// An installed model id (from `models.list`)
+    model: String,
+    /// `bin` or `permanent`; when omitted the saved `delete.mode` setting applies
+    #[serde(default)]
+    mode: Option<DeleteModeParam>,
+}
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct UnloadParams {
@@ -440,17 +466,18 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .destructive()
         .error(-32004, "model_not_found", "No installed model with this id, or its weight file is missing")
         .error(-32005, "provider_model", "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only")
-        .error(-32602, "invalid_params", "`model` is empty or looks like a path")
+        .error(-32005, "no_bin", "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)")
+        .error(-32602, "invalid_params", "`model` is empty or looks like a path, or `mode` is not `bin` or `permanent`")
         .error(-32002, "forbidden", "The model's folder is outside the caller's roots (`data.needs: \"roots\"`)")
         .error(-32010, "model_remove_failed", "The folder or the registry entry could not be removed")
         .example(
-            json!({"model":"installed-model"}),
-            json!({"model":"installed-model","dir":"models/chat/installed-model"}),
+            json!({"model":"installed-model","mode":"bin"}),
+            json!({"model":"installed-model","dir":"models/chat/installed-model","went":"bin"}),
         ),
-        |ctx: CallCtx, call: Call, params: ModelParams| async move {
+        |ctx: CallCtx, call: Call, params: DeleteParams| async move {
             let (entry, directory) = selected(&ctx, call, params.model, None, true).await?;
-            let directory = remove_installed(&ctx.state, entry.clone(), &directory).await?;
-            Ok(json!({"model":entry.id,"dir":roots::display(&directory)}))
+            let (directory, went) = remove_installed(&ctx.state, entry.clone(), &directory, params.mode.map(Into::into)).await?;
+            Ok(json!({"model":entry.id,"dir":roots::display(&directory),"went":went.as_str()}))
         },
     );
     registry.add(
@@ -520,7 +547,8 @@ pub(crate) async fn remove_installed(
     state: &crate::AppState,
     entry: ModelRegistryEntry,
     directory: &Path,
-) -> Result<PathBuf, CepError> {
+    mode: Option<cluaiz_core::DeleteMode>,
+) -> Result<(PathBuf, cluaiz_core::DeleteMode), CepError> {
     let directory = directory.canonicalize().unwrap_or_else(|_| directory.to_path_buf());
     let loaded = state.host.active_model_path.lock().await.clone();
     if loaded
@@ -530,9 +558,12 @@ pub(crate) async fn remove_installed(
         state.host.unload_model().await;
     }
     worker(move || {
+        let result = cluaiz_models::ModelDownloader::uninstall_with_mode(&entry.id, mode).map_err(|error| match error {
+            cluaiz_core::DeleteError::NoBin(message) => CepError::conflict("no_bin", message),
+            cluaiz_core::DeleteError::Failed(message) => CepError::unavailable("model_remove_failed", message),
+        })?;
         cluaiz_runtime::vram_use::forget_model(&entry.id);
-        cluaiz_models::ModelDownloader::uninstall(&entry.id)
-            .map_err(|error| CepError::unavailable("model_remove_failed", error))
+        Ok(result)
     })
     .await
 }
@@ -708,5 +739,17 @@ mod tests {
         for target in [UnloadTarget::All, UnloadTarget::One("m1".into())] {
             assert_eq!(unload(&host, target).await, json!({"unloaded": [], "busy": []}));
         }
+    }
+
+    #[test]
+    fn delete_params_accept_bin_permanent_or_none_and_reject_invalid_mode() {
+        let bin: DeleteParams = serde_json::from_value(json!({"model": "m1", "mode": "bin"})).unwrap();
+        assert_eq!(bin.mode.map(cluaiz_core::DeleteMode::from), Some(cluaiz_core::DeleteMode::Bin));
+        let perm: DeleteParams = serde_json::from_value(json!({"model": "m1", "mode": "permanent"})).unwrap();
+        assert_eq!(perm.mode.map(cluaiz_core::DeleteMode::from), Some(cluaiz_core::DeleteMode::Permanent));
+        let none: DeleteParams = serde_json::from_value(json!({"model": "m1"})).unwrap();
+        assert!(none.mode.is_none());
+        assert!(serde_json::from_value::<DeleteParams>(json!({"model": "m1", "mode": "ask"})).is_err());
+        assert!(serde_json::from_value::<DeleteParams>(json!({"model": "m1", "force": true})).is_err());
     }
 }

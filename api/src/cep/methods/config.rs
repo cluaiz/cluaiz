@@ -24,6 +24,8 @@ enum Section {
     Context,
     /// Temporary media cleanup
     Storage,
+    /// How files and folders are deleted (`bin` or `permanent`)
+    Delete,
     /// Saved KV cache per chat: enabled, disk and age limits
     Kv,
     /// permission.json: model slots, API port and host, authentication, agent security mode
@@ -44,7 +46,7 @@ enum Section {
     AgentFiles,
 }
 
-const SECTIONS: [Section; 14] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Voice, Section::Auth, Section::Ops, Section::Artifacts, Section::AgentFiles];
+const SECTIONS: [Section; 15] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Delete, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Voice, Section::Auth, Section::Ops, Section::Artifacts, Section::AgentFiles];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -54,6 +56,7 @@ impl Section {
             Section::Optimization => "optimization",
             Section::Context => "context",
             Section::Storage => "storage",
+            Section::Delete => "delete",
             Section::Kv => "kv",
             Section::Engine => "engine",
             Section::Embeddings => "embeddings",
@@ -154,6 +157,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Optimization => json!(settings.optimization),
         Section::Context => json!(settings.context),
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
+        Section::Delete => json!(settings.delete),
         Section::Kv => json!(settings.kv),
         Section::Embeddings => json!(settings.embeddings),
         Section::Serving => json!(settings.serving),
@@ -319,6 +323,11 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
             let patch: StoragePatch = serde_json::from_value(patch).map_err(|e| bad_patch(section, e))?;
             let mut current = Settings::current();
             current.storage_cleanup_policy = patch.cleanup_policy;
+            Settings::update(current).map_err(save_error)
+        }
+        Section::Delete => {
+            let mut current = Settings::current();
+            current.delete = current.delete.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
             Settings::update(current).map_err(save_error)
         }
         Section::Kv => set_kv(patch),
