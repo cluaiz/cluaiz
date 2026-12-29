@@ -273,6 +273,17 @@ Users, organisations and sessions are separate lists. A session names its owner 
 `session.json`, so deleting an organisation never removes everything in one step, and one user's
 sessions never reach another user.
 
+**Who made it** has one name, `made_by` (a user's id): a note, a version of an artifact, the settings of an
+automation, a run (who started it) and a line of usage. A message names its writer in `author.user`, also in
+a chat of several people. In usage, `user` and `org` stay the ones the line counts for, and `made_by` is
+there only when somebody else asked. Missing means "not known"; it is never guessed.
+
+**An organisation that is removed** gives every project back to the Personal of the project's owner
+(`workspace/org_end.rs`), before its other sessions go. Notes and facts of the project's memory, automations
+and runs go with it; a chat in it goes to the Personal of the chat's own owner and is no longer shared with
+the organisation. The project's record is written last, so a stop on the way is made good by the next
+check. No file of a project is changed.
+
 ## How a message is saved
 
 ![A chat request is compared with the log (new, edited, retracted), secrets are redacted, and events are appended; large payloads go to blobs; KV and ledger sit in the same chat folder](../../../docs/assets/engine/memory-store.png)
@@ -543,7 +554,7 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
-| An organisation marked by `orgs.delete` is removed by a server job (at start, then hourly) once its own `deleting_after` has passed: its sessions first (the `sessions.delete` path), then its folder; users stay (`directory::orgs_due`, `remove_org`, run 98) | the date comes from the org's `delete_after_days` setting (default 30), never a constant; a failed session keeps the org for the next check | removing at the `orgs.delete` call (no time to undo) |
+| An organisation marked by `orgs.delete` is removed by a server job (at start, then hourly) once its own `deleting_after` has passed: its projects go back to their owners first (`org_end.rs`), then its other sessions (the `sessions.delete` path), then its folder; users stay (`directory::orgs_due`, `remove_org`, run 98) | the date comes from the org's `delete_after_days` setting (default 30), never a constant; a failed session keeps the org for the next check | removing at the `orgs.delete` call (no time to undo) |
 | Users, organisations and sessions are separate lists; a session names its org and owner in its header | the owner's rule (2026-12-03): deleting an organisation must not delete everything in one step, and one user's sessions never reach another; sessions nested inside an org folder (one delete removes all) |
 | Vectors are `embedding` events in the session log, f16 little-endian in base64, scaled to length 1 | one storage path for chat and vectors on every backend; f16 is 2,048 characters for 768 dims (f32: 4,096; a JSON number list about 7,500) and its worst cosine error on 1,000 random 768-dim pairs was 0.000032 | a vector table per database; JSON float arrays; int8 (needs a scale per vector) |
 | Append-only JSON-lines files | they survive crashes and any tool can read them; a line cut by a crash is skipped and reported (test below) | a database |

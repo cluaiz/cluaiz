@@ -131,6 +131,15 @@ impl Scope {
     }
 }
 
+/// Removes every connection of a project
+pub(crate) fn remove_all(project: &str) -> Result<()> {
+    let (section, dir) = (format!("$http:{project}"), cluaiz_core::EnvironmentManager::current().config_dir());
+    for name in net::read_settings(&section, &dir).into_keys() {
+        net::save_setting(&section, &name, "", &dir)?;
+    }
+    Ok(())
+}
+
 pub(in crate::plugins) fn private_values(headers: &std::collections::HashMap<String,String>) -> Vec<String> {
     let Some(value)=headers.get("authorization") else {
         return headers.get("x-api-key").cloned().into_iter().collect();

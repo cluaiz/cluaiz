@@ -404,6 +404,15 @@ impl Projects {
         Self::read(&folder)?.context("project written")
     }
 
+    /// Puts the project into another organisation, which its owner is in. The lock is held.
+    pub(super) fn move_to(&self, id: &str, org: &str) -> Result<()> {
+        let found = self.get_inner(id)?.context("project_not_found")?;
+        let mut project = found.project;
+        project.org_id = Some(org.into());
+        project.revision = project.revision.checked_add(1).context("Project revision exhausted")?;
+        Self::write(&found.folder, &project)
+    }
+
     /// Records that the project was opened (IDE recent folders)
     pub fn touch(&self, id: &str) -> Result<Found> {
         let _guard = lock();

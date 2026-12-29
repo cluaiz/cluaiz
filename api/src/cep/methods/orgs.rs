@@ -315,8 +315,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 const REMOVAL_CHECK: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 
 /// Removes the organisations whose `deleting_after` has passed (`orgs.delete` set it from the org's
-/// `delete_after_days`): every session of the org (with its agents, blobs and saved KV), then the
-/// org's folder. Users stay. Returns the removed org ids with how many sessions went.
+/// `delete_after_days`). Its projects first go back to their owners' Personal with what lies in them, their
+/// chats to those who own them; then every other session of the org goes (with its agents, blobs and saved
+/// KV), then the org's folder. Users stay. Returns the removed org ids with how many sessions went.
 pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String, usize)> {
     let mut removed = Vec::new();
     let due = match directory::orgs_due(now) {
@@ -324,6 +325,12 @@ pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String
         Err(error) => { tracing::warn!("Organisation cleanup read failed: {error:#}"); return removed; }
     };
     for org in due {
+        match cluaiz_agents::workspace::org_end::projects_to_personal(&org.id) {
+            Ok(0) => {}
+            Ok(moved) => tracing::info!("[Orgs] {}: {moved} projects went back to their owners", org.id),
+            // Kept whole: the next check goes on
+            Err(error) => { tracing::warn!("[Orgs] {} not removed, a project could not leave it: {error:#}", org.id); continue; }
+        }
         let sessions: Vec<String> = cluaiz_agents::memory::all_sessions(None)
             .into_iter()
             .filter(|h| directory::org_of(h) == org.id && !h.id.contains("/agents/"))
@@ -363,3 +370,7 @@ pub async fn removal_job() {
         let _ = tokio::task::spawn_blocking(|| remove_due_orgs(chrono::Utc::now())).await;
     }
 }
+
+#[cfg(test)]
+#[path = "test_org_removal.rs"]
+mod removal_tests;

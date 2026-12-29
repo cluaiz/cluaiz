@@ -217,6 +217,25 @@ pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
     Ok(record.filter(|record| record.org_id == org).map(|record| record.body))
 }
 
+/// Puts the records under `prefix` that are of organisation `from` into `to`, in the primary and in every
+/// replica; how many. A store that cannot be read stops it, and calling it again goes on.
+pub fn change_org(kind: &str, prefix: &str, from: &str, to: &str) -> Result<usize> {
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut changed = 0;
+    for name in destinations(&StorageConfig::load()?, kind, prefix, true)? {
+        let store = config::record_store(&name)?;
+        for body in store.records(kind)? {
+            // One that cannot be read stays as it is; `entries` names it
+            let Ok(mut record) = serde_json::from_str::<Record>(&body) else { continue };
+            if record.org_id != from || !record.id.starts_with(prefix) { continue; }
+            record.org_id = to.into();
+            store.put_record(kind, &record.id, to, &serde_json::to_string(&record)?)?;
+            changed += 1;
+        }
+    }
+    Ok(changed)
+}
+
 pub fn delete(kind: &str, id: &str) -> Result<()> {
     delete_from(kind, id, false)
 }

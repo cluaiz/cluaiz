@@ -23,6 +23,7 @@ pub mod artifacts;
 mod instructions;
 pub mod matching;
 pub mod memory;
+pub mod org_end;
 pub mod projects;
 pub mod record_copy;
 mod prompt;
