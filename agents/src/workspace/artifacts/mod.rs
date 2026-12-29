@@ -13,7 +13,7 @@ mod known;
 mod names;
 mod removed;
 
-pub use change::{delete, empty_trash, restore, save, separate, update, Change, New, Saved};
+pub use change::{delete, restore, save, separate, update, Change, New, Saved};
 pub use folder::Version;
 pub use removed::forget as forget_chat;
 
@@ -127,7 +127,6 @@ pub struct Shown<'a> {
     pub updated: &'a str,
     pub starred: bool,
     pub pinned: bool,
-    pub deleted: Option<&'a str>,
 }
 
 impl Item {
@@ -236,7 +235,6 @@ impl Viewer {
             updated: &r.updated,
             starred: mark.starred,
             pinned: mark.pinned,
-            deleted: r.deleted.as_deref(),
         })
     }
 
@@ -273,7 +271,6 @@ pub struct Filter {
     pub kind: Option<Kind>,
     pub starred: Option<bool>,
     pub pinned: Option<bool>,
-    pub trash: bool,
     /// Part of the title, in any case
     pub query: Option<String>,
     pub limit: usize,
@@ -294,8 +291,7 @@ pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     let mut items = viewer.all();
     items.retain(|Item { record: r, .. }| {
         let mark = r.mark(&viewer.user);
-        r.deleted.is_some() == filter.trash
-            && filter.kind.is_none_or(|kind| kind == r.kind)
+        filter.kind.is_none_or(|kind| kind == r.kind)
             && filter.starred.is_none_or(|starred| starred == mark.starred)
             && filter.pinned.is_none_or(|pinned| pinned == mark.pinned)
             && (query.is_empty() || r.title.to_lowercase().contains(&query))

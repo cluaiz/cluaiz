@@ -13,8 +13,6 @@ use serde_json::{json, Value};
 
 const PAGE: usize = 50;
 const MAX_PAGE: usize = 500;
-/// How often Trash is looked at for items over their days
-const TRASH_CHECK: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 const EVENTS: &str = "artifact.";
 
 #[derive(Deserialize, JsonSchema)]
@@ -64,9 +62,6 @@ struct List {
     /// Only pinned (true) or only not pinned (false) ones
     #[serde(default)]
     pinned: Option<bool>,
-    /// What is in Trash instead of what is not
-    #[serde(default)]
-    trash: bool,
     /// Part of the title, in any case
     #[serde(default)]
     query: Option<String>,
@@ -112,9 +107,6 @@ struct Update {
 struct Delete {
     /// The item's id
     id: String,
-    /// Remove an item that is in Trash for good
-    #[serde(default)]
-    forever: bool,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -122,9 +114,8 @@ struct Delete {
 struct Restore {
     /// The item's id
     id: String,
-    /// Make this version's content the newest version
-    #[serde(default)]
-    version: Option<u32>,
+    /// The version whose content becomes the newest version
+    version: u32,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -175,23 +166,10 @@ pub(super) fn may_see_event(name: &str, data: &Value, user: &str) -> bool {
     !name.starts_with(EVENTS) || artifacts::may_see(user, data["user"].as_str().unwrap_or(directory::LOCAL_USER))
 }
 
-/// Removes what was in Trash longer than `artifacts.trash_days`; runs at start and every hour
-pub async fn trash_job() {
-    let mut tick = tokio::time::interval(TRASH_CHECK);
-    loop {
-        tick.tick().await;
-        match tokio::task::spawn_blocking(|| artifacts::empty_trash(chrono::Utc::now())).await {
-            Ok(Ok(removed)) => removed.iter().for_each(|item| tell("deleted", item, &Viewer::new(item.owner()))),
-            Ok(Err(error)) => tracing::warn!("Trash of the artifacts was not looked at: {error:?}"),
-            Err(_) => tracing::warn!("Trash of the artifacts was not looked at"),
-        }
-    }
-}
-
 fn example() -> Value {
     json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Quarterly report", "type": "document", "extension": "md", "size": 8120, "version": 2,
         "project_id": "office-report-a1b2c3", "session_id": "s_20261225_101500_k3p9", "message_id": "m7", "created": "2026-12-25T10:15:02.000Z",
-        "updated": "2026-12-25T10:21:40.000Z", "starred": false, "pinned": false, "deleted": null })
+        "updated": "2026-12-25T10:21:40.000Z", "starred": false, "pinned": false })
 }
 
 /// The errors of every method that writes
@@ -256,7 +234,6 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     kind: p.kind.as_deref().map(kind).transpose()?,
                     starred: p.starred,
                     pinned: p.pinned,
-                    trash: p.trash,
                     query: p.query,
                     limit: p.limit.unwrap_or(PAGE).clamp(1, MAX_PAGE),
                     after: p.after,
@@ -319,24 +296,23 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "artifacts.delete",
-            changes(Meta::new(Scope::Write, "Moves an item to Trash, or removes one that is in Trash for good"))
+            changes(Meta::new(Scope::Write, "Deletes an item with all its versions"))
                 .destructive()
                 .idempotent(true)
-                .error(-32602, "invalid_params", "`forever` for an item that is not in Trash")
-                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "deleted": "2026-12-25T11:00:00.000Z" })),
+                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" })),
             |_: CallCtx, call: Call, p: Delete| async move {
                 blocking(&call, move |viewer| {
-                    let item = artifacts::delete(viewer, &p.id, p.forever)?;
+                    let item = artifacts::delete(viewer, &p.id)?;
                     tell("deleted", &item, viewer);
-                    Ok(json!({ "id": item.id(), "deleted": viewer.show(&item)?.deleted }))
+                    Ok(json!({ "id": item.id() }))
                 })
                 .await
             },
         )
         .add(
             "artifacts.restore",
-            changes(Meta::new(Scope::Write, "Takes an item out of Trash; with `version`, makes that version's content the newest version"))
-                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), example()),
+            changes(Meta::new(Scope::Write, "Makes the content of an old version the newest version; the versions in between stay"))
+                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "version": 1 }), example()),
             |_: CallCtx, call: Call, p: Restore| async move {
                 blocking(&call, move |viewer| {
                     let item = artifacts::restore(viewer, &p.id, p.version)?;
@@ -349,7 +325,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "artifacts.separate",
             changes(Meta::new(Scope::Write, "Makes one version of an item an item of its own; the other versions stay"))
-                .error(-32602, "invalid_params", "The item has only one version, or it is in Trash")
+                .error(-32602, "invalid_params", "The item has only one version")
                 .example(json!({ "id": "a_0d1e", "version": 2 }), json!({ "artifact": example(), "from": example() })),
             |_: CallCtx, call: Call, p: Separate| async move {
                 blocking(&call, move |viewer| {

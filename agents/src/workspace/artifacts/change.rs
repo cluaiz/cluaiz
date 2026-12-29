@@ -1,6 +1,6 @@
 //! Every change of an artifact. All of them hold one lock, so two saves never work on one folder at once.
 
-use super::{folder, names, now, removed, root, stamp, Error, Item, Kind, Version, Viewer};
+use super::{folder, names, now, removed, root, Error, Item, Kind, Version, Viewer};
 use folder::{Record, Seen};
 use std::sync::{Mutex, MutexGuard};
 
@@ -51,7 +51,7 @@ fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), 
 /// A new item of `of` its owner, organisation, project and title in the chat, with one version
 fn first(of: Record, version: Version, seen: Vec<Seen>, bytes: &[u8]) -> Result<Item, Error> {
     let (created, updated) = (version.created.clone(), version.created.clone());
-    let mut record = Record { id: names::new_id(), recovered: false, created, updated, versions: vec![version], seen, marks: Default::default(), deleted: None, later: Default::default(), ..of };
+    let mut record = Record { id: names::new_id(), recovered: false, created, updated, versions: vec![version], seen, marks: Default::default(), later: Default::default(), ..of };
     let folder = folder::create(&root(), &mut record, bytes)?;
     Ok(Item { record, folder })
 }
@@ -97,12 +97,12 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
     }
     let of_chat = |item: &Item| -> Result<bool, Error> {
         let r = &item.record;
-        Ok(r.deleted.is_none() && r.kind == new.kind && r.chat_title == title
+        Ok(r.kind == new.kind && r.chat_title == title
             && r.versions.iter().any(|v| v.session_id.as_ref() == Some(&new.session_id))
             && r.current().is_some_and(|v| v.extension == extension)
             && viewer.project(r.project_id.as_deref())?.map(|p| &p.id) == project.map(|p| &p.id))
     };
-    let mut at = new.id.as_ref().and_then(|id| items.iter().position(|item| item.record.id == *id && item.record.deleted.is_none()));
+    let mut at = new.id.as_ref().and_then(|id| items.iter().position(|item| item.record.id == *id));
     if at.is_none() {
         for (n, item) in items.iter().enumerate() {
             if of_chat(item)? && at.is_none_or(|best| items[best].record.updated <= item.record.updated) {
@@ -124,7 +124,6 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
             created: String::new(),
             updated: String::new(),
             marks: Default::default(),
-            deleted: None,
             versions: Vec::new(),
             seen: Vec::new(),
             later: Default::default(),
@@ -164,39 +163,23 @@ pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     })
 }
 
-/// To Trash, or with `forever` out of it for good; returns the item as it was then
-pub fn delete(viewer: &Viewer, id: &str, forever: bool) -> Result<Item, Error> {
+/// Deletes it with all its versions; returns the item as it was
+pub fn delete(viewer: &Viewer, id: &str) -> Result<Item, Error> {
     change(viewer, id, |item| {
-        if !forever {
-            if item.record.deleted.is_none() {
-                item.record.deleted = Some(now());
-                folder::save_record(&item.folder, &item.record)?;
-            }
-            return Ok(());
+        // On a full disk the item must still go
+        if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
+            tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
         }
-        if item.record.deleted.is_none() {
-            return Err(Error::Invalid("forever"));
-        }
-        remove(item)
+        Ok(folder::remove(&item.folder, &item.record)?)
     })
 }
 
-fn remove(item: &Item) -> Result<(), Error> {
-    // On a full disk the item must still go
-    if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
-        tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
-    }
-    Ok(folder::remove(&item.folder, &item.record)?)
-}
-
-/// Out of Trash; with `version`, the content of that version as the newest one
-pub fn restore(viewer: &Viewer, id: &str, version: Option<u32>) -> Result<Item, Error> {
+/// Makes the content of a version the newest one
+pub fn restore(viewer: &Viewer, id: &str, number: u32) -> Result<Item, Error> {
     change(viewer, id, |item| {
-        item.record.deleted = None;
-        let current = item.record.current().map(|v| v.number);
-        let Some(number) = version.filter(|number| Some(*number) != current) else {
-            return Ok(folder::save_record(&item.folder, &item.record)?);
-        };
+        if item.record.current().is_some_and(|v| v.number == number) {
+            return Ok(());
+        }
         let (old, bytes) = item.read(Some(number))?;
         let old = Version { created: now(), made_by: Some(viewer.user.clone()), size: bytes.len() as u64, sha256: folder::digest(&bytes), ..old.clone() };
         Ok(folder::add(&item.folder, &mut item.record, old, &bytes, settings().keep_versions)?)
@@ -208,7 +191,7 @@ pub fn restore(viewer: &Viewer, id: &str, version: Option<u32>) -> Result<Item, 
 pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), Error> {
     let _guard = lock();
     let mut from = viewer.get(id)?;
-    if from.record.deleted.is_some() || from.record.versions.len() < 2 {
+    if from.record.versions.len() < 2 {
         return Err(Error::Invalid("version"));
     }
     let (version, bytes) = from.read(Some(number))?;
@@ -217,21 +200,4 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     let own = first(from.record.clone(), version, seen, &bytes)?;
     folder::take_out(&from.folder, &mut from.record, number)?;
     Ok((own, from))
-}
-
-/// Removes what is in Trash for longer than the setting. Returns the removed items.
-pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<Item>, Error> {
-    let days = settings().trash_days;
-    let _guard = lock();
-    let mut removed = Vec::new();
-    let oldest = stamp(at - chrono::Duration::days(days.into()));
-    for item in super::scan() {
-        if days != 0 && item.record.deleted.as_ref().is_some_and(|deleted| *deleted < oldest) {
-            match remove(&item) {
-                Ok(()) => removed.push(item),
-                Err(error) => tracing::warn!("An artifact in Trash was not removed: {error:?}"),
-            }
-        }
-    }
-    Ok(removed)
 }

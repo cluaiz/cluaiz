@@ -44,7 +44,6 @@ response: |
     "result": {
       "artifact": {
         "created": "2026-12-25T10:15:02.000Z",
-        "deleted": null,
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",

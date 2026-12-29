@@ -125,66 +125,56 @@ fn saves_at_the_same_moment_lose_nothing() -> Result<()> {
 }
 
 #[test]
-fn trash_keeps_restores_and_is_emptied_after_its_days() -> Result<()> {
-    isolated("trash_keeps_restores_and_is_emptied_after_its_days", |w| async move {
+fn a_deleted_item_is_gone_and_a_late_save_brings_nothing_back() -> Result<()> {
+    isolated("a_deleted_item_is_gone_and_a_late_save_brings_nothing_back", |w| async move {
         let chat = w.chat(OWNER, None).await?;
         let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
         w.page(OWNER, &chat, "m2:0", "Shop", "<html>2").await?;
-        assert_eq!(w.no(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?, "invalid_params");
-        assert!(w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?["deleted"].is_string());
+        // As the bin of the system would keep it
+        let (at, bin) = (folder(&w, &id), w.home.join("bin of the system"));
+        copy(&at, &bin)?;
+        assert_eq!(w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?, json!({ "id": id }));
+        assert!(!at.exists() && folders(&root(&w)).is_empty() && w.list(OWNER, json!({})).await?.is_empty());
+        for (method, params) in [("artifacts.get", json!({ "id": id })), ("artifacts.delete", json!({ "id": id })), ("artifacts.restore", json!({ "id": id, "version": 1 }))] {
+            assert_eq!(w.no(OWNER, method, params).await?, "artifact_not_found", "{method}");
+        }
+        // Another window saves what it still shows, each version of it
+        for (key, text) in [("m1:0", "<html>1"), ("m2:0", "<html>2")] {
+            let mut late = page(&chat, key, "Shop", text);
+            assert_eq!(w.no(OWNER, "artifacts.save", late.clone()).await?, "artifact_deleted");
+            late["id"] = id.clone();
+            assert_eq!(w.no(OWNER, "artifacts.save", late).await?, "artifact_deleted");
+        }
         assert!(w.list(OWNER, json!({})).await?.is_empty());
-        assert_eq!(w.list(OWNER, json!({ "trash": true })).await?.len(), 1);
-        // The same again stays in Trash; new content for it is a new item, so nothing is lost
-        let late = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?;
-        assert!(late["saved"] == "same" && late["artifact"]["deleted"].is_string(), "{late}");
+        // New content is new work, also when it names the deleted item
         let mut open = page(&chat, "m3:0", "Shop", "<html>3");
         open["id"] = id.clone();
         let new = w.ok(OWNER, "artifacts.save", open).await?;
-        assert!(new["saved"] == "new" && new["artifact"]["id"] != id && new["artifact"]["deleted"].is_null(), "{new}");
-        assert_eq!(w.list(OWNER, json!({ "trash": true })).await?.len(), 1);
-        assert!(w.ok(OWNER, "artifacts.restore", json!({ "id": id })).await?["deleted"].is_null());
+        assert!(new["saved"] == "new" && new["artifact"]["id"] != id, "{new}");
+
+        // Put back from the bin it is an item as before: read, saved again, changed, deleted
+        copy(&bin, &at)?;
         assert_eq!((w.text(&id, None).await?, w.text(&id, Some(1)).await?), ("<html>2".into(), "<html>1".into()));
-
-        use cluaiz_agents::workspace::artifacts::empty_trash;
-        let days = |n| chrono::Utc::now() + chrono::Duration::days(n);
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
-        let empty = |n| empty_trash(days(n)).map(|removed| removed.len()).map_err(|e| anyhow::anyhow!("{e:?}"));
-        assert_eq!(empty(29)?, 0);
-        w.ok(OWNER, "config.set", json!({ "section": "artifacts", "patch": { "trash_days": 0 } })).await?;
-        assert_eq!(empty(4000)?, 0);
-        w.ok(OWNER, "config.set", json!({ "section": "artifacts", "patch": { "trash_days": 5 } })).await?;
-        // A file of the user in that folder is not the Engine's to remove
-        let folder = folder(&w, &id);
-        std::fs::write(folder.join("mine.txt"), "mine")?;
-        assert_eq!(empty(6)?, 1);
-        assert_eq!(folders(&folder), ["mine.txt"]);
-        assert_eq!(w.list(OWNER, json!({})).await?.len(), 1);
-        let left = new["artifact"]["id"].clone();
-        w.ok(OWNER, "artifacts.delete", json!({ "id": left })).await?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": left, "forever": true })).await?;
-        assert_eq!(w.no(OWNER, "artifacts.get", json!({ "id": left })).await?, "artifact_not_found");
-        assert_eq!(folders(&root(&w)), [id.as_str().context("id")?]);
-        Ok(())
-    })
-}
-
-#[test]
-fn a_late_save_brings_nothing_back_and_an_item_put_back_is_as_before() -> Result<()> {
-    isolated("a_late_save_brings_nothing_back_and_an_item_put_back_is_as_before", |w| async move {
-        let chat = w.chat(OWNER, None).await?;
-        let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
-        w.page(OWNER, &chat, "m2:0", "Shop", "<html>2").await?;
-        let (at, kept) = (folder(&w, &id), w.home.join("kept"));
-        copy(&at, &kept)?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
-        for (key, text) in [("m1:0", "<html>1"), ("m2:0", "<html>2")] {
-            assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, key, "Shop", text)).await?, "artifact_deleted");
-        }
-        assert_eq!(w.page(OWNER, &chat, "m3:0", "Shop", "<html>3").await?["saved"], "new");
-        copy(&kept, &at)?;
         let late = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?;
-        assert_eq!((&late["saved"], &late["artifact"]["id"], w.text(&id, None).await?), (&json!("same"), &id, "<html>2".into()));
+        assert_eq!((&late["saved"], &late["artifact"]["id"]), (&json!("same"), &id));
+        let mut open = page(&chat, "m4:0", "Shop", "<html>4");
+        open["id"] = id.clone();
+        assert_eq!(w.ok(OWNER, "artifacts.save", open).await?["artifact"]["version"], 3);
+        assert_eq!(w.ok(OWNER, "artifacts.restore", json!({ "id": id, "version": 1 })).await?["version"], 4);
+        assert_eq!(w.list(OWNER, json!({})).await?.len(), 2);
+        // A file of the user in that folder is not the Engine's to remove
+        std::fs::write(at.join("mine.txt"), "mine")?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
+        assert_eq!((folders(&at), w.list(OWNER, json!({})).await?.len()), (vec!["mine.txt".to_string()], 1));
+        assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, "m4:0", "Shop", "<html>4")).await?, "artifact_deleted");
+
+        // There is no Trash of the Engine
+        for (method, params) in [("artifacts.delete", json!({ "id": id, "forever": true })), ("artifacts.list", json!({ "trash": true })), ("artifacts.restore", json!({ "id": id })),
+            ("config.set", json!({ "section": "artifacts", "patch": { "trash_days": 5 } }))] {
+            assert_eq!(w.no(OWNER, method, params).await?, "invalid_params", "{method}");
+        }
+        // What is remembered of the deleted saves goes with the chat
+        assert_eq!(std::fs::read_dir(root(&w).join(".removed"))?.count(), 1);
         w.ok(OWNER, "sessions.delete", json!({ "session_id": chat })).await?;
         assert_eq!(std::fs::read_dir(root(&w).join(".removed"))?.count(), 0);
         Ok(())
@@ -721,13 +711,12 @@ fn a_file_another_program_holds_open_is_an_error_and_loses_nothing() -> Result<(
         drop(held);
         assert_eq!(w.page(OWNER, &chat, "m2", "Shop", "<html>2").await?["saved"], "version");
         assert_eq!(w.text(&id, Some(1)).await?, "<html>1");
-        // Trash changes only the record; a removal for good is finished when the file is free
+        // An item with an open file stays whole, and goes when the file is free
         let held = hold()?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
-        w.no(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
-        assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": id, "version": 1 })).await?["text"], "<html>1");
+        assert_eq!(w.no(OWNER, "artifacts.delete", json!({ "id": id })).await?, "os_permission_denied");
+        assert_eq!((w.text(&id, None).await?, w.text(&id, Some(1)).await?), ("<html>2".into(), "<html>1".into()));
         drop(held);
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
         assert_eq!(folders(&root(&w)), Vec::<String>::new());
         Ok(())
     })

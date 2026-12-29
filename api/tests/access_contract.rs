@@ -147,7 +147,6 @@ fn what_somebody_makes_names_them() -> Result<()> {
         // Ann deletes the same text without deleting it for Bob
         let (hers, his) = (save("ann", "m5:0", "16").await?, save("bob", "m5:0", "16").await?);
         w.ok("ann", "artifacts.delete", json!({ "id": hers["artifact"]["id"] })).await?;
-        w.ok("ann", "artifacts.delete", json!({ "id": hers["artifact"]["id"], "forever": true })).await?;
         assert_eq!((&save("bob", "m5:0", "16").await?["artifact"]["id"], save("ann", "m5:0", "16").await.is_err()), (&his["artifact"]["id"], true));
         Ok(())
     })

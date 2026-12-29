@@ -38,7 +38,7 @@ enum Section {
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
     Ops,
-    /// Things the AI made: days in Trash, versions kept, largest file
+    /// Things the AI made: versions kept, largest file
     Artifacts,
     /// agent_files.json: which CLUAIZ.md, AGENTS.md, rules and skills a chat gets, and when
     AgentFiles,

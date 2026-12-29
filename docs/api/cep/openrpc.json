@@ -322,7 +322,7 @@
           },
           {
             "const": "artifacts",
-            "description": "Things the AI made: days in Trash, versions kept, largest file",
+            "description": "Things the AI made: versions kept, largest file",
             "type": "string"
           },
           {
@@ -1502,13 +1502,6 @@
             "type": "filesystem_error"
           },
           "message": "The disk is full or could not be written; the item is as before"
-        },
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`forever` for an item that is not in Trash"
         }
       ],
       "examples": [
@@ -1523,7 +1516,6 @@
           "result": {
             "name": "result",
             "value": {
-              "deleted": "2026-12-25T11:00:00.000Z",
               "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
             }
           }
@@ -1532,15 +1524,6 @@
       "name": "artifacts.delete",
       "paramStructure": "by-name",
       "params": [
-        {
-          "name": "forever",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "Remove an item that is in Trash for good",
-            "type": "boolean"
-          }
-        },
         {
           "name": "id",
           "required": true,
@@ -1556,7 +1539,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Moves an item to Trash, or removes one that is in Trash for good",
+      "summary": "Deletes an item with all its versions",
       "x-cep": {
         "destructive": true,
         "execution": "sync",
@@ -1601,7 +1584,6 @@
             "value": {
               "artifact": {
                 "created": "2026-12-25T10:15:02.000Z",
-                "deleted": null,
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
@@ -1715,7 +1697,6 @@
               "artifacts": [
                 {
                   "created": "2026-12-25T10:15:02.000Z",
-                  "deleted": null,
                   "extension": "md",
                   "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                   "message_id": "m7",
@@ -1823,15 +1804,6 @@
           }
         },
         {
-          "name": "trash",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "What is in Trash instead of what is not",
-            "type": "boolean"
-          }
-        },
-        {
           "name": "type",
           "required": false,
           "schema": {
@@ -1891,13 +1863,16 @@
             {
               "name": "id",
               "value": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            },
+            {
+              "name": "version",
+              "value": 1
             }
           ],
           "result": {
             "name": "result",
             "value": {
               "created": "2026-12-25T10:15:02.000Z",
-              "deleted": null,
               "extension": "md",
               "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
               "message_id": "m7",
@@ -1927,16 +1902,12 @@
         },
         {
           "name": "version",
-          "required": false,
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Make this version's content the newest version",
+            "description": "The version whose content becomes the newest version",
             "format": "uint32",
             "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": "integer"
           }
         }
       ],
@@ -1946,7 +1917,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Takes an item out of Trash; with `version`, makes that version's content the newest version",
+      "summary": "Makes the content of an old version the newest version; the versions in between stay",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -2039,7 +2010,6 @@
             "value": {
               "artifact": {
                 "created": "2026-12-25T10:15:02.000Z",
-                "deleted": null,
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
@@ -2194,7 +2164,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The item has only one version, or it is in Trash"
+          "message": "The item has only one version"
         }
       ],
       "examples": [
@@ -2215,7 +2185,6 @@
             "value": {
               "artifact": {
                 "created": "2026-12-25T10:15:02.000Z",
-                "deleted": null,
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
@@ -2231,7 +2200,6 @@
               },
               "from": {
                 "created": "2026-12-25T10:15:02.000Z",
-                "deleted": null,
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
@@ -2332,7 +2300,6 @@
             "name": "result",
             "value": {
               "created": "2026-12-25T10:15:02.000Z",
-              "deleted": null,
               "extension": "md",
               "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
               "message_id": "m7",

@@ -97,8 +97,6 @@ pub(super) struct Record {
     /// By user: a star or a pin is only for who set it
     #[serde(default)]
     pub marks: BTreeMap<String, Mark>,
-    #[serde(default)]
-    pub deleted: Option<String>,
     /// Oldest first, never empty
     pub versions: Vec<Version>,
     pub seen: Vec<Seen>,
@@ -238,7 +236,6 @@ fn recover(folder: &Path) -> Option<Record> {
         created,
         updated,
         marks: BTreeMap::new(),
-        deleted: None,
         versions,
         seen: Vec::new(),
         later: Default::default(),

@@ -697,7 +697,7 @@ pub struct ActiveUserSettings {
     /// Operations: the `/metrics` route (`crate::serving::OpsSettings`)
     #[serde(default)]
     pub ops: crate::serving::OpsSettings,
-    /// Trash, versions and file size of artifacts (`crate::serving::ArtifactSettings`)
+    /// Versions and file size of artifacts (`crate::serving::ArtifactSettings`)
     #[serde(default)]
     pub artifacts: crate::serving::ArtifactSettings,
 }

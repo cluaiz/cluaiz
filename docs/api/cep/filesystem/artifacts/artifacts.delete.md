@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "artifacts"
-summary: "Moves an item to Trash, or removes one that is in Trash for good"
+summary: "Deletes an item with all its versions"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,11 +12,6 @@ owner_only: false
 destructive: true
 idempotent: true
 params:
-  - name: "forever"
-    type: "boolean"
-    req: false
-    desc: "Remove an item that is in Trash for good"
-    example: null
   - name: "id"
     type: "string"
     req: true
@@ -36,7 +31,6 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "deleted": "2026-12-25T11:00:00.000Z",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
     }
   }
@@ -50,14 +44,11 @@ errors:
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"
-  - code: -32602
-    type: "invalid_params"
-    when: "`forever` for an item that is not in Trash"
 ---
 
 # artifacts.delete
 
-Moves an item to Trash. With `forever`, removes an item that is already in Trash, with all its versions.
+Deletes an item with all its versions.
 
 ## Endpoint, execution and permissions
 
@@ -68,22 +59,22 @@ Moves an item to Trash. With `forever`, removes an item that is already in Trash
 | Required scope | `write` |
 | MCP | Offered to MCP clients |
 | Idempotent | Yes |
-| Side effects | Moves to Trash, or removes files with forever |
+| Side effects | Removes the folder of the item |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Find the item and check that the caller may write in its project
-2. Without forever: mark it as deleted now; the files stay
-3. With forever: only for an item in Trash, remove its files
+1. Find the item among those the caller may open
+2. Remember which saves were in it, so that a late save brings nothing back
+3. Remove its folder
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Find the item and check that the caller may write in its project"]
-    P0 --> P1["Without forever: mark it as deleted now; the files stay"]
-    P1 --> P2["With forever: only for an item in Trash, remove its files"]
+    A --> P0["Find the item among those the caller may open"]
+    P0 --> P1["Remember which saves were in it, so that a late save brings nothing back"]
+    P1 --> P2["Remove its folder"]
     P2 --> R["JSON-RPC result or error"]
 ```
 
@@ -91,10 +82,9 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `forever` | boolean | No | Remove an item that is in Trash for good |
 | `id` | string | Yes | The item's id |
 
-`forever` for an item that is not in Trash is refused, so one wrong call cannot remove work. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
+Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
@@ -120,7 +110,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "deleted": "2026-12-25T11:00:00.000Z",
     "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
   }
 }
@@ -131,10 +120,9 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been removed for good, or its project may be closed to this caller |
-| `-32002` / `forbidden` | The caller only reads this project (`data.needs: "write"`), or the OS refused access (`os_permission_denied`) | Ask the project's owner for the member role; for `os_permission_denied`, fix the rights of the folder |
+| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
+| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
-| `-32602` / `invalid_params` | `forever` for an item that is not in Trash | Fix the field named in `error.data` |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -199,7 +187,8 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-- **Days in Trash:** `artifacts.trash_days` (30; 0 keeps it until the user removes it). The Engine looks at start and every hour.
+- **Late saves:** a window that is still open may save the same content again; [`artifacts.save`](artifacts.save.md) answers `artifact_deleted`. New content is saved as a new item.
+- **Open files:** when another program holds a file of the item open on Windows, the call is an error and the item stays whole.
 - **Files of the user:** a file somebody else put in the item's folder stays, with the folder.
 
 - [`artifacts.save`](artifacts.save.md)

@@ -10,7 +10,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 
 ### New
 - **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
-- **Artifacts:** pages, documents and pictures made in a chat are kept as files of the project, with versions, stars and a Trash (`artifacts.*`); `sessions.files` lists the files sent in each chat.
+- **Artifacts:** pages, documents and pictures made in a chat are kept as files, each for the person who made it, with versions, stars and pins (`artifacts.*`); `sessions.files` lists the files sent in each chat.
 - **Websites and APIs:** `web.*` finds and reads the pages of a site, keeps the API keys of a project and calls its APIs without a plugin.
 - **Exact approval:** an HTTP or database write is approved for that one request, in chat, CEP and automations.
 - **Automation steps:** read documents, make embeddings and speech, transcribe audio, start automations in other projects, and reach only the network hosts an automation names.

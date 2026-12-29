@@ -652,7 +652,7 @@
  },
  {
   "title": "artifacts.delete",
-  "description": "Moves an item to Trash, or removes one that is in Trash for good",
+  "description": "Deletes an item with all its versions",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/artifacts/artifacts.delete.md",
   "metadata": true
@@ -673,7 +673,7 @@
  },
  {
   "title": "artifacts.restore",
-  "description": "Takes an item out of Trash; with version, makes that version's content the newest version",
+  "description": "Makes the content of an old version the newest version; the versions in between stay",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/artifacts/artifacts.restore.md",
   "metadata": true

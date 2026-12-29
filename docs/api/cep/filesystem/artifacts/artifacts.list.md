@@ -47,11 +47,6 @@ params:
     req: false
     desc: "Only starred (true) or only not starred (false) ones"
     example: null
-  - name: "trash"
-    type: "boolean"
-    req: false
-    desc: "What is in Trash instead of what is not"
-    example: null
   - name: "type"
     type: "string | null"
     req: false
@@ -75,7 +70,6 @@ response: |
       "artifacts": [
         {
           "created": "2026-12-25T10:15:02.000Z",
-          "deleted": null,
           "extension": "md",
           "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
           "message_id": "m7",

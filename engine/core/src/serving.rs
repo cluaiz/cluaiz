@@ -224,8 +224,6 @@ impl OpsSettings {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ArtifactSettings {
-    /// Days a deleted item stays in Trash; 0: until the user removes it
-    pub trash_days: u32,
     /// Versions kept of one item, the newest included; 0: all
     pub keep_versions: u32,
     /// Largest file, in MB. A call cannot carry more than `media.limits.max_input_bytes` either
@@ -234,7 +232,7 @@ pub struct ArtifactSettings {
 
 impl Default for ArtifactSettings {
     fn default() -> Self {
-        Self { trash_days: 30, keep_versions: 20, max_file_mb: 25 }
+        Self { keep_versions: 20, max_file_mb: 25 }
     }
 }
 
@@ -242,8 +240,8 @@ impl ArtifactSettings {
     /// A partial update; unknown keys and bad values are an error
     pub fn merged_with(&self, patch: &serde_json::Value) -> Result<Self, String> {
         let settings: Self = merge_flat(self, patch.as_object().ok_or("artifacts settings update must be a JSON object")?)?;
-        if settings.max_file_mb == 0 || settings.trash_days > 36_500 {
-            return Err("max_file_mb must be at least 1 and trash_days at most 36500".into());
+        if settings.max_file_mb == 0 {
+            return Err("max_file_mb must be at least 1".into());
         }
         Ok(settings)
     }
@@ -301,9 +299,9 @@ mod tests {
         assert!(AuthSettings::default().merged_with(&serde_json::json!({ "key_storage": "other" })).is_err());
         let zero = serde_json::json!({ "rate_limit": { "limits": [{ "max_requests": 0, "window_seconds": 60 }] } });
         assert!(AuthSettings::default().merged_with(&zero).is_err());
-        let kept = ArtifactSettings::default().merged_with(&serde_json::json!({ "trash_days": 0 })).unwrap();
-        assert_eq!((kept.trash_days, kept.keep_versions, kept.max_file_bytes()), (0, 20, 25 * 1024 * 1024));
-        for bad in [serde_json::json!({ "max_file_mb": 0 }), serde_json::json!({ "trash_days": -1 }), serde_json::json!({ "days": 1 })] {
+        let kept = ArtifactSettings::default().merged_with(&serde_json::json!({ "keep_versions": 0 })).unwrap();
+        assert_eq!((kept.keep_versions, kept.max_file_bytes()), (0, 25 * 1024 * 1024));
+        for bad in [serde_json::json!({ "max_file_mb": 0 }), serde_json::json!({ "keep_versions": -1 }), serde_json::json!({ "days": 1 })] {
             assert!(ArtifactSettings::default().merged_with(&bad).is_err(), "{bad}");
         }
     }

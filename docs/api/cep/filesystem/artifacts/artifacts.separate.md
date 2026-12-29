@@ -39,7 +39,6 @@ response: |
     "result": {
       "artifact": {
         "created": "2026-12-25T10:15:02.000Z",
-        "deleted": null,
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",
@@ -55,7 +54,6 @@ response: |
       },
       "from": {
         "created": "2026-12-25T10:15:02.000Z",
-        "deleted": null,
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",
@@ -83,7 +81,7 @@ errors:
     when: "The disk is full or could not be written; the item is as before"
   - code: -32602
     type: "invalid_params"
-    when: "The item has only one version, or it is in Trash"
+    when: "The item has only one version"
 ---
 
 # artifacts.separate
@@ -105,14 +103,14 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Find the item and check that the caller may write in its project
+1. Find the item among those the caller may open
 2. Write the version as a new item with the same title
 3. Take the version out of the first item
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Find the item and check that the caller may write in its project"]
+    A --> P0["Find the item among those the caller may open"]
     P0 --> P1["Write the version as a new item with the same title"]
     P1 --> P2["Take the version out of the first item"]
     P2 --> R["JSON-RPC result or error"]
@@ -125,7 +123,7 @@ flowchart TD
 | `id` | string | Yes | The item's id |
 | `version` | integer | Yes | The version that becomes an item of its own |
 
-The item needs at least two versions and must not be in Trash. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
+The item needs at least two versions. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
@@ -154,7 +152,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "result": {
     "artifact": {
       "created": "2026-12-25T10:15:02.000Z",
-      "deleted": null,
       "extension": "md",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
       "message_id": "m7",
@@ -170,7 +167,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
     },
     "from": {
       "created": "2026-12-25T10:15:02.000Z",
-      "deleted": null,
       "extension": "md",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
       "message_id": "m7",
@@ -193,10 +189,10 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been removed for good, or its project may be closed to this caller |
-| `-32002` / `forbidden` | The caller only reads this project (`data.needs: "write"`), or the OS refused access (`os_permission_denied`) | Ask the project's owner for the member role; for `os_permission_denied`, fix the rights of the folder |
+| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
+| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
-| `-32602` / `invalid_params` | The item has only one version, or it is in Trash | Fix the field named in `error.data` |
+| `-32602` / `invalid_params` | The item has only one version | Fix the field named in `error.data` |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 

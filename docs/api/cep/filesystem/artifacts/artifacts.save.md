@@ -79,7 +79,6 @@ response: |
     "result": {
       "artifact": {
         "created": "2026-12-25T10:15:02.000Z",
-        "deleted": null,
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",
@@ -306,7 +305,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-- **After a delete:** the same key and content is refused (`artifact_deleted`), and new content that names it becomes a new item. When the folder of the item is put back, for example from the bin of the system, it is an item as before.
+- **After a delete:** the same key and content is refused (`artifact_deleted`), and new content that names the deleted item becomes a new item. When the folder of the item is put back, for example from the bin of the system, it is an item as before.
 - **Whose it is:** the item belongs to the caller, also in a shared project or a shared chat, and only the caller opens it. It stays with its owner when the chat, the project or the organisation goes.
 - **Title:** it is shown as sent (one line, at most 200 characters) and never decides a path; the file gets a safe name made from it. After a rename by the user, the title the chat uses still finds the item.
 - **Where:** `<CLUAIZ_HOME>/workspace/.artifact/<id>/`, for every project and without one. The owner on this machine gets the path of a file from [`artifacts.get`](artifacts.get.md).

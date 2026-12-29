@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "artifacts"
-summary: "Takes an item out of Trash; with `version`, makes that version's content the newest version"
+summary: "Makes the content of an old version the newest version; the versions in between stay"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -18,17 +18,18 @@ params:
     desc: "The item's id"
     example: "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
   - name: "version"
-    type: "integer | null"
-    req: false
-    desc: "Make this version's content the newest version"
-    example: null
+    type: "integer"
+    req: true
+    desc: "The version whose content becomes the newest version"
+    example: 1
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
     "method": "artifacts.restore",
     "params": {
-      "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+      "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+      "version": 1
     }
   }
 response: |
@@ -37,7 +38,6 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "created": "2026-12-25T10:15:02.000Z",
-      "deleted": null,
       "extension": "md",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
       "message_id": "m7",
@@ -66,7 +66,7 @@ errors:
 
 # artifacts.restore
 
-Takes an item out of Trash. With `version`, the content of that version becomes the newest version; the versions in between stay.
+The content of an old version becomes the newest version; the versions in between stay.
 
 ## Endpoint, execution and permissions
 
@@ -77,23 +77,21 @@ Takes an item out of Trash. With `version`, the content of that version becomes 
 | Required scope | `write` |
 | MCP | Offered to MCP clients |
 | Idempotent | No |
-| Side effects | Changes the item; with version, adds a version |
+| Side effects | Adds a version |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Find the item and check that the caller may write in its project
-2. Take it out of Trash
-3. With an older version: add its content as a new version
+1. Find the item among those the caller may open
+2. Add the content of the version as a new version
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Find the item and check that the caller may write in its project"]
-    P0 --> P1["Take it out of Trash"]
-    P1 --> P2["With an older version: add its content as a new version"]
-    P2 --> R["JSON-RPC result or error"]
+    A --> P0["Find the item among those the caller may open"]
+    P0 --> P1["Add the content of the version as a new version"]
+    P1 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
@@ -101,9 +99,9 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `id` | string | Yes | The item's id |
-| `version` | integer \| null | No | Make this version's content the newest version |
+| `version` | integer | Yes | The version whose content becomes the newest version |
 
-Without `version`, or with the number of the newest one, the content stays as it is. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
+With the number of the newest version the content stays as it is. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
@@ -115,7 +113,8 @@ Replace ids with values from your Engine.
   "jsonrpc": "2.0",
   "method": "artifacts.restore",
   "params": {
-    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+    "version": 1
   }
 }
 ```
@@ -130,7 +129,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "jsonrpc": "2.0",
   "result": {
     "created": "2026-12-25T10:15:02.000Z",
-    "deleted": null,
     "extension": "md",
     "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
     "message_id": "m7",
@@ -152,8 +150,8 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been removed for good, or its project may be closed to this caller |
-| `-32002` / `forbidden` | The caller only reads this project (`data.needs: "write"`), or the OS refused access (`os_permission_denied`) | Ask the project's owner for the member role; for `os_permission_denied`, fix the rights of the folder |
+| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
+| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 
 Match on `error.code` and `error.data.type`, not on the message text.
@@ -179,7 +177,8 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "artifacts.restore",
   "params": {
-    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+    "version": 1
   }
 }''')
 response = requests.post(
@@ -204,7 +203,8 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "artifacts.restore",
   "params": {
-    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+    "version": 1
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
