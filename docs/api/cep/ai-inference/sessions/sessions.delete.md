@@ -12,6 +12,11 @@ owner_only: false
 destructive: true
 idempotent: false
 params:
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`; without it the setting `delete.mode` counts"
+    example: null
   - name: "session_id"
     type: "string"
     req: true
@@ -38,13 +43,17 @@ response: |
       "folder_removed": true,
       "ledger": true,
       "saved_kv": true,
-      "session_id": "c1"
+      "session_id": "c1",
+      "went": "bin"
     }
   }
 errors:
   - code: -32010
     type: "event_log_unreadable"
     when: "The session's event log could not be removed"
+  - code: -32005
+    type: "no_bin"
+    when: "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
 ---
 
 # sessions.delete
@@ -65,16 +74,16 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Select the event-store backend for session_id and delete its event log
+1. Move the folder of a chat that is kept only in files into the bin, or delete its event log from its store
 2. Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports
-3. Remove the session folder only when empty; return the actual deletion counters
+3. Remove what is left of the session folder; return the deletion counters and how it went
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Select the event-store backend for session_id and delete its event log"]
+    A --> P0["Move the folder of a chat that is kept only in files into the bin, or delete its event log from its store"]
     P0 --> P1["Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports"]
-    P1 --> P2["Remove the session folder only when empty; return the actual deletion counters"]
+    P1 --> P2["Remove what is left of the session folder; return the deletion counters and how it went"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -83,6 +92,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. There is no implicit current-session target. |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. A chat that is kept in a database or copied into one, and the chat of another person than the user of this machine, never go into the bin. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -122,7 +132,7 @@ Obtain this identifier from the conversation you intend to reset. Export importa
 
 ## Response and field meanings
 
-result.session_id echoes the target. events.files and events.bytes describe removed event-store data. ledger:true means the ledger deletion step was requested, not a count of ledger records. saved_kv is a BOOLEAN: true if at least one KV file was removed, false otherwise. folder_removed reports whether the folder no longer exists. Shared content-addressed blobs are deliberately retained.
+result.session_id echoes the target. events.files and events.bytes describe removed event-store data. ledger:true means the ledger deletion step was requested, not a count of ledger records. saved_kv is a BOOLEAN: true if at least one KV file was removed, false otherwise. folder_removed reports whether the folder no longer exists. went is `bin` or `permanent`: what happened to the chat.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -138,7 +148,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
     },
     "ledger": true,
     "saved_kv": true,
-    "folder_removed": true
+    "folder_removed": true,
+    "went": "bin"
   }
 }
 ```
@@ -151,6 +162,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
 | `-32010` / `event_log_unreadable` | The session's event log could not be removed | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin, a chat in a database or of another person); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 
@@ -237,7 +249,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Deletion is sequential, not a database transaction across all owners. If an early store operation fails, do not assume nothing changed. A missing/empty session can report zero event files and saved_kv:false; absence is not automatically a session_not_found error. This does not remove an independent App-owned copy of messages, global/workspace notes or shared blobs. Stop a running conversation yourself before resetting its history.
+Deletion is sequential, not a database transaction across all owners. If an early store operation fails, do not assume nothing changed. A missing/empty session can report zero event files and saved_kv:false; absence is not automatically a session_not_found error. This does not remove an independent App-owned copy of messages, or global/workspace notes. A folder that the user puts back from the bin is the chat again, with its messages and files; the saved KV, the Chat Map and the tool grants are not in it. Stop a running conversation yourself before resetting its history.
 
 - [`sessions.export`](sessions.export.md): use its separate documented contract.
 - [`kv.delete`](../kv/kv.delete.md): use its separate documented contract.

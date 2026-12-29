@@ -17,6 +17,11 @@ params:
     req: true
     desc: "skill, plugin or mcp"
     example: "skill"
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`; without it the setting `delete.mode` counts"
+    example: null
   - name: "name"
     type: "string"
     req: true
@@ -38,7 +43,8 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "kind": "skill",
-      "name": "installed-tool"
+      "name": "installed-tool",
+      "went": "bin"
     }
   }
 errors:
@@ -54,6 +60,9 @@ errors:
   - code: -32010
     type: "tool_operation_failed"
     when: "The installer, registry or tool itself failed (its message is passed on)"
+  - code: -32005
+    type: "no_bin"
+    when: "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
 ---
 
 # tools.uninstall
@@ -76,14 +85,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Validate kind/name and locate the actual installed target
 2. Authorize the installer category location
-3. Run remove_component and return the target identity
+3. Run remove_component (the folder into the bin, or permanently) and return the target with how it went
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Validate kind/name and locate the actual installed target"]
     P0 --> P1["Authorize the installer category location"]
-    P1 --> P2["Run remove_component and return the target identity"]
+    P1 --> P2["Run remove_component (the folder into the bin, or permanently) and return the target with how it went"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -93,6 +102,7 @@ flowchart TD
 |---|---|---|---|
 | `kind` | "skill" \| "plugin" \| "mcp" | Yes | skill, plugin or mcp Required enum: skill (instructions), plugin (a program run as a child process), mcp (server package). Kind and name must identify the same installed entry. |
 | `name` | string | Yes | The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens Required package/registry name, 1–64 ASCII lowercase letters/digits/dots/underscores/hyphens; first character must be a letter or digit. Not a path or arbitrary repository URL. |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -134,7 +144,7 @@ Select a real installed name, not the MCP function exported inside it.
 
 ## Response and field meanings
 
-kind/name identify the package removed. There is no retained uninstall snapshot or undo token. Refresh tools.list after the operation.
+kind/name identify the package removed; went is `bin` or `permanent`. A folder that the user puts back from the bin is installed again, without its permission choices. Refresh tools.list after the operation.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -144,7 +154,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "kind": "skill",
-    "name": "installed-tool"
+    "name": "installed-tool",
+    "went": "bin"
   }
 }
 ```
@@ -160,6 +171,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32602` / `invalid_params` | `name` is not 1–64 lowercase letters, digits, dots, underscores or hyphens | Correct the option/value combination; install required assets where relevant |
 | `-32002` / `forbidden` | The tool folder is outside the caller's roots (`data.needs: "roots"`) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 | `-32010` / `tool_operation_failed` | The installer, registry or tool itself failed (its message is passed on) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 

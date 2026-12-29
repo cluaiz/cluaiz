@@ -33,6 +33,7 @@
 | [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands and what waits in each shared event and record outbox |
 | [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
 | [`storage.unset_store`](./storage/storage.unset_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
+| [`storage.usage`](./storage/storage.usage.md) | read | sync | Disk space and Engine storage use by kind; counts in the background and never waits |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
 | [`system.backup`](./system/system.backup.md) | admin | sync | One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |

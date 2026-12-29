@@ -67,7 +67,7 @@ errors:
 
 # automations.delete
 
-Deletes an automation file after the owner's approval. Its triggers stop at once. Its run records are removed too, unless `keep_runs` is true. An automation with a run in progress is not removed unless `cancel_runs` is true.
+Deletes an automation file after the owner's approval, into the bin of the system or permanently. Its triggers stop at once. Its run records are removed too, unless `keep_runs` is true. An automation with a run in progress is not removed unless `cancel_runs` is true.
 
 ## Endpoint, execution and permissions
 
@@ -107,6 +107,7 @@ flowchart TD
 | `keep_runs` | boolean \| null | No | Keep the run records (default false) |
 | `cancel_runs` | boolean \| null | No | Cancel runs in progress first (default false) |
 | `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../api/cep/system/config/config.set.md)), and where no bin takes it, permanently. It names how the file goes: runs and state always go permanently. Automations that are kept in a database, and those in the project of another person than the user of this machine, never go into the bin. |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -157,7 +158,8 @@ An illustrative answer; ids, times and contents will differ:
     "removed": "water-reminder",
     "project": "~/work/reports",
     "runs_removed": 12,
-    "runs_cancelled": 0
+    "runs_cancelled": 0,
+    "went": "bin"
   }
 }
 ```
@@ -167,6 +169,7 @@ An illustrative answer; ids, times and contents will differ:
 | `removed`, `project` | The automation removed, and its project |
 | `runs_removed` | Run records deleted |
 | `runs_cancelled` | Runs cancelled first |
+| `went` | `bin` or `permanent`: what happened to the file |
 
 ## Errors and recovery
 
@@ -178,6 +181,7 @@ An illustrative answer; ids, times and contents will differ:
 | `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
 | `-32005` / `automation_running` | Runs are going; `data.runs` lists them | Wait, cancel them, or send `cancel_runs: true` |
 | `-32003` / `approval_required` | Deleting a file needs the owner's approval | Approve, then retry with `params._meta.approval` |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin, automations in a database or of another person); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 
@@ -266,6 +270,8 @@ console.log(reply.result);
 ## Limits, state and related operations
 
 Owner only. Other automations that `run` this one fail with `unknown_flow` from then on; `automations.list` shows their problem.
+
+A file that the user puts back from the bin is the automation again; it is off until it is enabled.
 
 - [`automations.disable`](automations.disable.md): stop triggers without deleting
 - [Automation](../README.md)

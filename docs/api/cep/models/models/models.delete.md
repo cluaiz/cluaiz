@@ -15,7 +15,7 @@ params:
   - name: "mode"
     type: "\"bin\" | \"permanent\" | null"
     req: false
-    desc: "`bin` or `permanent`; when omitted the saved `delete.mode` setting applies"
+    desc: "`bin` or `permanent`; without it the setting `delete.mode` counts"
     example: "bin"
   - name: "model"
     type: "string"
@@ -51,7 +51,7 @@ errors:
     when: "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only"
   - code: -32005
     type: "no_bin"
-    when: "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)"
+    when: "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
   - code: -32602
     type: "invalid_params"
     when: "`model` is empty or looks like a path, or `mode` is not `bin` or `permanent`"
@@ -139,7 +139,7 @@ Confirm that this is the intended installed id and that no active work needs its
 
 ## Response and field meanings
 
-model is the removed registry id; dir reports the uninstall owner’s resolved directory. The operation does not return an undo token or a restored package manifest. Refresh installed-model selectors after removal.
+model is the removed registry id; dir reports the uninstall owner’s resolved directory. went is `bin` or `permanent`: what happened to the folder. A folder that the user puts back from the bin is an installed model again. Refresh installed-model selectors after removal.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -149,7 +149,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "dir": "models/chat/installed-model",
-    "model": "installed-model"
+    "model": "installed-model",
+    "went": "bin"
   }
 }
 ```
@@ -165,6 +166,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32602` / `invalid_params` | `model` is empty or looks like a path | Correct the option/value combination; install required assets where relevant |
 | `-32002` / `forbidden` | The model's folder is outside the caller's roots (`data.needs: "roots"`) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 | `-32010` / `model_remove_failed` | The folder or the registry entry could not be removed | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a model larger than the bin); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 

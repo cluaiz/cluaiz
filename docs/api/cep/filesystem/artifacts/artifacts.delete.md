@@ -17,6 +17,11 @@ params:
     req: true
     desc: "The item's id"
     example: "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`; without it the setting `delete.mode` counts"
+    example: null
 request_payload: |
   {
     "id": 1,
@@ -31,7 +36,8 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+      "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+      "went": "bin"
     }
   }
 errors:
@@ -44,11 +50,14 @@ errors:
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"
+  - code: -32005
+    type: "no_bin"
+    when: "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
 ---
 
 # artifacts.delete
 
-Deletes an item with all its versions.
+Deletes an item with all its versions, into the bin of the system or permanently.
 
 ## Endpoint, execution and permissions
 
@@ -59,7 +68,7 @@ Deletes an item with all its versions.
 | Required scope | `write` |
 | MCP | Offered to MCP clients |
 | Idempotent | Yes |
-| Side effects | Removes the folder of the item |
+| Side effects | Moves the folder of the item into the bin, or removes it |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
@@ -67,14 +76,14 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Find the item among those the caller may open
 2. Remember which saves were in it, so that a late save brings nothing back
-3. Remove its folder
+3. Move its folder into the bin, or remove it
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Find the item among those the caller may open"]
     P0 --> P1["Remember which saves were in it, so that a late save brings nothing back"]
-    P1 --> P2["Remove its folder"]
+    P1 --> P2["Move its folder into the bin, or remove it"]
     P2 --> R["JSON-RPC result or error"]
 ```
 
@@ -83,6 +92,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `id` | string | Yes | The item's id |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. The item of another person than the user of this machine never goes into its bin. |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -110,10 +120,13 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+    "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+    "went": "bin"
   }
 }
 ```
+
+`went` is `bin` or `permanent`: what happened to the folder.
 
 ## Errors and recovery
 
@@ -122,6 +135,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
 | `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
 | `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin, the item of another person); nothing was deleted | Send `permanent`, or leave `mode` out |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 
 Match on `error.code` and `error.data.type`, not on the message text.
@@ -189,7 +203,8 @@ console.log(reply.result);
 
 - **Late saves:** a window that is still open may save the same content again; [`artifacts.save`](artifacts.save.md) answers `artifact_deleted`. New content is saved as a new item.
 - **Open files:** when another program holds a file of the item open on Windows, the call is an error and the item stays whole.
-- **Files of the user:** a file somebody else put in the item's folder stays, with the folder.
+- **Put back:** a folder that the user puts back from the bin is the item again, with its versions.
+- **Files of the user:** a file somebody else put in the item's folder goes into the bin with it; a permanent delete leaves it, with the folder.
 
 - [`artifacts.save`](artifacts.save.md)
 - [`artifacts.list`](artifacts.list.md)

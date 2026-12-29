@@ -107,7 +107,7 @@
         ],
         "type": "string"
       },
-      "DeleteModeParam": {
+      "DeleteMode": {
         "enum": [
           "bin",
           "permanent"
@@ -1529,6 +1529,13 @@
             "type": "filesystem_error"
           },
           "message": "The disk is full or could not be written; the item is as before"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         }
       ],
       "examples": [
@@ -1543,7 +1550,8 @@
           "result": {
             "name": "result",
             "value": {
-              "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+              "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+              "went": "bin"
             }
           }
         }
@@ -1557,6 +1565,21 @@
           "schema": {
             "description": "The item's id",
             "type": "string"
+          }
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`; without it the setting `delete.mode` counts"
           }
         }
       ],
@@ -2795,6 +2818,13 @@
             "type": "approval_required"
           },
           "message": "A caller other than the owner deletes an automation file"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         }
       ],
       "examples": [
@@ -2812,7 +2842,8 @@
               "project": "~/work/reports",
               "removed": "water-reminder",
               "runs_cancelled": 0,
-              "runs_removed": 12
+              "runs_removed": 12,
+              "went": "bin"
             }
           }
         }
@@ -2840,6 +2871,21 @@
               "boolean",
               "null"
             ]
+          }
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`: how the file goes; without it the setting `delete.mode` counts. The runs\nalways go permanently"
           }
         },
         {
@@ -6383,6 +6429,13 @@
             "type": "forbidden"
           },
           "message": "The path is outside the caller's roots (`data.needs: \"roots\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         }
       ],
       "examples": [
@@ -6397,7 +6450,8 @@
           "result": {
             "name": "result",
             "value": {
-              "path": "/project/old.txt"
+              "path": "/project/old.txt",
+              "went": "bin"
             }
           }
         }
@@ -6405,6 +6459,21 @@
       "name": "fs.delete",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`; without it the setting `delete.mode` counts"
+          }
+        },
         {
           "name": "path",
           "required": true,
@@ -7046,7 +7115,7 @@
           "data": {
             "type": "no_bin"
           },
-          "message": "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)"
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         },
         {
           "code": -32602,
@@ -7102,13 +7171,13 @@
           "schema": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/DeleteModeParam"
+                "$ref": "#/components/schemas/DeleteMode"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "`bin` or `permanent`; when omitted the saved `delete.mode` setting applies"
+            "description": "`bin` or `permanent`; without it the setting `delete.mode` counts"
           }
         },
         {
@@ -10948,6 +11017,13 @@
             "type": "event_log_unreadable"
           },
           "message": "The session's event log could not be removed"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         }
       ],
       "examples": [
@@ -10969,7 +11045,8 @@
               "folder_removed": true,
               "ledger": true,
               "saved_kv": true,
-              "session_id": "c1"
+              "session_id": "c1",
+              "went": "bin"
             }
           }
         }
@@ -10977,6 +11054,21 @@
       "name": "sessions.delete",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`; without it the setting `delete.mode` counts"
+          }
+        },
         {
           "name": "session_id",
           "required": true,
@@ -16156,6 +16248,13 @@
             "type": "tool_operation_failed"
           },
           "message": "The installer, registry or tool itself failed (its message is passed on)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
         }
       ],
       "examples": [
@@ -16175,7 +16274,8 @@
             "name": "result",
             "value": {
               "kind": "skill",
-              "name": "installed-tool"
+              "name": "installed-tool",
+              "went": "bin"
             }
           }
         }
@@ -16189,6 +16289,21 @@
           "schema": {
             "$ref": "#/components/schemas/Kind",
             "description": "skill, plugin or mcp"
+          }
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`; without it the setting `delete.mode` counts"
           }
         },
         {

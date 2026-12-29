@@ -15,6 +15,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Exact approval:** an HTTP or database write is approved for that one request, in chat, CEP and automations.
 - **Automation steps:** read documents, make embeddings and speech, transcribe audio, start automations in other projects, and reach only the network hosts an automation names.
 - **Model in its own process:** with `serving.isolate_models`, a crash of the chat model or the graphics driver leaves the server running.
+- **Storage and deleting:** `storage.usage` shows what fills the disk; models, files, artifacts, chats, tools and automations go into the Recycle Bin or Trash, or permanently, as the setting `delete.mode` or the call says.
 - **Instructions:** `CLUAIZ.md` holds what every chat should know, and `agent_files.json` says which project files a chat gets.
 
 ### Updated

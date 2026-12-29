@@ -12,6 +12,11 @@ owner_only: false
 destructive: true
 idempotent: false
 params:
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`; without it the setting `delete.mode` counts"
+    example: null
   - name: "path"
     type: "string"
     req: true
@@ -31,7 +36,8 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "path": "/project/old.txt"
+      "path": "/project/old.txt",
+      "went": "bin"
     }
   }
 errors:
@@ -44,11 +50,14 @@ errors:
   - code: -32002
     type: "forbidden"
     when: "The path is outside the caller's roots (`data.needs: \"roots\"`), or the OS refused access (`os_permission_denied`)"
+  - code: -32005
+    type: "no_bin"
+    when: "`mode` was `bin` and no Recycle Bin or Trash takes it: nothing was deleted"
 ---
 
 # fs.delete
 
-Delete a single selected file/directory entry. For a directory this removes its tree; for a symbolic link it removes the link itself rather than recursively deleting its target.
+Delete a single selected file/directory entry, into the bin of the system or permanently. For a directory this takes its tree; for a symbolic link it removes the link itself rather than recursively deleting its target.
 
 ## Endpoint, execution and permissions
 
@@ -66,14 +75,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Resolve the parent and authorize the selected entry without dereferencing its final link
 2. Inspect entry type with symlink metadata
-3. Remove the link/file/directory and return the selected resolved path
+3. Move the link/file/directory into the bin or remove it, and return the selected resolved path with how it went
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Resolve the parent and authorize the selected entry without dereferencing its final link"]
     P0 --> P1["Inspect entry type with symlink metadata"]
-    P1 --> P2["Remove the link/file/directory and return the selected resolved path"]
+    P1 --> P2["Move the link/file/directory into the bin or remove it, and return the path with how it went"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -82,6 +91,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `path` | string | Yes | Absolute, or relative to the workspace Paths are on the Engine host, not the browser. Absolute paths or paths relative to the selected workspace are accepted after canonicalization and caller-root checks. Empty, drive-relative and root-relative ambiguous paths are invalid. Must end in a concrete file/folder entry name, not .. or an unnamed root. |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -136,7 +146,7 @@ When this is a symbolic link, its target is left intact.
 
 ## Response and field meanings
 
-result.path identifies the deleted entry. There is no deleted:true count, recycle-bin handle or undo token. A nonexistent entry returns file_not_found rather than a success-shaped no-op.
+result.path identifies the deleted entry. result.went is `bin` or `permanent`: what happened. The Engine has no call that puts a thing back; the user does it in the bin of the system. A nonexistent entry returns file_not_found rather than a success-shaped no-op.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -145,7 +155,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "path": "/project/old.txt"
+    "path": "/project/old.txt",
+    "went": "bin"
   }
 }
 ```
@@ -160,6 +171,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32004` / `file_not_found` | The path does not exist | Refresh the relevant inventory/IDs and check whether the resource expired |
 | `-32602` / `invalid_params` | The path does not end in a file or folder name (for example `..`) | Correct the option/value combination; install required assets where relevant |
 | `-32002` / `forbidden` | The path is outside the caller's roots (`data.needs: "roots"`), or the OS refused access (`os_permission_denied`) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 
@@ -246,7 +258,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Deletion is permanent through the filesystem API. Open/locked files and OS ACLs can prevent it. Do not infer a caller-root denial and an OS access-denied failure are interchangeable. This call has no recursive:false, dry_run or recycle option.
+Open/locked files and OS ACLs can prevent it. Do not infer a caller-root denial and an OS access-denied failure are interchangeable. This call has no recursive:false or dry_run option.
 
 - [`fs.list`](fs.list.md): use its separate documented contract.
 - [`fs.copy`](fs.copy.md): use its separate documented contract.
