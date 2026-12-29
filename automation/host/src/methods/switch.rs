@@ -53,7 +53,7 @@ fn known_ids(automation: &Value, asked: &[String]) -> Result<(), CepError> {
 
 pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = crate::methods::common::store(&service, params.project.as_deref()).await?;
+    let store = crate::methods::common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let catalog = service.snapshot().await;
     let file = {
     let _guard = cluaiz_automation::store::lock();
@@ -88,13 +88,13 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     file
     };
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
-    let summary = common::summary(&service, &store, &file, None)?;
+    let summary = common::summary(&service, &call.principal.user, &store, &file, None)?;
     Ok(json!({ "triggers": summary["triggers"], "automation": summary }))
 }
 
-pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result<Value, CepError> {
+pub async fn disable(ctx: CallCtx, call: Call, params: DisableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = crate::methods::common::store(&service, params.project.as_deref()).await?;
+    let store = crate::methods::common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let file = {
     let _guard = cluaiz_automation::store::lock();
     let file = common::find_inner(&store, &params.name)?;
@@ -115,5 +115,5 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
     };
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
     let cancelled = if params.cancel_running.unwrap_or(false) { service.cancel_automation(&store.project_text(), &file.name) } else { 0 };
-    Ok(json!({ "automation": common::summary(&service, &store, &file, None)?, "runs_cancelled": cancelled }))
+    Ok(json!({ "automation": common::summary(&service, &call.principal.user, &store, &file, None)?, "runs_cancelled": cancelled }))
 }

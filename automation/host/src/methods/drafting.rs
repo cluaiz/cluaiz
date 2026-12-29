@@ -207,7 +207,7 @@ pub async fn draft(ctx: CallCtx, call: Call, params: DraftParams) -> Result<Valu
     }
     // A wrong project is said now, not only when the test run would start
     if params.project.is_some() {
-        crate::methods::common::store(&service::get(&ctx.state), params.project.as_deref()).await?;
+        crate::methods::common::store(&service::get(&ctx.state), &call.principal.user, params.project.as_deref(), false).await?;
     }
     let state = ctx.state.clone();
     let principal = call.principal.clone();
@@ -279,7 +279,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
     if params.test.unwrap_or(true) && report.valid {
         if principal.owner {
             handle.progress(Progress { done: rounds + 1, total: Some(rounds + 2), unit: Some("rounds".into()), message: Some("testing it as a dry run".into()) });
-            let (run_id, outcome) = test_run(&service, &principal.id, params.project.as_deref(), &automation, &report, params.sample.clone()).await;
+            let (run_id, outcome) = test_run(&service, &principal, params.project.as_deref(), &automation, &report, params.sample.clone()).await;
             test_run_id = json!(run_id);
             test = outcome;
         } else {
@@ -316,13 +316,13 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
 }
 
 /// Runs a draft once as a dry run and waits for it: `(run id, { status, error, steps_done })`
-async fn test_run(service: &Arc<service::Service>, principal: &str, project: Option<&str>, automation: &Value, report: &validate::Report, sample: Option<Value>) -> (Option<String>, Value) {
+async fn test_run(service: &Arc<service::Service>, principal: &cluaiz_cep::Principal, project: Option<&str>, automation: &Value, report: &validate::Report, sample: Option<Value>) -> (Option<String>, Value) {
     let mut trigger = sample.unwrap_or_else(|| draft::sample_trigger(automation));
     if let Some(map) = trigger.as_object_mut() {
         map.entry("kind").or_insert(json!("manual"));
         map.insert("by".into(), json!("draft"));
     }
-    let store = match crate::methods::common::store(service, project).await { Ok(store) => store, Err(error) => return (None, json!({"status":"not_started","error":error.message})) };
+    let store = match crate::methods::common::store(service, &principal.user, project, true).await { Ok(store) => store, Err(error) => return (None, json!({"status":"not_started","error":error.message})) };
     let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
     let launch = Launch {
         automation: automation.clone(),
@@ -333,7 +333,7 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, project: Opt
         dry_run: true,
         mocks: Map::new(),
         mode: "parallel".into(),
-        principal: principal.to_string(),
+        principal: principal.id.clone(),
         parent: Value::Null,
         folder: None,
     };
@@ -343,7 +343,7 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, project: Opt
         Err(error) => return (None, json!({ "status": "not_started", "error": error.message })),
     };
     let task_id = launched.task.get("task_id").and_then(Value::as_str).unwrap_or_default().to_string();
-    let record = service.state.cep.shared().tasks.result(principal, &task_id, TEST_WAIT_MS).await;
+    let record = service.state.cep.shared().tasks.result(&principal.id, &task_id, TEST_WAIT_MS).await;
     let outcome = match record {
         Ok(record) => json!({ "status": record["status"], "error": record["error"], "steps_done": record["steps_done"] }),
         Err(error) if error.code == code::TIMEOUT => json!({ "status": "running", "note": "the dry run takes longer than two minutes; see automations.run_get" }),
@@ -380,10 +380,10 @@ struct Failure {
     what: Value,
 }
 
-fn failure(service: &service::Service, params: &FixParams, catalog: &crate::catalog::Snapshot) -> Result<Result<Failure, Value>, CepError> {
+fn failure(service: &service::Service, user: &str, params: &FixParams, catalog: &crate::catalog::Snapshot) -> Result<Result<Failure, Value>, CepError> {
     match (&params.run_id, &params.automation) {
         (Some(run_id), None) => {
-            let run = journal::find_run(&service.paths, run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
+            let run = crate::methods::common::run_of(service, user, run_id)?;
             if !matches!(run.status, RunStatus::Failed) {
                 return Err(typed(code::CONFLICT, "run_not_failed", format!("run {run_id} did not fail ({})", serde_json::to_value(run.status).unwrap_or_default().as_str().unwrap_or("?")), json!({})));
             }
@@ -419,7 +419,7 @@ pub async fn fix(ctx: CallCtx, call: Call, params: FixParams) -> Result<Value, C
         }
     }
     // The run and the automation are read before the task starts, so a wrong run_id is answered at once
-    let failure = match failure(&service, &params, &catalog)? {
+    let failure = match failure(&service, &call.principal.user, &params, &catalog)? {
         Ok(failure) => failure,
         Err(nothing_to_fix) => {
             let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "automations.fix", Some(TASK_TTL_MS), move |_| async move { Ok(nothing_to_fix) })?;

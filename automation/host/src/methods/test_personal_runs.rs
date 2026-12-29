@@ -11,7 +11,7 @@ fn record(run_id: &str, project: &str) -> RunRecord {
 
 async fn ids(service: &service::Service, params: Value) -> Result<Vec<String>, CepError> {
     let params: RunsParams = serde_json::from_value(params).map_err(|error| CepError::invalid_params(error.to_string(), vec![], None))?;
-    let mut ids: Vec<String> = select_runs(service, &params).await?.into_iter().map(|r| r.run_id).collect();
+    let mut ids: Vec<String> = select_runs(service, "u_owner", &params).await?.into_iter().map(|r| r.run_id).collect();
     ids.sort();
     Ok(ids)
 }

@@ -4,7 +4,7 @@
 //! run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header
 //! holds the run record (`run`), its events the run's events, its folder the files it wrote.
 
-use cluaiz_agents::memory::{backends::config, directory, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
+use cluaiz_agents::memory::{backends::config, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
 use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
@@ -63,12 +63,8 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
     let project_id = if std::path::Path::new(project).is_absolute() { cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)? } else { project.to_string() };
     config::set_route(&id, Some(&project_id)).map_err(other)?;
     let store = store_for(&id);
-    let org = cluaiz_agents::workspace::project_org(&project_id).map_err(std::io::Error::other)?;
     if let Some(header) = store.header(&id).map_err(other)? {
-        if directory::org_of(&header) == org { return Ok((header, project_id)); }
-        // The project went to another organisation, and its automations with it
-        let change = HeaderChange { org_id: Some(Some(org)), ..Default::default() };
-        return store.set_header(&id, change).map(|header| (header, project_id)).map_err(other);
+        return Ok((header, project_id));
     }
     let change = HeaderChange {
         title: Some(Some(automation.to_string())),
@@ -76,7 +72,6 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
         kind: Some(Some("automation".into())),
         automation: Some(Some(automation.to_string())),
         owner: Some(Some(OWNER.into())),
-        org_id: Some(Some(org)),
         ..Default::default()
     };
     store.set_header(&id, change).map(|header| (header, project_id)).map_err(other)
@@ -162,7 +157,6 @@ impl RunStore for SessionRuns {
             automation: Some(Some(record.automation.clone())),
             run: Some(Some({ let mut current = record.clone(); if let Some(id) = &record.project_id { let folder = self.project_folder(id)?; current_folder(&mut current, &folder.root, &folder.agents)?; } serde_json::to_value(current).map_err(std::io::Error::other)? })),
             owner: Some(parent.owner.clone()),
-            org_id: Some(Some(directory::org_of(&parent))),
             ..Default::default()
         };
         store_for(&id).set_header(&id, change).map(|_| ()).map_err(other)

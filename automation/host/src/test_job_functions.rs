@@ -238,6 +238,10 @@ async fn a_job_drafts_saves_and_makes_agents_with_the_rights_of_its_user() -> Re
     let owner = Arc::new(Principal::owner());
     let project = Projects::shared().create("u_owner", "work", None)?;
     let id = project.project.id.clone();
+    // The keys below may use this project: a project is open to the members of its organisation
+    let mut personal = directory::org(&project.project.org())?.context("organisation of the project")?;
+    personal.members.extend(["a", "b", "c", "bot"].map(|key| directory::Member::new(&format!("u_token_{key}"), "member")));
+    directory::save_org(&personal)?;
     let chat = w.chat(&owner, Some(&id)).await?;
 
     rights(&w, &owner, &chat).await.context("rights")?;

@@ -54,9 +54,9 @@ fn report_value(report: &Report) -> Value {
     serde_json::to_value(report).unwrap_or_default()
 }
 
-pub async fn validate(ctx: CallCtx, _call: Call, params: ValidateParams) -> Result<Value, CepError> {
+pub async fn validate(ctx: CallCtx, call: Call, params: ValidateParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), false).await?;
     let (automation, expected) = match params.name {
         Some(name) => {
             let file = common::find(&store, &name)?;
@@ -97,7 +97,7 @@ pub struct SaveParams {
 
 pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let (automation, text, format) = match given(params.automation, params.text, params.format)? {
         Given::Parsed { automation, text, format } => (automation, text, format),
         Given::Broken(problem) => return Err(common::invalid_automation(&[problem])),
@@ -141,7 +141,7 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
     // `permission_needed` is answered by this save: the file now lists what was confirmed
     let warnings: Vec<_> = report.problems.iter().filter(|p| !p.is_error() && p.code != "permission_needed").cloned().collect();
     tracing::info!("Automation: saved {name} at {}", path.display());
-    Ok(json!({ "automation": common::summary(&service, &store, &file, Some(warnings.len()))?, "permissions": wanted, "problems": warnings }))
+    Ok(json!({ "automation": common::summary(&service, &call.principal.user, &store, &file, Some(warnings.len()))?, "permissions": wanted, "problems": warnings }))
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema, PartialEq)]
@@ -164,16 +164,16 @@ pub struct GetParams {
     pub project: Option<String>,
 }
 
-pub async fn get(ctx: CallCtx, _call: Call, params: GetParams) -> Result<Value, CepError> {
+pub async fn get(ctx: CallCtx, call: Call, params: GetParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), false).await?;
     let file = common::find(&store, &params.name)?;
     let warnings = match &file.automation {
         Ok(automation) => Some(validate::validate(automation, Some(&file.name), &service.snapshot().await).problems.iter().filter(|p| !p.is_error()).count()),
         Err(_) => None,
     };
     let view = params.view.unwrap_or(View::Both);
-    let mut out = json!({ "automation": common::summary(&service, &store, &file, warnings)?, "format": file.format.as_str() });
+    let mut out = json!({ "automation": common::summary(&service, &call.principal.user, &store, &file, warnings)?, "format": file.format.as_str() });
     if view != View::Definition {
         out["text"] = json!(file.text);
     }
@@ -196,14 +196,14 @@ pub struct ListParams {
     pub project: Option<String>,
 }
 
-pub async fn list(ctx: CallCtx, _call: Call, params: ListParams) -> Result<Value, CepError> {
+pub async fn list(ctx: CallCtx, call: Call, params: ListParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), false).await?;
     let words: Vec<String> = params.query.as_deref().unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
     let summaries: Vec<Value> = store
         .list().map_err(|error| common::io("cannot read automations", error))?
         .iter()
-        .map(|file| common::summary(&service, &store, file, None))
+        .map(|file| common::summary(&service, &call.principal.user, &store, file, None))
         .collect::<Result<_, CepError>>()?;
     let automations: Vec<Value> = summaries.into_iter()
         .filter(|s| params.enabled.is_none_or(|e| s["enabled"] == json!(e)))
@@ -231,7 +231,7 @@ pub struct RemoveParams {
 
 pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let _guard = store::lock();
     let file = common::find_inner(&store, &params.name)?;
     let project = store.project_text();

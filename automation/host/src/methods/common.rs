@@ -4,7 +4,7 @@
 use crate::folders::{self, Places};
 use crate::service::{Service, Unconfirmed};
 use cluaiz_automation::format::{parse_text, Format};
-use cluaiz_automation::journal;
+use cluaiz_automation::journal::{self, RunRecord};
 use cluaiz_automation::problem::Problem;
 use cluaiz_automation::store::{AutomationFile, Store};
 use cluaiz_cep::error as code;
@@ -46,14 +46,46 @@ pub fn invalid_automation(problems: &[Problem]) -> CepError {
 }
 
 /// The automations of `project`, a project id from `projects.list`; without it, the current folder
-/// (the default workspace when none is chosen)
-pub async fn store(service: &Service, project: Option<&str>) -> Result<Store, CepError> {
+/// (the default workspace when none is chosen). A project `user` may not open is not there for them,
+/// and a viewer of its organisation changes and starts nothing in it (`write`).
+pub async fn store(service: &Service, user: &str, project: Option<&str>, write: bool) -> Result<Store, CepError> {
     let Some(project) = project else { return service.store().await.map_err(|error| io("cannot open automation project", error)) };
-    let known = !std::path::Path::new(project).is_absolute() && cluaiz_agents::workspace::projects::Projects::shared().get(project).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?.is_some();
-    if !known {
-        return Err(typed(code::NOT_FOUND, "project_not_found", format!("there is no project with id {project}"), json!({ "project": project })));
+    let unavailable = |error: anyhow::Error| CepError::unavailable("automation_storage", error.to_string());
+    let found = if std::path::Path::new(project).is_absolute() { None } else { cluaiz_agents::workspace::projects::Projects::shared().get(project).map_err(unavailable)? };
+    let role = found.map(|found| found.project.role(user)).transpose().map_err(unavailable)?.flatten();
+    match role.as_deref() {
+        None => return Err(typed(code::NOT_FOUND, "project_not_found", format!("there is no project with id {project}"), json!({ "project": project }))),
+        Some("viewer") if write => return Err(CepError::forbidden("write")),
+        _ => {}
     }
     service.store_at(project).map_err(|error| io("cannot open automation project", error))
+}
+
+/// The runs `user` may know of: those of projects it may open. A folder that is no project is the
+/// machine's own user's.
+pub fn seen_by(user: &str, runs: Vec<RunRecord>) -> Result<Vec<RunRecord>, CepError> {
+    let mut opens = std::collections::HashMap::new();
+    let mut seen = Vec::new();
+    for run in runs {
+        let scope = run.project_id.clone().unwrap_or_else(|| run.project.clone());
+        let open = match opens.get(&scope) {
+            Some(open) => *open,
+            None => {
+                let id = crate::records::record_project_id(&scope).map_err(|error| io("cannot read the run's project", error))?;
+                let role = cluaiz_agents::workspace::project_role(user, &id).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+                *opens.entry(scope).or_insert(role.is_some())
+            }
+        };
+        if open { seen.push(run); }
+    }
+    Ok(seen)
+}
+
+/// The run `run_id`, when `user` may know of it
+pub fn run_of(service: &Service, user: &str, run_id: &str) -> Result<RunRecord, CepError> {
+    let found = journal::find_run(&service.paths, run_id).map_err(|error| io("cannot read automation runs", error))?;
+    seen_by(user, found.into_iter().collect())?.pop()
+        .ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))
 }
 
 pub fn io(what: &str, error: std::io::Error) -> CepError {
@@ -155,7 +187,7 @@ pub fn confirm(call: &Call, what: &str, wanted: &Value, before: &Value, project:
 }
 
 /// The summary of `automations.get`, `automations.list` and `automations.save`
-pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Result<Value, CepError> {
+pub fn summary(service: &Service, user: &str, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Result<Value, CepError> {
     let settings = store.settings(&file.name).map_err(|error| io("cannot read automation settings", error))?;
     let mut out = json!({
         "name": file.name,
@@ -180,6 +212,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
         }
     }
     let last = journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.into_iter().find(|r| r.project == store.project_text());
+    let last = seen_by(user, last.into_iter().collect())?.pop();
     out["last_run"] = last.map(|r| json!({ "run_id": r.run_id, "status": r.status, "finished_at": r.finished_at })).unwrap_or(Value::Null);
     Ok(out)
 }

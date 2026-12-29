@@ -112,6 +112,10 @@ async fn a_confirmed_path_is_granted_only_where_it_led() -> Result<()> {
     directory::ensure_user(directory::LOCAL_USER)?;
     let state = Arc::new(cluaiz_api::boot::boot());
     let project = Projects::shared().create("u_owner", "work", None)?;
+    // The other caller below may use this project: a project is open to the members of its organisation
+    let mut personal = directory::org(&project.project.org())?.context("organisation of the project")?;
+    personal.members.push(directory::Member::new("u_token_bot", "member"));
+    directory::save_org(&personal)?;
     let (inside, outside) = (root.join("inside"), root.join("outside"));
     std::fs::create_dir_all(&inside)?;
     std::fs::create_dir_all(&outside)?;

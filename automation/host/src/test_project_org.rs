@@ -7,21 +7,106 @@ use cluaiz_cep::{envelope, Principal};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
-const NAME: &str = "test_project_org::an_automation_stays_in_its_projects_organisation";
+/// Runs the test in a process of its own: the home and the installed extensions are the same for a
+/// whole process. True in that process.
+fn alone(test: &str) -> Result<bool> {
+    if std::env::var_os("CLUAIZ_PROJECT_ORG").is_some() {
+        return Ok(true);
+    }
+    let home = std::env::temp_dir().join(format!("project-org-{}", uuid::Uuid::new_v4().simple()));
+    let output = std::process::Command::new(std::env::current_exe()?)
+        .args([&format!("test_project_org::{test}"), "--exact", "--nocapture"])
+        .envs([("CLUAIZ_HOME", home.as_os_str()), ("CLUAIZ_PORT", "8011".as_ref()), ("CLUAIZ_PROJECT_ORG", "1".as_ref())])
+        .output()?;
+    let _ = std::fs::remove_dir_all(&home);
+    ensure!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    Ok(false)
+}
+
+fn person(user: &str) -> Arc<Principal> {
+    Arc::new(if user == directory::LOCAL_USER { Principal::owner() } else { Principal { id: format!("token:{user}"), user: user.into(), owner: false, ..Principal::owner() } })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_is_only_for_those_who_may_open_its_project() -> Result<()> {
+    if !alone("a_run_is_only_for_those_who_may_open_its_project")? { return Ok(()); }
+    ensure!(extensions::install(vec![Arc::new(Automation)]));
+    let state = Arc::new(cluaiz_api::boot::boot());
+    for user in [directory::LOCAL_USER, "u_ann", "u_bob", "u_vee"] {
+        directory::ensure_user(user)?;
+    }
+    let members = vec![directory::Member::new("u_bob", "member"), directory::Member::new("u_vee", "viewer")];
+    directory::save_org(&directory::Org { id: "org_team".into(), name: "Team".into(), owner: "u_ann".into(), members, ..Default::default() })?;
+    let call = |user: &'static str, method: &'static str, params: Value| {
+        let ctx = CallCtx { state: state.clone(), remote: false };
+        let answer = state.cep.invoke(ctx, person(user), method, params.as_object().cloned().unwrap_or_default(), envelope::Meta::default());
+        async move { answer.await.map_err(|e| anyhow!("{method}: {e:?}")) }
+    };
+    let make = |user: &'static str, name: &'static str| async move {
+        let id = call(user, "projects.create", json!({ "name": name })).await?["id"].as_str().context("project")?.to_string();
+        anyhow::Ok(id)
+    };
+    let (mine, anns) = (make(directory::LOCAL_USER, "Mine").await?, make("u_ann", "Secret plan").await?);
+    call("u_ann", "users.switch", json!({ "org_id": "org_team" })).await?;
+    let teams = make("u_ann", "Teams").await?;
+    let service = service::get(&state);
+    for (run, project) in [("run_aaaa0001", &mine), ("run_aaaa0002", &anns), ("run_aaaa0003", &teams)] {
+        let store = service.store_at(project)?;
+        store.save("daily", cluaiz_automation::format::Format::Json, r#"{"automation":"cluaiz.automation/1","name":"daily","steps":[{"set":{"value":2}}]}"#)?;
+        let record = serde_json::from_value(json!({"run_id":run,"automation":"daily","project":store.project_text(),"project_id":project,"hash":"fixture","status":"failed","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":chrono::Utc::now().to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
+        cluaiz_automation::journal::RunDir::create(&service.paths, &record, &json!({}), &json!({}))?;
+    }
+    for (user, sees) in [(directory::LOCAL_USER, vec![1]), ("u_ann", vec![2, 3]), ("u_bob", vec![3]), ("u_vee", vec![3])] {
+        let runs = call(user, "automations.runs", json!({})).await?;
+        let mut found: Vec<String> = runs["runs"].as_array().into_iter().flatten().filter_map(|run| run["run_id"].as_str().map(str::to_string)).collect();
+        found.sort();
+        assert_eq!(found, sees.iter().map(|n| format!("run_aaaa000{n}")).collect::<Vec<_>>(), "{user}");
+        for (n, project) in [(1, &mine), (2, &anns), (3, &teams)] {
+            let run = format!("run_aaaa000{n}");
+            let open = sees.contains(&n);
+            assert_eq!(call(user, "automations.run_get", json!({ "run_id": run })).await.is_ok(), open, "{user} {run}");
+            assert_eq!(call(user, "automations.list", json!({ "project": project })).await.is_ok(), open, "{user} {project}");
+            for (method, params) in [("automations.fix", json!({ "run_id": run })), ("automations.rerun_from", json!({ "run_id": run, "from": "x" })), ("automations.run", json!({ "name": "daily", "project": project }))] {
+                if open { continue; }
+                let refused = call(user, method, params).await.unwrap_err().to_string();
+                assert!(refused.contains("there is no") && !refused.contains("Secret"), "{user} {method}: {refused}");
+            }
+        }
+    }
+    let refused = call("u_vee", "automations.run", json!({ "name": "daily", "project": teams })).await.unwrap_err().to_string();
+    assert!(refused.contains("forbidden"), "a viewer starts nothing: {refused}");
+    Ok(())
+}
+
+/// A copy of records names the organisation of each one; the project the automation lies in decides
+/// whether that is true, both for its definition and for what it kept between runs
+#[test]
+fn a_copy_refuses_an_automation_of_another_organisation() -> Result<()> {
+    if !alone("a_copy_refuses_an_automation_of_another_organisation")? { return Ok(()); }
+    ensure!(extensions::install(vec![Arc::new(Automation)]));
+    let state = Arc::new(cluaiz_api::boot::boot());
+    directory::ensure_user(directory::LOCAL_USER)?;
+    let project = cluaiz_agents::workspace::projects::Projects::shared().create(directory::LOCAL_USER, "Mine", None)?.project.id;
+    let store = service::get(&state).store_at(&project)?;
+    let text = r#"{"automation":"cluaiz.automation/1","name":"daily","steps":[{"set":{"value":2}}]}"#;
+    store.save("daily", cluaiz_automation::format::Format::Json, text)?;
+    store.set_settings("daily", &json!({ "enabled": true }))?;
+    let local = cluaiz_agents::workspace::record_copy::projects(None)?;
+    for kind in ["automation", "automation_run"] {
+        let mut rows = crate::record_copy::rows(kind, &local)?.context("rows")?;
+        ensure!(!rows.is_empty() && rows.iter().all(|(_, org, _)| org == "org_u_owner"), "{kind}: {rows:?}");
+        ensure!(crate::record_copy::restore(kind, &local, &rows)?);
+        rows.iter_mut().for_each(|(_, org, body)| (*org, *body) = ("org_other".into(), "{}".into()));
+        let refused = crate::record_copy::restore(kind, &local, &rows).unwrap_err().to_string();
+        assert!(refused.contains("Invalid automation owner"), "{kind}: {refused}");
+    }
+    assert_eq!((store.settings("daily")?["enabled"].clone(), store.find("daily")?.context("file")?.automation.is_ok()), (json!(true), true), "nothing was replaced");
+    Ok(())
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_automation_stays_in_its_projects_organisation() -> Result<()> {
-    if std::env::var_os("CLUAIZ_PROJECT_ORG").is_none() {
-        // A process of its own: the home and the installed extensions are the same for a whole process
-        let home = std::env::temp_dir().join(format!("project-org-{}", uuid::Uuid::new_v4().simple()));
-        let output = std::process::Command::new(std::env::current_exe()?)
-            .args([NAME, "--exact", "--nocapture"])
-            .envs([("CLUAIZ_HOME", home.as_os_str()), ("CLUAIZ_PORT", "8011".as_ref()), ("CLUAIZ_PROJECT_ORG", "1".as_ref())])
-            .output()?;
-        let _ = std::fs::remove_dir_all(&home);
-        ensure!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-        return Ok(());
-    }
+    if !alone("an_automation_stays_in_its_projects_organisation")? { return Ok(()); }
     ensure!(extensions::install(vec![Arc::new(Automation)]));
     directory::ensure_user(directory::LOCAL_USER)?;
     let state = Arc::new(cluaiz_api::boot::boot());
@@ -64,7 +149,7 @@ async fn an_automation_stays_in_its_projects_organisation() -> Result<()> {
         let runs = call("automations.runs", json!({ "project": project })).await?;
         assert_eq!(runs["runs"].as_array().map(Vec::len), Some(2), "{runs}");
         let id = crate::runs::automation_session(&service::get(&state).store_at(&project)?.scope_text(), "daily");
-        assert_eq!(store_for(&id).header(&id)?.context("session")?.org_id.as_deref(), Some(org));
+        assert_eq!(directory::org_of(&store_for(&id).header(&id)?.context("session")?), org);
     }
     Ok(())
 }

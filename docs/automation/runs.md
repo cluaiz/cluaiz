@@ -5,7 +5,7 @@ description: The shape of an automation run record returned by automations.runs,
 
 ## The run object
 
-`automations.runs`, `automations.run_get` and `tasks.result` of a `automations.run` task return runs in this shape:
+`automations.runs`, `automations.run_get` and `tasks.result` of a `automations.run` task return runs in this shape. A caller sees the runs of the projects it may open: its own, and those of an organisation it is a member of.
 
 ```json
 {

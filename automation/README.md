@@ -33,7 +33,13 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 An automation, its records and its runs are in the organisation of their project
 (`cluaiz_agents::workspace::project_org`), never in the one the user has open: it runs on when the
 user switches. A folder that is no project is in the machine's own user's Personal. A directory
-error is returned to the run caller.
+error is returned to the run caller. The headers of an automation and of its runs save no organisation: it is
+read from the project each time, so all of them follow a project that changes it.
+
+Every `automations.*` method and every `automation.*` event asks who may open the project
+(`methods/common.rs`: `store`, `seen_by`, `run_of`; `directory::role`). For others the automation, the run
+and the project do not exist; a viewer of the organisation reads and starts or changes nothing. Tests:
+`test_project_org.rs`.
 
 Database restores write definitions into the matching project and JSON state into the matching automation session. Unknown projects, foreign owners and conflicting formats stop the copy.
 For an offline files-to-database copy, the Automation extension exports native definitions and
@@ -50,8 +56,9 @@ given once, so two organisations never share one.
 This hook does not create another Backend or queue. Native-file owners remain
 responsible for their file writes.
 
-Native copies share one location per project and automation name. Export rejects
-a session that is in another organisation than its project. Restore checks the keys, owners and
+Native copies share one location per project and automation name. The project alone says which
+organisation a record is in, at export and at restore: a row that names another one is refused
+(`a_copy_refuses_an_automation_of_another_organisation`). Restore checks the keys, owners and
 state JSON for one record kind before writing any file of that kind. A later
 filesystem error can still leave earlier writes in place. Correct the error
 and repeat the copy. Run `cargo test -p cluaiz-automation-host` to check that

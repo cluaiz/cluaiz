@@ -280,7 +280,11 @@ fn claim(store: &dyn EventStore, session: &str, user: &str) -> Result<(), CepErr
 }
 
 fn header_json(header: &SessionHeader) -> Value {
-    serde_json::to_value(header).unwrap_or(Value::Null)
+    let mut value = serde_json::to_value(header).unwrap_or(Value::Null);
+    if matches!(header.kind.as_deref(), Some("automation" | "run")) {
+        value["org_id"] = json!(directory::org_of(header));
+    }
+    value
 }
 
 /// Whether the caller sees the session in a list

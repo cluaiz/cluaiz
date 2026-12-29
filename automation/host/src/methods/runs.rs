@@ -48,7 +48,7 @@ pub struct RunParams {
 
 pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = common::store(&service, params.project.as_deref()).await?;
+    let store = common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let catalog = service.snapshot().await;
     let (automation, project, expected, confirmed, folder) = match (params.name, params.automation) {
         (Some(name), None) => {
@@ -124,9 +124,9 @@ pub struct RunsParams {
     pub after: Option<String>,
 }
 
-pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value, CepError> {
+pub async fn runs(ctx: CallCtx, call: Call, params: RunsParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let list = select_runs(&service, &params).await?;
+    let list = select_runs(&service, &call.principal.user, &params).await?;
     let limit = params.limit.unwrap_or(20).clamp(1, 200) as usize;
     let mut list = list;
     let next = (list.len() > limit).then(|| list[limit - 1].run_id.clone());
@@ -135,14 +135,14 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
 }
 
 /// The runs `params` asks for, newest first, from the `after` cursor on (not yet cut to `limit`)
-pub(crate) async fn select_runs(service: &service::Service, params: &RunsParams) -> Result<Vec<RunRecord>, CepError> {
+pub(crate) async fn select_runs(service: &service::Service, user: &str, params: &RunsParams) -> Result<Vec<RunRecord>, CepError> {
     let personal = params.personal.unwrap_or(false);
     if personal && params.project.is_some() {
         return Err(CepError::invalid_params("send `personal` or `project`, not both", vec![json!({ "path": "personal", "message": "not with project" })], None));
     }
     let store = match (&params.name, &params.project) {
         (None, None) if !personal => None,
-        _ => Some(common::store(service, params.project.as_deref()).await?),
+        _ => Some(common::store(service, user, params.project.as_deref(), false).await?),
     };
     if let (Some(name), Some(store)) = (&params.name, &store) {
         if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.is_empty() {
@@ -150,7 +150,8 @@ pub(crate) async fn select_runs(service: &service::Service, params: &RunsParams)
         }
     }
     let since = params.since.as_deref().and_then(cluaiz_automation::expr::values::parse_time);
-    let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref()).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
+    let all = journal::list_runs(&service.paths, params.name.as_deref()).map_err(|error| common::io("cannot read automation runs", error))?;
+    let mut list: Vec<RunRecord> = common::seen_by(user, all)?
         .into_iter()
         .filter(|r| (params.project.is_none() && !personal) || store.as_ref().is_some_and(|store| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(&store.project_text())))
         .filter(|r| params.status.as_ref().is_none_or(|wanted| wanted.iter().any(|w| serde_json::to_value(r.status).ok() == Some(json!(w)))))
@@ -181,9 +182,9 @@ pub struct RunGetParams {
     pub after: Option<String>,
 }
 
-pub async fn run_get(ctx: CallCtx, _call: Call, params: RunGetParams) -> Result<Value, CepError> {
+pub async fn run_get(ctx: CallCtx, call: Call, params: RunGetParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let run = journal::find_run(&service.paths, &params.run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {} (it may have been removed by retention)", params.run_id), json!({})))?;
+    let run = common::run_of(&service, &call.principal.user, &params.run_id)?;
     let (automation, trigger) = journal::run_start(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.unwrap_or_default();
     let mut out = json!({ "run": run, "trigger": trigger });
     if params.steps.unwrap_or(true) {
@@ -244,12 +245,16 @@ pub struct RerunParams {
 
 pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let earlier = journal::find_run(&service.paths, &params.run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {}", params.run_id), json!({})))?;
+    let earlier = common::run_of(&service, &call.principal.user, &params.run_id)?;
     let (original, earlier_trigger) = journal::run_start(&service.paths, &earlier).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
     if !earlier.status.is_finished() {
         return Err(typed(code::CONFLICT, "run_not_finished", format!("run {} is still {:?}; cancel it or wait for it", earlier.run_id, earlier.status).to_lowercase(), json!({})));
     }
-    let store = service.store_at(&earlier.project).map_err(|error| common::io("cannot open automation project", error))?;
+    // Its project, which must also let the caller start something
+    let store = match &earlier.project_id {
+        Some(project) => common::store(&service, &call.principal.user, Some(project), true).await?,
+        None => service.store_at(&earlier.project).map_err(|error| common::io("cannot open automation project", error))?,
+    };
     let file = store.find(&earlier.automation).map_err(|error| common::io("cannot read automations", error))?;
     let automation = match params.automation_version.unwrap_or(AutomationVersion::Current) {
         AutomationVersion::Original => original,

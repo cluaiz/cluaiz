@@ -20,7 +20,7 @@ fn project(id: &str) -> Result<String, AutomationError> {
     let org = found.ok_or_else(|| denied("Cross-project run project no longer exists"))?.project.org();
     let org = directory::org(&org).map_err(unavailable)?.ok_or_else(|| denied("Organisation no longer exists"))?;
     if org.deleting_after.is_some() { return Err(denied("Organisation pending deletion cannot run cross-project automations")); }
-    if !org.is_admin(directory::LOCAL_USER) { return Err(denied("Project owner membership required")); }
+    if !directory::manages(&org.id, directory::LOCAL_USER).map_err(unavailable)? { return Err(denied("Project owner membership required")); }
     Ok(org.id)
 }
 

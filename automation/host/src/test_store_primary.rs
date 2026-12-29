@@ -418,13 +418,16 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             native.set_header(&session, cluaiz_agents::memory::HeaderChange {
                 org_id: Some(Some("org_other".into())), ..Default::default()
             })?;
+            // What a header says of an organisation does not count: an automation's is its project's
+            let moved = native.header(&session)?.context("changed header")?;
+            assert_eq!(cluaiz_agents::memory::directory::org_of(&moved), "org_u_owner");
+            let kept = store.settings("news")?.to_string();
             for (kind, suffix, replacement) in [
-                ("automation", "news.json", "{}"),
-                ("automation_run", "news/settings.json", r#"{"enabled":false}"#),
+                ("automation", "news.json", changed),
+                ("automation_run", "news/settings.json", kept.as_str()),
             ] {
                 let rows = [(format!("{project_id}/{suffix}"), "org_u_owner".into(), replacement.into())];
-                let error = crate::record_copy::restore(kind, &local, &rows).expect_err("foreign native session");
-                assert!(error.to_string().contains("belongs to another organisation"));
+                assert!(crate::record_copy::restore(kind, &local, &rows)?);
                 assert_eq!(std::fs::read_to_string(renamed.work_dir.join(".agents/automations/news.json"))?, changed);
                 assert_eq!(store.settings("news")?["enabled"], true);
             }
