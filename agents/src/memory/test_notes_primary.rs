@@ -99,7 +99,7 @@ fn test_notes_primary_across_two_homes() -> Result<()> {
         }
         Some("empty_sequence") => {
             assert!(notes.all()?.is_empty());
-            let fact=notes.propose_for_fact("Project fact","workspace",Some("project"),"fact:test",false,vec![],Extra::default(),0)?;
+            let fact=notes.propose_for_fact("Project fact","workspace",Some("project"),"fact:test",false,None,vec![],Extra::default(),0)?;
             assert_eq!(fact.id,"n:5");
             notes.mark_moved(&fact.id,"project/.agents/memory/test.md",30)?.context("move")?;
             assert_eq!(notes.all()?[0].status,"moved");

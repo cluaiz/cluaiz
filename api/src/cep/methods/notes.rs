@@ -154,7 +154,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                             return Err(CepError::not_found("note_not_found", format!("No live note {target}")));
                         }
                         let change = store
-                            .replace(target, text, "confirmed", "user", Vec::new(), history)
+                            .replace(target, text, "confirmed", ("user", Some(call.principal.user.as_str())), Vec::new(), history)
                             .map_err(store_error)?
                             .ok_or_else(|| CepError::not_found("note_not_found", format!("No live note {target}")))?;
                         let mut note = change.note;
@@ -164,7 +164,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         json!({ "note": note, "superseded": change.superseded, "similar": [] })
                     }
                     None => {
-                        let note = store.add_with(text, scope, owner.as_deref(), "confirmed", p.pinned, "user", Vec::new(), extra, history).map_err(store_error)?;
+                        let note = store.add_with(text, scope, owner.as_deref(), "confirmed", p.pinned, ("user", Some(call.principal.user.as_str())), Vec::new(), extra, history).map_err(store_error)?;
                         let all = store.all().map_err(store_error)?;
                         let others: Vec<Note> = all.iter().filter(|n| n.id != note.id).cloned().collect();
                         let similar: Vec<&Note> = notes::similar(&others, text, scope, owner.as_deref(), user.as_deref(), 3).into_iter().map(|(n, _)| n).collect();

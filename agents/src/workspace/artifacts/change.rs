@@ -97,6 +97,7 @@ pub fn save(user: &str, new: New) -> Result<(Saved, Item), Error> {
         sha256: seen.sha256.clone(),
         session_id: Some(new.session_id.clone()),
         message_id: new.message_id,
+        made_by: Some(user.into()),
         later: Default::default(),
     };
 
@@ -181,7 +182,7 @@ pub fn restore(user: &str, id: &str, version: Option<u32>) -> Result<Item, Error
             return Ok(folder::save_record(&item.folder, &item.record)?);
         };
         let (old, bytes) = item.read(Some(number))?;
-        let old = Version { created: now(), size: bytes.len() as u64, sha256: folder::digest(&bytes), ..old.clone() };
+        let old = Version { created: now(), made_by: Some(user.into()), size: bytes.len() as u64, sha256: folder::digest(&bytes), ..old.clone() };
         Ok(folder::add(&item.folder, &mut item.record, old, &bytes, settings().keep_versions)?)
     })
 }

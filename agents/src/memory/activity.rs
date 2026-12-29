@@ -9,7 +9,8 @@
 //!
 //! A line carries numbers and a pointer (session, seq), never the text of a message:
 //! `{ id, ts, kind, session, org, user, agent, model, automation, project, where, input_tokens,
-//! output_tokens, ms, tool, status, path, added, removed, command }`. Kinds: `model_call`, `tool_call`, `file_change`,
+//! output_tokens, ms, tool, status, path, added, removed, command, made_by }`. `user` and `org` are the
+//! chat's, and what the totals count; `made_by` names who asked when that is somebody else. Kinds: `model_call`, `tool_call`, `file_change`,
 //! `command` (git commit / git push), `agent_run`, `automation_run`, `session_created`,
 //! `session_deleted`. The totals are updated with each line and can be made again from the day
 //! files (`rebuild`). Names follow OpenTelemetry GenAI where it has one (model, input and output
@@ -48,6 +49,11 @@ fn owned(mut line: Value) -> Result<Value> {
 }
 
 fn with_owner(line: &mut Map<String, Value>) {
+    of_session(line);
+    if line.get("made_by").is_some_and(|by| by.is_null() || Some(by) == line.get("user")) { line.remove("made_by"); }
+}
+
+fn of_session(line: &mut Map<String, Value>) {
     let Some(session) = line.get("session").and_then(Value::as_str).map(str::to_string) else { return defaults(line) };
     let header = super::store_for(&session).header(&session).ok().flatten().unwrap_or_else(|| super::SessionHeader { id: session.clone(), ..Default::default() });
     line.entry("org").or_insert_with(|| json!(super::directory::org_of(&header)));

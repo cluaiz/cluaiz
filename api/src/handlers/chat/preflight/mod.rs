@@ -92,6 +92,9 @@ pub struct PreparedChatContext {
     pub policy: cluaiz_context::Policy,
     /// The app's end user the notes belong to (request `user`), None for the Engine's own user
     pub user: Option<String>,
+    /// The user who asked: the request's caller, or the owner of an agent's session. None: not known
+    /// (an agent of a chat that several people share)
+    pub asked_by: Option<String>,
     /// The workspace's agent files, for `read_item` (None: the chat got none of them)
     pub project: Option<Arc<cluaiz_agents::workspace::Workspace>>,
     /// `read_item` was offered
@@ -200,7 +203,7 @@ impl PreparedChatContext {
         progress: Option<cluaiz_core::processing::ProcessingReporter>,
     ) -> Result<Self, axum::response::Response> {
         let model::ResolveModelStep { preflight_started, foreground, send_telemetry, include_usage, target_slot, provider, logit_bias, approval_mode, active_model_path, resolved_model_name, media_lease, settings, is_gguf, document_images, model_load_ms, registry_ms, start_time, after_load, dynamic_context_limit, chat_tmpl, dyn_think_start, dyn_think_end } = model::resolve_model(state, request, request_id, &progress).await?;
-        let history::PrepareHistoryStep { validated_max_tokens, skip_brain, ledger_chat, live_conversation, ledger, mut tool_ids_to_compile, inline_tool_ids, history_mode, policy, native_tools, tool_role, render_ms, mut augmented_messages, mut origin, note_user, z0_note_ids, z0_notes, block_notes, project, project_text, ingest_ms, current_turn_key, earlier_keys } = history::prepare_history(state, request, request_id, &provider, dynamic_context_limit, &chat_tmpl, &resolved_model_name).await?;
+        let history::PrepareHistoryStep { asked_by, validated_max_tokens, skip_brain, ledger_chat, live_conversation, ledger, mut tool_ids_to_compile, inline_tool_ids, history_mode, policy, native_tools, tool_role, render_ms, mut augmented_messages, mut origin, note_user, z0_note_ids, z0_notes, block_notes, project, project_text, ingest_ms, current_turn_key, earlier_keys } = history::prepare_history(state, request, request_id, &provider, dynamic_context_limit, &chat_tmpl, &resolved_model_name).await?;
 
         let tools::ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, api_call, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools } = tools::choose_tools(state, request, request_id, &mut tool_ids_to_compile, &inline_tool_ids, dynamic_context_limit, &dyn_think_start, &augmented_messages, history_mode, &ledger, &ledger_chat, &policy, &provider, is_gguf, &project, native_tools).await?;
 
@@ -596,6 +599,7 @@ impl PreparedChatContext {
             z0_note_ids,
             policy: policy.clone(),
             user: note_user.clone(),
+            asked_by,
             project: project.as_ref().map(|p| p.workspace.clone()),
             project_read,
             api_call,

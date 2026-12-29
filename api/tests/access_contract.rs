@@ -107,6 +107,61 @@ fn a_folder_of_somebody_elses_project_says_nothing_of_it() -> Result<()> {
     })
 }
 
+/// A provider on a local port that says "Noted." to everything; its base URL
+async fn provider() -> Result<String> {
+    let chunk = |delta: Value, reason: Value| format!("data: {}\n\n", json!({ "choices": [{ "index": 0, "delta": delta, "finish_reason": reason }] }));
+    let text = format!("{}{}data: [DONE]\n\n", chunk(json!({ "role": "assistant", "content": "Noted." }), Value::Null), chunk(json!({}), json!("stop")));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let url = format!("http://{}/v1", listener.local_addr()?);
+    let router = axum::Router::new().fallback(move || async move { ([("content-type", "text/event-stream")], text) });
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    Ok(url)
+}
+
+#[test]
+fn what_somebody_makes_names_them() -> Result<()> {
+    isolated("what_somebody_makes_names_them", |w| async move {
+        let chat = shared(&w).await?;
+        w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "member" })).await?;
+        let mock = json!({ "type": "openai", "base_url": provider().await?, "api_key": "test", "models": { "writer": {} } });
+        std::fs::create_dir_all(w.home.join("config"))?;
+        std::fs::write(w.home.join("config/providers.json"), json!({ "providers": { "mock": mock } }).to_string())?;
+
+        // Two people write into one chat
+        let mut messages = Vec::new();
+        for (who, says) in [("ann", "The price is 12"), ("bob", "The price is 14")] {
+            messages.push(json!({ "role": "user", "content": says }));
+            let body = json!({ "model": "mock/writer", "session_id": chat, "messages": messages });
+            let request = axum::http::Request::builder().method("POST").uri("/v1/chat/completions").header("content-type", "application/json").header("authorization", format!("Bearer {who}"));
+            let response = tower::ServiceExt::oneshot(w.router.clone(), request.body(axum::body::Body::from(body.to_string()))?).await?;
+            let (status, answer) = (response.status(), axum::body::to_bytes(response.into_body(), usize::MAX).await?);
+            assert!(status.is_success(), "{who}: {}", String::from_utf8_lossy(&answer));
+            messages.push(json!({ "role": "assistant", "content": "Noted." }));
+        }
+        let log = store_for(&chat).read(&chat)?;
+        let wrote = |says: &str| log.events.iter().find(|e| e.data.get("text").is_some_and(|t| t == says)).map(|e| e.data["author"].clone());
+        assert_eq!(wrote("The price is 12"), Some(json!({ "user": ANN })));
+        assert_eq!(wrote("The price is 14"), Some(json!({ "user": BOB })));
+
+        // Both count for the chat's owner and organisation; who asked is named when it was somebody else
+        let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        let lines = std::fs::read_to_string(w.home.join(format!("memory/activity/{}/{day}.jsonl", &day[..7])))?;
+        let lines: Vec<Value> = lines.lines().filter_map(|line| serde_json::from_str(line).ok()).filter(|line: &Value| line["kind"] == "model_call").collect();
+        let said: Vec<_> = lines.iter().map(|line| (line["user"].as_str(), line["org"].as_str(), line["made_by"].as_str())).collect();
+        assert_eq!(said, [(Some(ANN), Some("org_team"), None), (Some(ANN), Some("org_team"), Some(BOB))]);
+
+        // A note, and each version of an artifact
+        let note = w.ok("bob", "notes.create", json!({ "text": "Prices are in rupees", "scope": "global" })).await?["note"].clone();
+        assert_eq!((&note["made_by"], &note["by"]), (&json!(BOB), &json!("user")));
+        let save = |who: &'static str, key: &'static str, text: &'static str| w.ok(who, "artifacts.save", json!({ "session_id": chat, "key": key, "title": "Prices", "type": "document", "extension": "md", "text": text }));
+        let artifact = save("ann", "m1:0", "12").await?["artifact"].clone();
+        let _ = save("bob", "m3:0", "14").await;
+        let versions = w.ok("ann", "artifacts.get", json!({ "id": artifact["id"] })).await?["versions"].clone();
+        assert_eq!(versions[0]["made_by"], ANN, "{versions}");
+        Ok(())
+    })
+}
+
 #[test]
 fn a_search_over_other_chats_is_the_callers() -> Result<()> {
     isolated("a_search_over_other_chats_is_the_callers", |w| async move {

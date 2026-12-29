@@ -64,6 +64,9 @@ pub struct Note {
     /// instruction or other (apps filter by it)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// The person who wrote it, or in whose chat the model did (a user's id). None: not known
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<String>,
     pub updated_at: String,
     /// Fields of a later version, kept as they are
     #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
@@ -75,6 +78,24 @@ pub struct Note {
 pub struct Extra {
     pub user: Option<String>,
     pub kind: Option<String>,
+}
+
+/// Who writes a note: `user`, `model` or `rule`, and the person behind it when that is known
+pub struct By {
+    kind: String,
+    person: Option<String>,
+}
+
+impl From<&str> for By {
+    fn from(kind: &str) -> Self {
+        Self { kind: kind.into(), person: None }
+    }
+}
+
+impl From<(&str, Option<&str>)> for By {
+    fn from((kind, person): (&str, Option<&str>)) -> Self {
+        Self { kind: kind.into(), person: person.map(str::to_string) }
+    }
 }
 
 /// The kinds of note an app can filter by
@@ -359,7 +380,7 @@ impl NoteStore {
         owner: Option<&str>,
         status: &str,
         pinned: bool,
-        by: &str,
+        by: impl Into<By>,
         sources: Vec<String>,
         history_days: u32,
     ) -> anyhow::Result<Note> {
@@ -375,11 +396,12 @@ impl NoteStore {
         owner: Option<&str>,
         status: &str,
         pinned: bool,
-        by: &str,
+        by: impl Into<By>,
         sources: Vec<String>,
         extra: Extra,
         history_days: u32,
     ) -> anyhow::Result<Note> {
+        let by = by.into();
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut notes = self.read()?;
         let time = now();
@@ -394,7 +416,8 @@ impl NoteStore {
             invalid_at: None,
             supersedes: None,
             sources,
-            by: by.to_string(),
+            by: by.kind,
+            made_by: by.person,
             moved_to: None,
             replaces: None,
             forget: false,
@@ -413,7 +436,8 @@ impl NoteStore {
     /// `history_days`); `proposed`, it waits for the user and changes nothing yet. None when
     /// there is no live note `id`.
     #[allow(clippy::too_many_arguments)]
-    pub fn replace(&self, id: &str, text: &str, status: &str, by: &str, sources: Vec<String>, history_days: u32) -> anyhow::Result<Option<Change>> {
+    pub fn replace(&self, id: &str, text: &str, status: &str, by: impl Into<By>, sources: Vec<String>, history_days: u32) -> anyhow::Result<Option<Change>> {
+        let by = by.into();
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut notes = self.read()?;
         let id = normalize_id(id);
@@ -427,7 +451,8 @@ impl NoteStore {
             invalid_at: None,
             supersedes: None,
             sources,
-            by: by.to_string(),
+            by: by.kind,
+            made_by: by.person,
             moved_to: None,
             replaces: Some(old.id.clone()),
             forget: false,
@@ -448,7 +473,8 @@ impl NoteStore {
     /// Forgets the live note `id`: confirmed at once, it leaves (or is kept as invalidated for
     /// `history_days`); `proposed`, a proposal to forget it waits for the user. None when there is
     /// no live note `id`.
-    pub fn forget(&self, id: &str, status: &str, by: &str, history_days: u32) -> anyhow::Result<Option<Change>> {
+    pub fn forget(&self, id: &str, status: &str, by: impl Into<By>, history_days: u32) -> anyhow::Result<Option<Change>> {
+        let by = by.into();
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut notes = self.read()?;
         let id = normalize_id(id);
@@ -462,7 +488,8 @@ impl NoteStore {
                 invalid_at: None,
                 supersedes: None,
                 sources: Vec::new(),
-                by: by.to_string(),
+                by: by.kind,
+                made_by: by.person,
                 moved_to: None,
                 replaces: Some(old.id.clone()),
                 forget: true,
@@ -482,7 +509,7 @@ impl NoteStore {
     /// with `text`, or (`forget`) to delete it. Confirmed, the caller does the file work
     /// ([`crate::workspace::memory`]) and marks the proposal moved.
     #[allow(clippy::too_many_arguments)]
-    pub fn propose_for_fact(&self, text: &str, scope: &str, owner: Option<&str>, target: &str, forget: bool, sources: Vec<String>, extra: Extra, history_days: u32) -> anyhow::Result<Note> {
+    pub fn propose_for_fact(&self, text: &str, scope: &str, owner: Option<&str>, target: &str, forget: bool, made_by: Option<&str>, sources: Vec<String>, extra: Extra, history_days: u32) -> anyhow::Result<Note> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut notes = self.read()?;
         let time = now();
@@ -498,6 +525,7 @@ impl NoteStore {
             supersedes: None,
             sources,
             by: "model".into(),
+            made_by: made_by.map(str::to_string),
             moved_to: None,
             replaces: Some(target.to_string()),
             forget,
@@ -741,6 +769,7 @@ mod tests {
             supersedes: None,
             sources: vec![],
             by: "user".into(),
+            made_by: None,
             moved_to: None,
             replaces: None,
             forget: false,

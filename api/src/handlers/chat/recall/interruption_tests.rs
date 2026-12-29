@@ -15,7 +15,7 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
         ..Default::default()
     };
     let mut sent = vec![user("hello"), user("find buyers")];
-    ingest_request(chat, &sent, "first");
+    ingest_request(chat, &sent, "first", Some("u_owner"));
     let step = cluaiz_agents::RecordedStep {
         name: "web-search".into(),
         call_xml: r#"<tool_call>{"name":"web-search","arguments":{}}</tool_call>"#.into(),
@@ -47,7 +47,7 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
         assert!(texts[5].contains("buyer-9123"));
         assert_eq!(texts[6], "continue");
     }
-    ingest_request(chat, &sent, "second");
+    ingest_request(chat, &sent, "second", Some("u_owner"));
     ingest_turn(chat, &[], &[], None, Some("done"), 3, "second");
     let (version, rows, updates, summaries, steps) = messages(chat, &store.read(chat).unwrap());
     assert_eq!(rows[1].tool_text, "buyer-4817\nbuyer-9123");
@@ -56,7 +56,7 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
     assert_eq!(map.steps_at(&map.cards[0]), None);
     assert_eq!(map.steps_at(&map.cards[1]), Some(1));
     assert_eq!(map.steps_at(&map.cards[2]), None);
-    ingest_request(chat, &[user("hello"), user("changed")], "second");
+    ingest_request(chat, &[user("hello"), user("changed")], "second", Some("u_owner"));
     let (_, rows, _, _, steps) = messages(chat, &store.read(chat).unwrap());
     assert!(rows[1].tool_text.is_empty() && !steps.contains_key(&1));
     store.delete_session(chat).unwrap();
@@ -70,7 +70,7 @@ fn a_retry_with_another_model_inherits_the_interrupted_work_once() {
     let store = external::mem_store();
     let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
     let sent = vec![user("hello"), user("find buyers")];
-    ingest_request(chat, &sent, "groq-model");
+    ingest_request(chat, &sent, "groq-model", Some("u_owner"));
     // The model wrote its call with spaces; the ledger keeps it redacted and re-serialised
     let step = cluaiz_agents::RecordedStep {
         name: "web-search".into(),
@@ -83,7 +83,7 @@ fn a_retry_with_another_model_inherits_the_interrupted_work_once() {
     crate::handlers::chat::ingest_events::save_interruption(chat, record, &[], None, 2, "groq-model");
     // The person retries the same question with another model: the request is logged again
     // first, as preflight does, and must not hide the interrupted work
-    ingest_request(chat, &sent, "gemini-model");
+    ingest_request(chat, &sent, "gemini-model", Some("u_owner"));
     let ledger = cluaiz_agents::ChatLedger::get(chat);
     let previous = crate::handlers::chat::ingest_events::interrupted_steps(chat, &ledger, &key, 2);
     assert_eq!(previous.len(), 1, "the retry must inherit the interrupted step");

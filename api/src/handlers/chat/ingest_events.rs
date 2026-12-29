@@ -108,11 +108,10 @@ pub(crate) fn with_blob_texts<'a>(store: &dyn cluaiz_agents::memory::EventStore,
     std::borrow::Cow::Owned(owned)
 }
 
-/// Logs what a client request changed in the chat's transcript
-pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> Vec<cluaiz_agents::memory::Event> {
+/// Logs what a client request changed in the chat's transcript. `asked_by` wrote its user messages, also
+/// in a chat of somebody else that is shared with them; a message of somebody unknown names no author
+pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str, asked_by: Option<&str>) -> Vec<cluaiz_agents::memory::Event> {
     let store = cluaiz_agents::memory::store_for(chat);
-    // A person wrote the user messages: the session's owner; the rest was the main agent
-    let owner = store.header(chat).ok().flatten().map(|h| cluaiz_agents::memory::directory::owner_of(&h).to_string()).unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
     // The messages are compared borrowed; only new and edited ones are made into log entries
     let texts: Vec<std::borrow::Cow<str>> = messages.iter().map(|m| m.content.text_ref()).collect();
     let sent: Vec<transcript::SentRef> = messages.iter().zip(&texts).map(|(m, text)| (m.role.as_str(), text.as_ref(), m.id.as_deref())).collect();
@@ -128,7 +127,10 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
                 let author = match event.data.get("role").and_then(Value::as_str) {
                     // The result of a job stands where a question stands, but nobody asked it
                     Some("user") if at.is_some_and(|m| m.job.is_some()) => events::agent_author(at.and_then(|m| m.job.as_ref()).map_or("main", |j| &j.agent), ""),
-                    Some("user") => events::user_author(&owner),
+                    Some("user") => match asked_by {
+                        Some(user) => events::user_author(user),
+                        None => return event,
+                    },
                     _ => events::agent_author(agent_of(chat), model),
                 };
                 event.by(author)
@@ -208,7 +210,7 @@ pub(crate) fn log_job(chat: &str, result: ExternalMessage, model: &str) {
     let mut messages = history_messages(chat);
     messages.push(result);
     let answer_pos = messages.len();
-    ingest_request(chat, &messages, model);
+    ingest_request(chat, &messages, model, None);
     ingest(chat, &[], &[], None, Some(""), answer_pos, model, "not_told");
 }
 
@@ -393,11 +395,11 @@ mod tests {
         let chat = &cluaiz_agents::memory::new_session_id();
         cluaiz_agents::memory::external::register_external(chat);
         let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
-        ingest_request(chat, &[user("One?")], "model");
+        ingest_request(chat, &[user("One?")], "model", Some("u_owner"));
         ingest_turn(chat, &[], &[], None, Some(""), 1, "model");
         let mut next = history_messages(chat);
         next.push(user("Two?"));
-        ingest_request(chat, &next, "model");
+        ingest_request(chat, &next, "model", Some("u_owner"));
         let roles: Vec<String> = history_messages(chat).into_iter().map(|m| m.role).collect();
         assert_eq!(roles, ["user", "assistant", "user"]);
     }
@@ -413,7 +415,7 @@ mod tests {
             job: Some(super::super::types::JobResult { agent: "job-1".into(), about: json!({ "task_id": task, "title": "Prices", "status": "completed" }) }),
             ..user("The job has finished.\n\nRice is cheaper.")
         };
-        ingest_request(chat, &[user("Compare the prices")], "model");
+        ingest_request(chat, &[user("Compare the prices")], "model", Some("u_owner"));
         assert!(unanswered(chat));
         ingest_turn(chat, &[], &[], None, Some("I start it."), 1, "model");
         assert!(!unanswered(chat));
@@ -430,7 +432,7 @@ mod tests {
         log_job(chat, result("t_1"), "model");
         let mut next = history_messages(chat);
         next.push(user("Thanks"));
-        ingest_request(chat, &next, "model");
+        ingest_request(chat, &next, "model", Some("u_owner"));
         assert!(!retract_job(chat, &json!({ "task_id": "t_1" })));
         assert_eq!(history_messages(chat).len(), 5);
     }
@@ -443,7 +445,7 @@ mod tests {
         let chat = &cluaiz_agents::memory::new_session_id();
         cluaiz_agents::memory::external::register_external(chat);
         let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
-        ingest_request(chat, &[user("Compare the prices")], "model");
+        ingest_request(chat, &[user("Compare the prices")], "model", Some("u_owner"));
         let started = NewEvent::new("job.started", json!({ "task_id": "t_1", "title": "Prices", "agent": "job-1", "text": "Compare" }));
         cluaiz_agents::memory::store_for(chat).append(chat, vec![started]).unwrap();
         ingest_turn(chat, &[], &[], None, Some("I start it."), 1, "model");
@@ -460,7 +462,7 @@ mod tests {
         assert!(shown.ends_with("[Only the first 2400 of 50000 characters of this report are here. task_id: t_1]"), "{shown}");
         assert_eq!(shown.chars().filter(|c| *c == 'क').count(), 2400);
         // The next request finds the log as it was: nothing counts as edited
-        ingest_request(chat, &messages, "model");
+        ingest_request(chat, &messages, "model", Some("u_owner"));
         let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
         assert!(events.iter().all(|e| e.kind != "message.edited"));
     }
@@ -475,7 +477,7 @@ mod tests {
         log_unasked(chat, "greeting", "Hello, what can I do for you?", "model");
         let mut messages = history_messages(chat);
         messages.push(user("Find a train"));
-        ingest_request(chat, &messages, "model");
+        ingest_request(chat, &messages, "model", Some("u_owner"));
         ingest_turn(chat, &[], &[], None, Some("I look."), 2, "model");
         log_unasked(chat, "update", "They read the timetable.", "model");
         log_unasked(chat, "update", "They read the timetable.", "model");
@@ -499,7 +501,7 @@ mod tests {
         for at in 0..2 {
             let mut messages = history_messages(chat);
             messages.push(user("Find a train"));
-            ingest_request(chat, &messages, "model");
+            ingest_request(chat, &messages, "model", Some("u_owner"));
             ingest_turn(chat, &[], &[], None, Some("Someone is on it."), at * 2 + 1, "model");
         }
         let count = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events.len();
@@ -524,12 +526,12 @@ mod tests {
         for (at, why) in ["only_thought", "empty", ""].into_iter().enumerate() {
             let mut messages = history_messages(chat);
             messages.push(user("Hi"));
-            ingest_request(chat, &messages, "model");
+            ingest_request(chat, &messages, "model", Some("u_owner"));
             ingest(chat, &[], &[], None, Some(if why.is_empty() { "Hello" } else { " " }), at * 2 + 1, "model", why);
         }
         let mut messages = history_messages(chat);
         messages.push(user("Hi"));
-        ingest_request(chat, &messages, "model");
+        ingest_request(chat, &messages, "model", Some("u_owner"));
         close_question(chat, "", "model");
         let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
         let why: Vec<_> = events.iter().filter(|e| e.data["role"] == "assistant").map(|e| e.data.get("no_answer").cloned()).collect();
@@ -552,7 +554,7 @@ mod tests {
             { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,/9j/4AAQ" } }
         ])).unwrap();
         let user = |content| ExternalMessage { role: "user".into(), content, ..Default::default() };
-        ingest_request(chat, &[user(content), user(only_media)], "model");
+        ingest_request(chat, &[user(content), user(only_media)], "model", Some("u_owner"));
         let store = cluaiz_agents::memory::store_for(chat);
         let events = store.read(chat).unwrap().events;
         assert_eq!(events[0].data["text"], "What is in it?");

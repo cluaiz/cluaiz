@@ -20,6 +20,7 @@ pub(super) struct PrepareHistoryStep {
     pub(super) augmented_messages: Vec<super::super::types::ExternalMessage>,
     pub(super) origin: Vec<Option<usize>>,
     pub(super) note_user: Option<String>,
+    pub(super) asked_by: Option<String>,
     pub(super) z0_note_ids: Vec<String>,
     pub(super) z0_notes: Vec<cluaiz_agents::memory::notes::Note>,
     pub(super) block_notes: Vec<cluaiz_agents::memory::notes::Note>,
@@ -121,10 +122,11 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     // The chat's event log: what the client sent (a preview changes nothing)
     let ingest_started = std::time::Instant::now();
     if let (Some(chat), false) = (&ledger_chat, request.preview) {
-        super::super::ingest_events::ingest_request(chat, &request.messages, &resolved_model_name);
+        super::super::ingest_events::ingest_request(chat, &request.messages, &resolved_model_name, Some(&reader).filter(|user| !user.is_empty()).map(String::as_str));
     }
     let ingest_ms = ingest_started.elapsed().as_millis() as u64;
     let current_turn_key = rendered.current_key;
     let earlier_keys = rendered.earlier_keys;
-    Ok(PrepareHistoryStep { validated_max_tokens, skip_brain, ledger_chat, live_conversation, ledger, tool_ids_to_compile, inline_tool_ids, history_mode, policy, native_tools, tool_role, render_ms, augmented_messages, origin, note_user, z0_note_ids, z0_notes, block_notes, project, project_text, ingest_ms, current_turn_key, earlier_keys })
+    let asked_by = Some(reader).filter(|user| !user.is_empty());
+    Ok(PrepareHistoryStep { asked_by, validated_max_tokens, skip_brain, ledger_chat, live_conversation, ledger, tool_ids_to_compile, inline_tool_ids, history_mode, policy, native_tools, tool_role, render_ms, augmented_messages, origin, note_user, z0_note_ids, z0_notes, block_notes, project, project_text, ingest_ms, current_turn_key, earlier_keys })
 }

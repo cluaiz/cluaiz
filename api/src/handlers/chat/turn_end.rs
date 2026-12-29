@@ -211,7 +211,7 @@ pub fn record_activity(ctx: &PreparedChatContext, session_id: Option<&str>, repo
     let path: Vec<&str> = session.map(|s| s.split("/agents/").skip(1).collect()).unwrap_or_default();
     let agent = if path.is_empty() { "main".to_string() } else { path.join("/") };
     let local = !ctx.resolved_model_name.contains('/');
-    let base = json!({ "session": session, "agent": agent, "model": ctx.resolved_model_name });
+    let base = json!({ "session": session, "agent": agent, "model": ctx.resolved_model_name, "made_by": ctx.asked_by });
     let with = |extra: Value| {
         let mut line = base.clone();
         if let (Some(line), Value::Object(extra)) = (line.as_object_mut(), extra) {

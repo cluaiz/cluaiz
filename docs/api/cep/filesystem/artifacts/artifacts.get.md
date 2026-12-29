@@ -170,6 +170,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
       {
         "created": "2026-12-25T10:15:02.000Z",
         "extension": "md",
+        "made_by": "u_owner",
         "message_id": "m3",
         "number": 1,
         "session_id": "s_20261225_101500_k3p9",

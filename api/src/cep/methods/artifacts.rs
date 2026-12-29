@@ -273,7 +273,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "artifact_file_missing", "The file was removed from its folder by hand")
                 .example(
                     json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "version": 1 }),
-                    json!({ "artifact": example(), "versions": [{ "number": 1, "created": "2026-12-25T10:15:02.000Z", "size": 19, "extension": "md", "session_id": "s_20261225_101500_k3p9", "message_id": "m3" }],
+                    json!({ "artifact": example(), "versions": [{ "number": 1, "created": "2026-12-25T10:15:02.000Z", "size": 19, "extension": "md", "session_id": "s_20261225_101500_k3p9", "message_id": "m3", "made_by": "u_owner" }],
                         "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md", "text": "# Quarterly report\n" }),
                 ),
             |ctx: CallCtx, call: Call, p: Get| async move {
@@ -283,7 +283,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let versions: Vec<_> = item
                         .versions()
                         .iter()
-                        .map(|v| json!({ "number": v.number, "created": v.created, "size": v.size, "extension": v.extension, "session_id": v.session_id, "message_id": v.message_id }))
+                        .map(|v| json!({ "number": v.number, "created": v.created, "size": v.size, "extension": v.extension, "session_id": v.session_id, "message_id": v.message_id, "made_by": v.made_by }))
                         .collect();
                     let mut answer = json!({ "artifact": item.show(), "versions": versions });
                     if host {

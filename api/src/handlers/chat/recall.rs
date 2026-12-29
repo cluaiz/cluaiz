@@ -295,14 +295,14 @@ pub fn memory_schemas() -> Vec<Value> {
 }
 
 /// Answers `recall`, `open_memory`, `task_update`, `remember` and `forget` for the chat
-pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, args: &Value, policy: &cluaiz_context::Policy, user: Option<&str>) -> String {
+pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, args: &Value, policy: &cluaiz_context::Policy, user: Option<&str>, asked_by: Option<&str>) -> String {
     let Some(map) = chat_map_hot(chat) else {
         return "The chat's earlier messages could not be read.".to_string();
     };
     let arg = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or("").trim().to_string();
     if name == REMEMBER_TOOL || name == FORGET_TOOL {
         let pos = map.cards.iter().map(|c| c.pos).max().unwrap_or(0);
-        return notes_tool(state, chat, name, args, policy, user, pos).await;
+        return notes_tool(state, chat, name, args, policy, user, asked_by, pos).await;
     }
     if name == TASK_UPDATE_TOOL {
         let (goal, stage) = (arg("goal"), arg("stage"));
@@ -561,8 +561,9 @@ pub fn auto_recall(chat: &str, message: &str, hidden: &[usize], max_tokens: usiz
 /// the user asked for is never lost); when it may repeat notes that are there (or, in a project,
 /// facts of its memory), the model is shown them and forgets the one it replaces. `replaces`
 /// replaces a note the model already knows. Changes follow the request's `notes_change`; a
-/// project fact always waits for the user.
-async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Value, policy: &cluaiz_context::Policy, user: Option<&str>, pos: u64) -> String {
+/// project fact always waits for the user. `user` is the app's end user, `asked_by` the caller.
+#[allow(clippy::too_many_arguments)]
+async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Value, policy: &cluaiz_context::Policy, user: Option<&str>, asked_by: Option<&str>, pos: u64) -> String {
     use cluaiz_agents::memory::notes::{self, Extra, NoteStore, FACT_PREFIX, KINDS};
     use cluaiz_agents::workspace::memory as facts;
     let render = cluaiz_core::prompts::render;
@@ -605,7 +606,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
             let workspace = super::project::scan(dir);
             let Some(item) = facts::live(&workspace, fact) else { return render("chat.note_not_found", &[("id", target.as_str())]) };
             let text = item.body().unwrap_or_default();
-            return match NoteStore::shared().propose_for_fact(&text, scope, owner.as_deref(), &target, true, sources, extra, history) {
+            return match NoteStore::shared().propose_for_fact(&text, scope, owner.as_deref(), &target, true, asked_by, sources, extra, history) {
                 Ok(note) => render("chat.note_change_proposed", &[("id", note.id.as_str())]),
                 Err(e) => failed(e),
             };
@@ -615,7 +616,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
             return render("chat.note_not_found", &[("id", id.as_str())]);
         }
-        return match NoteStore::shared().forget(&id, status, "model", history) {
+        return match NoteStore::shared().forget(&id, status, ("model", asked_by), history) {
             Ok(Some(change)) if status == "proposed" => render("chat.note_change_proposed", &[("id", change.note.id.as_str())]),
             Ok(Some(_)) => render("chat.note_forgotten", &[("id", id.as_str())]),
             Ok(None) => render("chat.note_not_found", &[("id", id.as_str())]),
@@ -640,7 +641,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     if replaces.is_empty() || replaces.eq_ignore_ascii_case("none") {
         // Saved first, so a note the user asked for is never lost; what it may repeat (notes of
         // the same scope, and the project's facts) is shown after, for the model to forget one
-        let note = match store.add_with(&text, scope, owner.as_deref(), add_status, false, "model", sources, extra, history) {
+        let note = match store.add_with(&text, scope, owner.as_deref(), add_status, false, ("model", asked_by), sources, extra, history) {
             Ok(note) => note,
             Err(e) => return failed(e),
         };
@@ -673,7 +674,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         if !live {
             return render("chat.note_not_found", &[("id", replaces.as_str())]);
         }
-        return match store.propose_for_fact(&text, scope, owner.as_deref(), &replaces, false, sources, extra, history) {
+        return match store.propose_for_fact(&text, scope, owner.as_deref(), &replaces, false, asked_by, sources, extra, history) {
             Ok(note) => render("chat.note_change_proposed", &[("id", note.id.as_str())]),
             Err(e) => failed(e),
         };
@@ -683,7 +684,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
         return render("chat.note_not_found", &[("id", id.as_str())]);
     }
-    match store.replace(&id, &text, status, "model", sources, history) {
+    match store.replace(&id, &text, status, ("model", asked_by), sources, history) {
         Ok(Some(change)) if status == "proposed" => render("chat.note_change_proposed", &[("id", change.note.id.as_str())]),
         Ok(Some(change)) => render("chat.note_replaced", &[("id", change.note.id.as_str()), ("old", id.as_str())]),
         Ok(None) => render("chat.note_not_found", &[("id", id.as_str())]),

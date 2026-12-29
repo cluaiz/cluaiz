@@ -27,6 +27,9 @@ pub struct Version {
     pub sha256: String,
     pub session_id: Option<String>,
     pub message_id: Option<String>,
+    /// Who made it (a user's id). None: not known
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<String>,
     /// Fields of a later version, kept as they are
     #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
     pub later: cluaiz_core::Later,
@@ -154,7 +157,7 @@ fn recover(folder: &Path) -> Option<Record> {
     let version = |number: u32, path: &Path| {
         let extension = names::extension(path.extension()?.to_str()?)?;
         let size = std::fs::metadata(path).ok()?.len();
-        Some(Version { number, created: time(path), size, extension, sha256: String::new(), session_id: None, message_id: None, later: Default::default() })
+        Some(Version { number, created: time(path), size, extension, sha256: String::new(), session_id: None, message_id: None, made_by: None, later: Default::default() })
     };
     let files = |dir: &Path| {
         let mut files: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file())).map(|e| e.path()).collect();

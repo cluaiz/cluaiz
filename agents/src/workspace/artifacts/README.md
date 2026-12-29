@@ -11,7 +11,7 @@ these folders. The methods `artifacts.*` ([reference](../../../../docs/api/cep/f
 ```text
 <project folder in the workspace>/artifacts/Quarterly report/
   Quarterly report.md        the newest version
-  artifact.json              id, title, type, versions, star, pin, Trash, the saves it knows
+  artifact.json              id, title, type, versions with who made each (`made_by`), star, pin, Trash, the saves it knows
   versions/1.md              the earlier versions
 <CLUAIZ_HOME>/workspace/artifacts/             the owner's items without a project
 <CLUAIZ_HOME>/memory/users/<user>/artifacts/   another user's items without a project
