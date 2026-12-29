@@ -213,7 +213,15 @@ impl ModelDownloader {
         Some((id.to_string(), name.to_string()))
     }
 
+    /// Whether a download of this process writes into the folder of `key` (as `discard_local` takes it)
+    pub fn is_downloading(key: &str) -> bool {
+        Self::local_download(key).is_some_and(|dir| Writing::is(&dir))
+    }
+
     fn refuse_if_installed(dir: &Path) -> Result<(), String> {
+        if Writing::is(dir) {
+            return Err(format!("{} is still being downloaded; stop the download first", dir.display()));
+        }
         let registry = crate::models::registry::InstalledStateRegistry::load();
         let folder = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
         if registry.installed_models.values().any(|entry| {
@@ -225,8 +233,8 @@ impl ModelDownloader {
         Ok(())
     }
 
-    /// Removes an unfinished download folder named `<category>/<folder>` or matching `.download.json` id.
-    pub fn discard_local(key: &str) -> Result<Option<PathBuf>, String> {
+    /// The download folder named `<category>/<folder>` or matching the `.download.json` id `key`.
+    fn local_download(key: &str) -> Option<PathBuf> {
         let root = crate::models::registry::ModelVault::root_dir();
         let mut target = None;
         let parts: Vec<&str> = key.split('/').collect();
@@ -249,7 +257,12 @@ impl ModelDownloader {
                 if target.is_some() { break; }
             }
         }
-        let Some(dir) = target else { return Ok(None) };
+        target
+    }
+
+    /// Removes the unfinished download folder that `local_download` finds.
+    pub fn discard_local(key: &str) -> Result<Option<PathBuf>, String> {
+        let Some(dir) = Self::local_download(key) else { return Ok(None) };
         if std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink()) {
             return Err(format!("{} is a symbolic link", dir.display()));
         }
@@ -310,6 +323,7 @@ impl ModelDownloader {
         let dir = Self::model_dir(&manifest.category, &manifest.id);
         std::fs::create_dir_all(&dir)
             .map_err(|e| format!("could not create {}: {}", dir.display(), e))?;
+        let _writing = Writing::start(&dir);
         let meta_id = source_id.unwrap_or(&manifest.id);
         Self::write_download_meta(&dir, meta_id, if manifest.name.is_empty() { meta_id } else { &manifest.name });
         let primary_name = Path::new(&manifest.huggingface_filename)
@@ -536,9 +550,49 @@ impl ModelDownloader {
     }
 }
 
+/// The folders that downloads of this process write into now, however the download was named. A folder is
+/// here twice when two downloads write into it.
+static WRITING: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+struct Writing(PathBuf);
+
+impl Writing {
+    fn folder(dir: &Path) -> PathBuf {
+        dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf())
+    }
+
+    fn start(dir: &Path) -> Self {
+        let dir = Self::folder(dir);
+        WRITING.lock().unwrap_or_else(|e| e.into_inner()).push(dir.clone());
+        Self(dir)
+    }
+
+    fn is(dir: &Path) -> bool {
+        WRITING.lock().unwrap_or_else(|e| e.into_inner()).contains(&Self::folder(dir))
+    }
+}
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        let mut writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(at) = writing.iter().position(|dir| *dir == self.0) { writing.swap_remove(at); }
+    }
+}
+
 #[cfg(test)]
 mod storage_tests {
     use super::*;
+
+    #[test]
+    fn a_folder_is_written_until_its_last_download_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let (first, second) = (Writing::start(dir.path()), Writing::start(&dir.path().join(".")));
+        drop(first);
+        assert!(ModelDownloader::refuse_if_installed(dir.path()).unwrap_err().contains("still being downloaded"));
+        drop(second);
+        assert!(!Writing::is(dir.path()));
+        assert_eq!(ModelDownloader::refuse_if_installed(dir.path()), Ok(()));
+    }
 
     #[test]
     fn download_meta_round_trip_and_invalid_rejected() {

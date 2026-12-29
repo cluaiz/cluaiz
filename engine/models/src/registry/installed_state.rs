@@ -46,7 +46,10 @@ fn refused() -> std::sync::MutexGuard<'static, HashSet<(PathBuf, Option<std::tim
 }
 
 fn dir_state(dir: &Path) -> (PathBuf, Option<std::time::SystemTime>) {
-    (dir.to_path_buf(), std::fs::metadata(dir).and_then(|data| data.modified()).ok())
+    // With its own folders: the files of an ONNX model lie in `onnx/`
+    let inner = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.is_dir());
+    let changed = |path: PathBuf| std::fs::metadata(path).and_then(|data| data.modified()).ok();
+    (dir.to_path_buf(), inner.chain([dir.to_path_buf()]).filter_map(changed).max())
 }
 
 impl InstalledStateRegistry {

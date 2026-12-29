@@ -447,7 +447,8 @@ static PULLING: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Default::defaul
 pub(crate) async fn discard(model: &str) -> Result<Value, PullError> {
     let key = model.to_lowercase();
     for _ in 0..20 {
-        if !PULLING.lock().unwrap_or_else(|e| e.into_inner()).contains(&key) {
+        // By the name it was asked with, and by its folder: `chat/<folder>` names the same download
+        if !PULLING.lock().unwrap_or_else(|e| e.into_inner()).contains(&key) && !cluaiz_models::ModelDownloader::is_downloading(model) {
             let removed = cluaiz_models::fetcher::discard(model).await.map_err(PullError::Failed)?;
             return Ok(json!({ "model": model, "removed": removed }));
         }
