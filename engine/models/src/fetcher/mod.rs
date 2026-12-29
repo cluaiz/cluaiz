@@ -178,9 +178,10 @@ impl ModelDownloader {
         cluaiz_core::remove_permanent(path).map_err(|e| format!("{e} (is the model loaded by a running server?)"))
     }
 
-    /// Deletes an installed model using `mode` (or `Settings::current().delete.mode`).
+    /// Deletes an installed model by its registry id (`cluaiz list`): its folder as `mode` says (none: the
+    /// setting `delete.mode`) and its entry.
     /// Unregisters only after the folder is gone, so a failed or `no_bin` delete leaves the model installed.
-    pub fn uninstall_with_mode(
+    pub fn uninstall(
         model_id: &str,
         mode: Option<cluaiz_core::DeleteMode>,
     ) -> Result<(PathBuf, cluaiz_core::DeleteMode), cluaiz_core::DeleteError> {
@@ -193,12 +194,6 @@ impl ModelDownloader {
         crate::models::registry::InstalledStateRegistry::unregister_model(model_id)
             .map_err(cluaiz_core::DeleteError::Failed)?;
         Ok((dir, went))
-    }
-
-    /// Deletes an installed model (its folder and its model_registry.json entry). `model_id` is the
-    /// registry id `cluaiz list` shows.
-    pub fn uninstall(model_id: &str) -> Result<PathBuf, String> {
-        Self::uninstall_with_mode(model_id, None).map(|(dir, _)| dir).map_err(|e| e.to_string())
     }
 
     /// File holding the original download id (`owner/name:QUANT`) while a pull is unfinished.

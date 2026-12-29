@@ -19,6 +19,14 @@ impl DeleteMode {
             Self::Permanent => "permanent",
         }
     }
+
+    /// Where the thing is now, for a person who reads it
+    pub fn place(self) -> &'static str {
+        match self {
+            Self::Bin => "it is in the Recycle Bin or Trash",
+            Self::Permanent => "deleted permanently",
+        }
+    }
 }
 
 /// Saved setting (`delete` in `config/settings.json`).
@@ -40,23 +48,49 @@ impl DeleteSettings {
 pub enum DeleteError {
     /// Explicit `bin` requested and no system bin accepts this path (nothing was deleted).
     NoBin(String),
+    /// The system does not let the Engine delete it (nothing was deleted).
+    Denied(String),
     Failed(String),
 }
 
 impl std::fmt::Display for DeleteError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NoBin(msg) | Self::Failed(msg) => f.write_str(msg),
+            Self::NoBin(msg) | Self::Denied(msg) | Self::Failed(msg) => f.write_str(msg),
         }
     }
 }
 
 impl std::error::Error for DeleteError {}
 
+impl From<std::io::Error> for DeleteError {
+    fn from(error: std::io::Error) -> Self {
+        match error.kind() {
+            std::io::ErrorKind::PermissionDenied => Self::Denied(error.to_string()),
+            _ => Self::Failed(error.to_string()),
+        }
+    }
+}
+
 /// Deletes `path` using `explicit_mode`, or `Settings::current().delete.mode` when `None`.
 /// Explicit `Bin` returns `NoBin` without deleting; omitted mode falls back to `Permanent` only on `NoBin`.
 pub fn delete_path(path: &Path, explicit_mode: Option<DeleteMode>) -> Result<DeleteMode, DeleteError> {
-    delete_path_with(path, explicit_mode, crate::Settings::current().delete.mode, move_to_bin, remove_permanent)
+    delete_with(path, explicit_mode, true, remove_permanent)
+}
+
+/// `delete_path` with a permanent removal of the caller's own. `own`: the thing belongs to the machine's
+/// own user. What belongs to somebody else is never put into the bin, where the machine's user could read it.
+pub fn delete_with(
+    path: &Path,
+    explicit_mode: Option<DeleteMode>,
+    own: bool,
+    permanent: impl FnOnce(&Path) -> Result<(), DeleteError>,
+) -> Result<DeleteMode, DeleteError> {
+    let to_bin = |path: &Path| match own {
+        true => move_to_bin(path),
+        false => Err(DeleteError::NoBin("it belongs to another person than the user of this machine".into())),
+    };
+    delete_path_with(path, explicit_mode, crate::Settings::current().delete.mode, to_bin, permanent)
 }
 
 pub(crate) fn delete_path_with(
@@ -76,27 +110,68 @@ pub(crate) fn delete_path_with(
     }
 }
 
-/// Removes a file, symlink, or folder permanently (3 tries for transient Windows locks).
+/// Removes a file, a link itself (never its target) or a folder, in one try.
+pub fn remove_once(path: &Path) -> std::io::Result<()> {
+    let kind = std::fs::symlink_metadata(path)?.file_type();
+    if kind.is_symlink() {
+        // A link to a folder is a directory entry on Windows
+        std::fs::remove_file(path).or_else(|_| std::fs::remove_dir(path))
+    } else if kind.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    }
+}
+
+/// `remove_once` up to three times: Windows keeps a file locked for a moment after it is closed.
 pub fn remove_permanent(path: &Path) -> Result<(), DeleteError> {
-    let mut last_error = None;
-    for attempt in 1..=3 {
-        let meta = std::fs::symlink_metadata(path).map_err(|e| DeleteError::Failed(format!("could not inspect {}: {e}", path.display())))?;
-        let res = if meta.is_dir() && !meta.file_type().is_symlink() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
-        match res {
+    let failed = |e: std::io::Error| DeleteError::Failed(format!("could not delete {}: {e}", path.display()));
+    for attempt in 1..=2 {
+        match remove_once(path) {
             Ok(()) => return Ok(()),
-            Err(e) => { last_error = Some(e); std::thread::sleep(std::time::Duration::from_millis(500 * attempt)); }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && std::fs::symlink_metadata(path).is_err() => return Err(failed(e)),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(500 * attempt)),
         }
     }
-    Err(DeleteError::Failed(format!("could not delete {}: {}", path.display(), last_error.map(|e| e.to_string()).unwrap_or_else(|| "unknown error".into()))))
+    remove_once(path).map_err(failed)
+}
+
+/// A server has nobody who empties a bin, so a delete there would never free the disk. The bin of a Linux
+/// machine counts when it was used before or when a desktop is installed.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn has_bin() -> bool {
+    let set = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
+    let data = set("XDG_DATA_HOME").map(std::path::PathBuf::from).or_else(|| set("HOME").map(|home| Path::new(&home).join(".local/share")));
+    set("XDG_CURRENT_DESKTOP").is_some()
+        || data.is_some_and(|data| data.join("Trash").is_dir())
+        || ["/usr/share/xsessions", "/usr/share/wayland-sessions"].iter().any(|place| std::fs::read_dir(place).is_ok_and(|mut found| found.next().is_some()))
+}
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+fn has_bin() -> bool {
+    true
 }
 
 fn move_to_bin(path: &Path) -> Result<(), DeleteError> {
-    trash::delete(path).map_err(classify_trash_error)
+    if !has_bin() {
+        return Err(DeleteError::NoBin("this machine has no desktop, so no bin that somebody empties".into()));
+    }
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut bin = trash::TrashContext::new();
+    // The default asks the Finder, which needs a permission from the user and a desktop session
+    #[cfg(target_os = "macos")]
+    trash::macos::TrashContextExtMacos::set_delete_method(&mut bin, trash::macos::DeleteMethod::NsFileManager);
+    bin.delete(path).map_err(classify_trash_error)
 }
 
 fn classify_windows_os_code(code: i32, description: String) -> DeleteError {
     // sherrors.h: COPYENGINE_E_RECYCLE_{FORCE_NUKE,SIZE_TOO_BIG,PATH_TOO_LONG,BIN_NOT_FOUND}
-    if matches!(code as u32, 0x8027_0034..=0x8027_0037) { DeleteError::NoBin(description) } else { DeleteError::Failed(description) }
+    match code as u32 {
+        0x8027_0034..=0x8027_0037 => DeleteError::NoBin(description),
+        // E_ACCESSDENIED, COPYENGINE_E_ACCESS_DENIED_SRC
+        0x8007_0005 | 0x8027_0021 => DeleteError::Denied(description),
+        _ => DeleteError::Failed(description),
+    }
 }
 
 fn classify_trash_text(description: &str) -> DeleteError {
@@ -119,7 +194,11 @@ fn classify_trash_error(err: trash::Error) -> DeleteError {
             let msg = format!("{}: {source}", path.display());
             let in_trash = path.components().any(|c| { let s = c.as_os_str().to_string_lossy(); s == ".Trash" || s.starts_with(".Trash-") || s == "Trash" });
             let no_bin = source.raw_os_error() == Some(18) || (in_trash && matches!(source.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::NotFound));
-            if no_bin { DeleteError::NoBin(msg) } else { DeleteError::Failed(msg) }
+            match source.kind() {
+                _ if no_bin => DeleteError::NoBin(msg),
+                std::io::ErrorKind::PermissionDenied => DeleteError::Denied(msg),
+                _ => DeleteError::Failed(msg),
+            }
         }
         other => DeleteError::Failed(other.to_string()),
     }
@@ -200,6 +279,16 @@ mod tests {
         );
         assert_eq!(went, Ok(DeleteMode::Permanent));
         assert!(!bin_called.get());
+    }
+
+    #[test]
+    fn a_thing_of_another_person_is_never_put_into_the_bin() {
+        let root = std::env::temp_dir().join(format!("cluaiz-del-other-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(matches!(delete_with(&root, Some(DeleteMode::Bin), false, remove_permanent), Err(DeleteError::NoBin(_))));
+        assert!(root.is_dir());
+        assert_eq!(delete_with(&root, None, false, remove_permanent), Ok(DeleteMode::Permanent));
+        assert!(!root.exists());
     }
 
     #[test]

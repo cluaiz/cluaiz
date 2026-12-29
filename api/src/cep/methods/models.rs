@@ -1,6 +1,6 @@
 //! `models.*`: installed models, load, unload, inspect, remove, and download (a task).
 
-use crate::cep::{roots, CallCtx};
+use crate::cep::{deletion, roots, CallCtx};
 use crate::handlers::models;
 use cluaiz_cep::{Call, CepError, Meta, Progress, Registry, Scope};
 use cluaiz_models::{registry::InstalledStateRegistry, types::manifest::ModelRegistryEntry};
@@ -150,30 +150,14 @@ struct ModelParams {
     model: String,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-enum DeleteModeParam {
-    Bin,
-    Permanent,
-}
-
-impl From<DeleteModeParam> for cluaiz_core::DeleteMode {
-    fn from(value: DeleteModeParam) -> Self {
-        match value {
-            DeleteModeParam::Bin => Self::Bin,
-            DeleteModeParam::Permanent => Self::Permanent,
-        }
-    }
-}
-
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct DeleteParams {
     /// An installed model id (from `models.list`)
     model: String,
-    /// `bin` or `permanent`; when omitted the saved `delete.mode` setting applies
+    /// `bin` or `permanent`; without it the setting `delete.mode` counts
     #[serde(default)]
-    mode: Option<DeleteModeParam>,
+    mode: Option<deletion::Mode>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -466,7 +450,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .destructive()
         .error(-32004, "model_not_found", "No installed model with this id, or its weight file is missing")
         .error(-32005, "provider_model", "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only")
-        .error(-32005, "no_bin", "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)")
+        .error(-32005, "no_bin", deletion::NO_BIN)
         .error(-32602, "invalid_params", "`model` is empty or looks like a path, or `mode` is not `bin` or `permanent`")
         .error(-32002, "forbidden", "The model's folder is outside the caller's roots (`data.needs: \"roots\"`)")
         .error(-32010, "model_remove_failed", "The folder or the registry entry could not be removed")
@@ -561,10 +545,7 @@ pub(crate) async fn remove_installed(
         state.host.unload_model().await;
     }
     worker(move || {
-        let result = cluaiz_models::ModelDownloader::uninstall_with_mode(&entry.id, mode).map_err(|error| match error {
-            cluaiz_core::DeleteError::NoBin(message) => CepError::conflict("no_bin", message),
-            cluaiz_core::DeleteError::Failed(message) => CepError::unavailable("model_remove_failed", message),
-        })?;
+        let result = cluaiz_models::ModelDownloader::uninstall(&entry.id, mode).map_err(|error| deletion::failure(error, "model_remove_failed"))?;
         cluaiz_runtime::vram_use::forget_model(&entry.id);
         super::storage::invalidate_usage();
         Ok(result)

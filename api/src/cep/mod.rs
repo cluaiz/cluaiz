@@ -2,6 +2,7 @@
 //! method registry, and the `POST /v1/cep` endpoint. The protocol itself (envelope, registry,
 //! approvals, tasks, discovery) is the `cluaiz-cep` crate. Reference: `docs/api/cep/`.
 
+pub mod deletion;
 pub mod extensions;
 pub mod http;
 pub mod mcp;

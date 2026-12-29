@@ -16,7 +16,7 @@ pub async fn execute(model_id: &str) -> Result<()> {
         }
     };
     cluaiz_runtime::vram_use::forget_model(&id);
-    let dir = cluaiz_models::ModelDownloader::uninstall(&id).map_err(|e| eyre!(e))?;
-    println!("  {} Removed '{}' ({})", "🗑️".red(), id.bold(), dir.display());
+    let (dir, went) = cluaiz_models::ModelDownloader::uninstall(&id, None).map_err(|e| eyre!(e))?;
+    println!("  {} Removed '{}' from {} ({})", "🗑️".red(), id.bold(), dir.display(), went.place());
     Ok(())
 }
