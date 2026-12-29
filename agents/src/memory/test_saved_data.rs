@@ -1,0 +1,184 @@
+//! Saved records in every kind of store: files and SQLite always, Postgres and MongoDB when
+//! `CLUAIZ_TEST_SAVED_POSTGRES_URL` / `CLUAIZ_TEST_SAVED_MONGODB_URL` name a server. Each test runs in an Engine
+//! home of its own; ids carry a random part, so a database may be used again.
+use super::backends::{block, config::{self, StorageConfig}};
+use super::directory::{self, Member, Org};
+use super::notes::NoteStore;
+use super::{store_for, HeaderChange, NewEvent, SessionHeader};
+use crate::workspace::projects::Projects;
+use anyhow::{Context, Result};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+const STORES: [(&str, &str); 4] = [("files", ""), ("sqlite", ""), ("postgres", "CLUAIZ_TEST_SAVED_POSTGRES_URL"), ("mongodb", "CLUAIZ_TEST_SAVED_MONGODB_URL")];
+
+/// Runs `check` once for each store, each time as a process with an empty home
+fn in_every_store(test: &str, check: impl FnOnce(&Data) -> Result<()>) -> Result<()> {
+    if let Ok(store) = std::env::var("CLUAIZ_SAVED_STORE") {
+        return check(&Data::make(&store)?);
+    }
+    for (store, variable) in STORES {
+        let url = std::env::var(variable).ok();
+        if !variable.is_empty() && url.is_none() { continue; }
+        let home = std::env::temp_dir().join(format!("cluaiz-saved-{}", uuid::Uuid::new_v4().simple()));
+        let child = std::process::Command::new(std::env::current_exe()?).args([&format!("memory::saved_data::{test}"), "--exact", "--nocapture"])
+            .env("CLUAIZ_HOME", &home).env("CLUAIZ_SAVED_STORE", store).env("CLUAIZ_SAVED_URL", url.unwrap_or_default()).output()?;
+        let out = String::from_utf8_lossy(&child.stdout);
+        assert!(child.status.success() && out.contains("1 passed"), "{store}: {out}\n{}", String::from_utf8_lossy(&child.stderr));
+        let _ = std::fs::remove_dir_all(home);
+        eprintln!("{test}: {store} passed");
+    }
+    Ok(())
+}
+
+/// One of every kind that has a record of its own
+struct Data {
+    store: String,
+    url: String,
+    user: String,
+    org: String,
+    project: String,
+    note: String,
+    chat: String,
+}
+
+const KINDS: [&str; 5] = ["user", "org", "project", "note", "session"];
+
+impl Data {
+    fn make(store: &str) -> Result<Self> {
+        let mut url = std::env::var("CLUAIZ_SAVED_URL").unwrap_or_default();
+        if store != "files" {
+            if store == "sqlite" { url = format!("sqlite:{}", super::memory_root().join("saved.db").to_string_lossy().replace('\\', "/")); }
+            std::fs::create_dir_all(super::memory_root())?;
+            let kind = if store == "mongodb" { "document" } else { "sql" };
+            let settings: StorageConfig = serde_json::from_value(json!({ "stores": { "db": { "kind": kind, "url": url } }, "default": { "primary": "db" } }))?;
+            settings.save()?;
+        }
+        let part: String = uuid::Uuid::new_v4().simple().to_string().chars().take(8).collect();
+        let user = format!("u_token_{part}");
+        directory::ensure_user(&user)?;
+        let mut org = Org { id: format!("org_{part}"), name: "Team".into(), owner: user.clone(), members: vec![Member::new("u_owner", "member")], ..Default::default() };
+        org.settings.voice.think_mode = Some(cluaiz_core::FeatureState::Off);
+        directory::save_org(&org)?;
+        let project = Projects::shared().create(&format!("Plan {part}"), Some(json!({ "icon": "x" })))?.project.id;
+        let note = NoteStore::shared().add("the office opens at nine", "global", None, "active", false, "user", Vec::new(), 0)?.id;
+        let chat = format!("s_{part}");
+        store_for(&chat).set_header(&chat, HeaderChange { title: Some(Some("Chat".into())), owner: Some(Some(user.clone())), org_id: Some(Some(org.id.clone())), ..Default::default() })?;
+        store_for(&chat).append(&chat, vec![NewEvent::new("message", json!({ "role": "user", "text": "hello" }))])?;
+        Ok(Self { store: store.into(), url, user, org: org.id, project, note, chat })
+    }
+
+    fn id(&self, kind: &str) -> &str {
+        match kind { "user" => &self.user, "org" => &self.org, "project" => &self.project, "note" => &self.note, _ => &self.chat }
+    }
+
+    fn file(&self, kind: &str) -> Result<PathBuf> {
+        Ok(match kind {
+            "user" => directory::user_dir(&self.user).join("user.json"),
+            "org" => directory::org_dir(&self.org).join("org.json"),
+            "project" => {
+                let named = |entry: &std::fs::DirEntry| entry.file_name().to_string_lossy().starts_with("plan-");
+                std::fs::read_dir(Projects::default_root())?.flatten().find(named).context("project folder")?.path().join(".agents").join("project.json")
+            }
+            "note" => super::memory_root().join("notes").join("notes.jsonl"),
+            _ => super::memory_root().join("sessions").join(&self.chat).join("session.json"),
+        })
+    }
+
+    /// The record as the store holds it
+    fn raw(&self, kind: &str) -> Result<String> {
+        if self.store == "files" {
+            return Ok(std::fs::read_to_string(self.file(kind)?)?);
+        }
+        if kind != "session" {
+            let envelope: Value = serde_json::from_str(&config::named_store("db")?.record(kind, self.id(kind))?.context("record")?)?;
+            return Ok(envelope["body"].as_str().context("body")?.into());
+        }
+        let (url, chat) = (self.url.clone(), self.chat.clone());
+        if self.store == "mongodb" {
+            return block(async move {
+                let found = mongodb::Client::with_uri_str(&url).await?.database("cluaiz").collection::<mongodb::bson::Document>("cluaiz_sessions").find_one(mongodb::bson::doc! { "_id": chat }).await?;
+                Ok(found.context("header")?.get_str("header")?.to_string())
+            });
+        }
+        block(async move {
+            let pool = sqlx::AnyPool::connect(&url).await?;
+            let sql = if url.starts_with("sqlite") { "SELECT header FROM cluaiz_sessions WHERE session_id = ?" } else { "SELECT header FROM cluaiz_sessions WHERE session_id = $1" };
+            Ok(sqlx::Row::try_get::<String, _>(&sqlx::query(sql).bind(chat).fetch_one(&pool).await?, 0)?)
+        })
+    }
+
+    /// Puts `body` in the store in place of the record, past everything that checks it
+    fn put_raw(&self, kind: &str, body: &str) -> Result<()> {
+        if self.store == "files" {
+            return Ok(std::fs::write(self.file(kind)?, body)?);
+        }
+        if kind != "session" {
+            let store = config::named_store("db")?;
+            let mut envelope: Value = serde_json::from_str(&store.record(kind, self.id(kind))?.context("record")?)?;
+            envelope["body"] = json!(body);
+            return store.put_record(kind, self.id(kind), envelope["org_id"].as_str().context("org")?, &envelope.to_string());
+        }
+        let (url, chat, body) = (self.url.clone(), self.chat.clone(), body.to_string());
+        if self.store == "mongodb" {
+            return block(async move {
+                let sessions = mongodb::Client::with_uri_str(&url).await?.database("cluaiz").collection::<mongodb::bson::Document>("cluaiz_sessions");
+                sessions.update_one(mongodb::bson::doc! { "_id": chat }, mongodb::bson::doc! { "$set": { "header": body } }).await?;
+                Ok(())
+            });
+        }
+        block(async move {
+            let pool = sqlx::AnyPool::connect(&url).await?;
+            let sql = if url.starts_with("sqlite") { "UPDATE cluaiz_sessions SET header = ? WHERE session_id = ?" } else { "UPDATE cluaiz_sessions SET header = $1 WHERE session_id = $2" };
+            assert_eq!(sqlx::query(sql).bind(body).bind(chat).execute(&pool).await?.rows_affected(), 1);
+            Ok(())
+        })
+    }
+}
+
+/// Every record as a later version may have written it, with fields this one does not know, also inside its parts
+#[test]
+fn fields_of_a_later_version_stay_when_a_record_is_changed() -> Result<()> {
+    in_every_store("fields_of_a_later_version_stay_when_a_record_is_changed", |data| {
+        let extra = json!({ "x_count": 18446744073709551615u64, "x_parts": [{ "a": 1.5 }, null, "text"], "x_team": { "id": "t1" } });
+        for kind in KINDS {
+            let mut record: Value = serde_json::from_str(data.raw(kind)?.trim())?;
+            let mut add = |at: &str| record.pointer_mut(at).unwrap().as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            add("");
+            if kind == "org" {
+                ["/settings", "/settings/voice", "/members/0"].into_iter().for_each(add);
+            }
+            data.put_raw(kind, &format!("{record}\n"))?;
+        }
+        // Each is changed the way a client changes it
+        let mut user = directory::user(&data.user)?.context("user")?;
+        user.name = "Changed".into();
+        directory::save_user(&user)?;
+        let mut org = directory::org(&data.org)?.context("org")?;
+        org.name = "Changed".into();
+        org.settings.replace(serde_json::from_value(json!({ "delete_after_days": 5 }))?);
+        directory::save_org(&org)?;
+        let projects = Projects::shared();
+        let project = projects.update(&data.project, projects.get(&data.project)?.context("project")?.project.revision, Some("Changed name"), None)?;
+        let note = NoteStore::shared().update(&data.note, None, Some(true), 0)?.context("note")?.note;
+        let header: SessionHeader = store_for(&data.chat).set_header(&data.chat, HeaderChange { title: Some(Some("Changed".into())), ..Default::default() })?;
+        store_for(&data.chat).append(&data.chat, vec![NewEvent::new("message", json!({ "role": "user", "text": "more" }))])?;
+        store_for(&data.chat).sync(&data.chat)?;
+
+        for answer in [serde_json::to_string(&user)?, serde_json::to_string(&org)?, serde_json::to_string(&project)?, serde_json::to_string(&note)?, serde_json::to_string(&header)?] {
+            assert!(!answer.contains("x_"), "not for a client: {answer}");
+        }
+        let file = data.store == "files" && std::fs::read_dir(Projects::default_root())?.flatten().any(|e| e.file_name() == "changed-name");
+        for kind in KINDS {
+            let saved = if kind == "project" && file { std::fs::read_to_string(project.folder.join(".agents/project.json"))? } else { data.raw(kind)? };
+            let saved: Value = serde_json::from_str(saved.trim())?;
+            assert!(saved.to_string().contains(if kind == "note" { "\"pinned\":true" } else { "Changed" }), "{kind} was changed: {saved}");
+            let parts: &[&str] = if kind == "org" { &["", "/settings", "/settings/voice", "/members/0"] } else { &[""] };
+            for part in parts {
+                let at = saved.pointer(part).unwrap();
+                assert!(extra.as_object().unwrap().iter().all(|(name, value)| at.get(name) == Some(value)), "{kind}{part}: {saved}");
+            }
+        }
+        Ok(())
+    })
+}

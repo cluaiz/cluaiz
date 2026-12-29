@@ -107,6 +107,9 @@ pub struct OrgVoice {
     pub think_mode: Option<FeatureState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_effort: Option<ThinkingBudget>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "crate::later::write")]
+    pub later: crate::Later,
 }
 
 impl OrgVoice {

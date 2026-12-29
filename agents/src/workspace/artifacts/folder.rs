@@ -27,14 +27,26 @@ pub struct Version {
     pub sha256: String,
     pub session_id: Option<String>,
     pub message_id: Option<String>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 /// A save that was done: the client's key in a chat, and what it sent
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Seen {
     pub session_id: String,
     pub key: String,
     pub sha256: String,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
+}
+
+impl PartialEq for Seen {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.session_id, &self.key, &self.sha256) == (&other.session_id, &other.key, &other.sha256)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,6 +70,9 @@ pub(super) struct Record {
     /// Oldest first, never empty
     pub versions: Vec<Version>,
     pub seen: Vec<Seen>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 impl Record {
@@ -139,7 +154,7 @@ fn recover(folder: &Path) -> Option<Record> {
     let version = |number: u32, path: &Path| {
         let extension = names::extension(path.extension()?.to_str()?)?;
         let size = std::fs::metadata(path).ok()?.len();
-        Some(Version { number, created: time(path), size, extension, sha256: String::new(), session_id: None, message_id: None })
+        Some(Version { number, created: time(path), size, extension, sha256: String::new(), session_id: None, message_id: None, later: Default::default() })
     };
     let files = |dir: &Path| {
         let mut files: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file())).map(|e| e.path()).collect();
@@ -178,6 +193,7 @@ fn recover(folder: &Path) -> Option<Record> {
         deleted: None,
         versions,
         seen: Vec::new(),
+        later: Default::default(),
     })
 }
 
@@ -186,7 +202,7 @@ pub(super) fn save_record(folder: &Path, record: &Record) -> std::io::Result<()>
     if path.exists() && !std::fs::read(&path).is_ok_and(|bytes| serde_json::from_slice::<Record>(&bytes).is_ok()) {
         std::fs::copy(&path, folder.join(format!("{}.damaged", names::RECORD)))?;
     }
-    write(&path, &serde_json::to_vec_pretty(record)?)
+    write(&path, &cluaiz_core::later::saved(|| serde_json::to_vec_pretty(record))?)
 }
 
 /// A new folder with its first version, visible only when it is complete

@@ -110,6 +110,15 @@ profile and membership reads, deletion, activity totals, malformed records and
 unavailable primaries. See [run 121](../../../test/benchmarks/memory-and-storage.md#run-121-2026-12-08-directory-and-activity-primary-reads)
 for delivery boundaries, the command and the cases not exercised.
 
+## Records of a later version
+
+A later version may add fields to a record. Session headers, users, organisations (also their settings and members),
+projects, notes and artifact records keep the fields this version does not know when they are changed and written
+again (`cluaiz_core::later`), in every store. No API answer shows them. `test_saved_data.rs` changes each record in
+files, SQLite and, when `CLUAIZ_TEST_SAVED_POSTGRES_URL` and `CLUAIZ_TEST_SAVED_MONGODB_URL` are set, in Postgres
+and MongoDB (database `cluaiz`):
+`cargo test -p cluaiz-agents --lib saved_data -- --nocapture`.
+
 ## Notes in the primary store
 
 `NoteStore` reads individual `note` records when a database is primary. Files

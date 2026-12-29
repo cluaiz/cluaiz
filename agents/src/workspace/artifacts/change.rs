@@ -67,6 +67,7 @@ fn first(place: &Place, title: String, kind: Kind, version: Version, seen: Vec<S
         deleted: None,
         versions: vec![version],
         seen,
+        later: Default::default(),
     };
     let folder = folder::create(&place.folder, &mut record, bytes)?;
     Ok(Item { record, folder, write: place.write })
@@ -87,7 +88,7 @@ pub fn save(user: &str, new: New) -> Result<(Saved, Item), Error> {
     if new.message_id.as_ref().is_some_and(|id| id.len() > KEY_BYTES) {
         return Err(Error::Invalid("message_id"));
     }
-    let seen = Seen { session_id: new.session_id.clone(), key: new.key, sha256: folder::digest(&new.bytes) };
+    let seen = Seen { session_id: new.session_id.clone(), key: new.key, sha256: folder::digest(&new.bytes), later: Default::default() };
     let version = Version {
         number: 1,
         created: now(),
@@ -96,6 +97,7 @@ pub fn save(user: &str, new: New) -> Result<(Saved, Item), Error> {
         sha256: seen.sha256.clone(),
         session_id: Some(new.session_id.clone()),
         message_id: new.message_id,
+        later: Default::default(),
     };
 
     let _guard = projects::lock();

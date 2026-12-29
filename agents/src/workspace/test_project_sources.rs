@@ -78,7 +78,7 @@ fn another_user_or_key_sees_no_sources_until_it_is_a_member() -> Result<()> {
         }
         assert!(Workspace::for_folder(&alpha.work_dir, &[]).problems.concat().contains("broken"));
         let mut org = directory::org(&directory::personal_org(LOCAL_USER))?.context("personal organisation")?;
-        org.members.push(Member { user: "u_token_ci".into(), role: "viewer".into() });
+        org.members.push(Member::new("u_token_ci", "viewer"));
         directory::save_org(&org)?;
         assert_eq!(seen(&alpha.work_dir, "u_token_ci"), ["alpha"]);
         assert!(seen(&alpha.work_dir, "u_oidc_1").is_empty());

@@ -20,6 +20,7 @@
 
 use super::{block, Backend};
 use crate::memory::events::Event;
+use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use base64::Engine as _;
@@ -99,7 +100,7 @@ impl Backend for PluginBackend {
         self.call("store.get_header", json!({ "session": session }))
     }
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
-        self.call::<Value>("store.put_header", json!({ "header": header })).map(|_| ())
+        self.call::<Value>("store.put_header", json!({ "header": saved(|| serde_json::to_value(header))? })).map(|_| ())
     }
     fn headers(&self) -> Result<Vec<SessionHeader>> {
         self.call("store.headers", json!({}))
@@ -144,12 +145,12 @@ pub fn answer(backend: &dyn Backend, method: &str, params: &Value) -> Result<Val
             json!({ "events": page.events, "more": page.more })
         }
         "store.all" => json!(backend.all(&session())?),
-        "store.get_header" => json!(backend.get_header(&session())?),
+        "store.get_header" => { let header = backend.get_header(&session())?; saved(|| json!(header)) }
         "store.put_header" => {
             backend.put_header(&serde_json::from_value(params["header"].clone())?)?;
             json!(true)
         }
-        "store.headers" => json!(backend.headers()?),
+        "store.headers" => { let headers = backend.headers()?; saved(|| json!(headers)) }
         "store.delete" => json!(backend.delete(&session())?),
         "store.put_blob" => {
             let bytes = base64::engine::general_purpose::STANDARD.decode(params["base64"].as_str().unwrap_or_default())?;

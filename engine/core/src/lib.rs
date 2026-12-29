@@ -7,6 +7,7 @@ pub mod env;
 pub mod runtime_settings;
 pub mod serving;
 pub mod voice;
+pub mod later;
 pub mod settings;
 pub mod units;
 pub mod wire;
@@ -26,6 +27,7 @@ pub use agent_files::{AgentFiles, Loads, SkillMode, SourceLoads};
 pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
 pub use serving::{AccessLogMode, ArtifactSettings, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_SLOTS};
 pub use voice::{OrgVoice, VoiceSettings};
+pub use later::Later;
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{
     Settings, ActiveUserSettings, SessionKvSettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,

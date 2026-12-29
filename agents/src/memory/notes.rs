@@ -18,6 +18,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 use super::backends::records;
+use cluaiz_core::later::saved;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Note {
@@ -64,6 +65,9 @@ pub struct Note {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     pub updated_at: String,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 /// Who a new note belongs to and what kind it is
@@ -251,7 +255,7 @@ impl NoteStore {
     fn write_native(&self, notes: &[Note], highest: u64) -> anyhow::Result<()> {
         if let Some(dir) = self.path.parent() { std::fs::create_dir_all(dir)?; }
         let mut buffer = Vec::new();
-        for note in notes { serde_json::to_writer(&mut buffer, note)?; buffer.push(b'\n'); }
+        for note in notes { saved(|| serde_json::to_writer(&mut buffer, note))?; buffer.push(b'\n'); }
         let temporary = self.path.with_extension("jsonl.tmp");
         let mut file = std::fs::File::create(&temporary)?;
         file.write_all(&buffer)?;
@@ -292,7 +296,7 @@ impl NoteStore {
         changed.sort_by_key(|note| note.is_dead());
         for note in changed {
             let org = super::directory::personal_org(note.user.as_deref().unwrap_or(super::directory::LOCAL_USER));
-            records::put_native("note", &note.id, &org, &serde_json::to_string(note)?)?;
+            records::put_native("note", &note.id, &org, &saved(|| serde_json::to_string(note))?)?;
         }
         for old in previous.iter().filter(|old| !notes.iter().any(|note| note.id == old.id)) { records::delete_native("note", &old.id)?; }
         if records::default_files_primary()? {
@@ -376,6 +380,7 @@ impl NoteStore {
             user: extra.user,
             kind: extra.kind,
             updated_at: time,
+            later: Default::default(),
         };
         notes.push(note.clone());
         self.write(&mut notes, history_days)?;
@@ -478,6 +483,7 @@ impl NoteStore {
             user: extra.user,
             kind: extra.kind,
             updated_at: time,
+            later: Default::default(),
         };
         notes.push(note.clone());
         self.write(&mut notes, history_days)?;
@@ -720,6 +726,7 @@ mod tests {
             user: None,
             kind: None,
             updated_at: String::new(),
+            later: Default::default(),
         };
         assert!(note("global", None).applies_to(None, None));
         assert!(note("workspace", Some("D:/proj")).applies_to(Some("c"), Some("D:/proj")));

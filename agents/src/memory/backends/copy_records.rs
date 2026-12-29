@@ -29,7 +29,7 @@ fn native_rows(kind: &str) -> Result<Vec<Row>> {
             if kind == "note_sequence" {
                 vec![("highest".into(), directory::personal_org(directory::LOCAL_USER), highest.to_string())]
             } else {
-                list.iter().map(|note| Ok((note.id.clone(), directory::personal_org(note.user.as_deref().unwrap_or(directory::LOCAL_USER)), serde_json::to_string(note)?))).collect::<Result<_>>()?
+                list.iter().map(|note| Ok((note.id.clone(), directory::personal_org(note.user.as_deref().unwrap_or(directory::LOCAL_USER)), cluaiz_core::later::saved(|| serde_json::to_string(note))?))).collect::<Result<_>>()?
             }
         }
         "prompt" => {

@@ -92,6 +92,9 @@ pub struct SessionHeader {
     /// A run session's record: status, inputs, outputs, error, times (docs/automation/runs.md)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run: Option<Value>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 /// Which sessions `list_sessions` returns
@@ -341,7 +344,7 @@ impl JsonlStore {
         std::fs::create_dir_all(self.session_dir(session))?;
         let path = self.header_path(session);
         let temp = path.with_extension("json.part");
-        std::fs::write(&temp, serde_json::to_vec_pretty(header)?)?;
+        std::fs::write(&temp, cluaiz_core::later::saved(|| serde_json::to_vec_pretty(header))?)?;
         std::fs::rename(&temp, &path)?;
         Ok(())
     }

@@ -93,6 +93,10 @@ pub fn all_sessions_matching(filter: &SessionFilter) -> Vec<SessionHeader> {
 }
 
 #[cfg(test)]
+#[path = "test_saved_data.rs"]
+mod saved_data;
+
+#[cfg(test)]
 mod id_tests {
     #[test]
     fn test_new_session_ids_have_the_engine_shape_and_differ() {

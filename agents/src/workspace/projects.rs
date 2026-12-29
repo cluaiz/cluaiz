@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use crate::memory::{backends::records, directory};
+use cluaiz_core::later::saved;
 
 pub const FILE: &str = "project.json";
 const REMOVED: &str = "project.removed.json";
@@ -47,6 +48,9 @@ pub struct Project {
     /// The app's own fields (icon, cover, theme, favorite, groups), kept as sent
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<Value>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 /// A project with where it is on disk
@@ -138,13 +142,13 @@ impl Projects {
     }
 
     fn write(folder: &Path, project: &Project) -> Result<()> {
-        let body = serde_json::to_string(project)?;
+        let body = saved(|| serde_json::to_string(project))?;
         records::put_native("project", &project.id, &directory::personal_org(directory::LOCAL_USER), &body)?;
         Self::write_file(folder, project)
     }
 
     fn write_file(folder: &Path, project: &Project) -> Result<()> {
-        Self::write_native_file(folder, &serde_json::to_string_pretty(project)?)
+        Self::write_native_file(folder, &saved(|| serde_json::to_string_pretty(project))?)
     }
 
     fn write_native_file(folder: &Path, body: &str) -> Result<()> {
@@ -303,7 +307,7 @@ impl Projects {
         let folder = self.free_folder(&kebab(&name));
         std::fs::create_dir_all(&folder)?;
         let time = now();
-        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, opened: None, revision: 1, app };
+        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Self::read(&folder).context("project written")
     }
@@ -328,7 +332,7 @@ impl Projects {
         let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
         let time = now();
-        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, opened: None, revision: 1, app };
+        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Ok((Self::read(&folder).context("project written")?, true))
     }
@@ -382,7 +386,7 @@ impl Projects {
             std::fs::remove_file(&target)?;
         }
         if dir.join(FILE).exists() { std::fs::rename(dir.join(FILE), target)?; }
-        else { std::fs::write(target, serde_json::to_vec_pretty(&found.project)?)?; }
+        else { std::fs::write(target, saved(|| serde_json::to_vec_pretty(&found.project))?)?; }
         Ok(found)
     }
 

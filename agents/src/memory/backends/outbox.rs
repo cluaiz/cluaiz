@@ -243,7 +243,7 @@ impl Shared {
         let dir = self.session_dir(&header.id);
         let write = std::fs::create_dir_all(&dir).map_err(anyhow::Error::from).and_then(|_| {
             let temp = dir.join("header.json.part");
-            std::fs::write(&temp, serde_json::to_vec(header)?)?;
+            std::fs::write(&temp, cluaiz_core::later::saved(|| serde_json::to_vec(header))?)?;
             std::fs::write(dir.join("session"), &header.id)?;
             Ok(std::fs::rename(&temp, dir.join("header.json"))?)
         });

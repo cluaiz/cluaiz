@@ -9,6 +9,7 @@
 
 use super::{block, Backend};
 use crate::memory::events::Event;
+use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use sqlx::any::{AnyPoolOptions, AnyRow};
@@ -273,7 +274,7 @@ impl Backend for SqlBackend {
         let d = self.dialect;
         let delete = format!("DELETE FROM cluaiz_sessions WHERE session_id = {}", d.p(1));
         let insert = format!("INSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES ({}, {}, {}, {}, {})", d.p(1), d.p(2), d.p(3), d.p(4), d.p(5));
-        let (pool, id, updated, body) = (self.pool.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
+        let (pool, id, updated, body) = (self.pool.clone(), header.id.clone(), header.updated.clone(), saved(|| serde_json::to_string(header))?);
         let (org, owner) = (crate::memory::directory::org_of(header), crate::memory::directory::owner_of(header).to_string());
         block(async move {
             let mut tx = pool.begin().await?;

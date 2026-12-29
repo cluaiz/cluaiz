@@ -177,7 +177,7 @@ fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
     isolated("a_viewer_reads_a_member_writes_and_others_know_nothing", |w| async move {
         let project = Projects::shared().create("Alpha", None)?.project.id;
         let mut org = directory::org(&directory::personal_org(LOCAL_USER))?.context("organisation")?;
-        org.members = vec![Member { user: "u_token_ann".into(), role: "viewer".into() }];
+        org.members = vec![Member::new("u_token_ann", "viewer")];
         directory::save_org(&org)?;
         let chat = w.chat(OWNER, Some(&project)).await?;
         let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();

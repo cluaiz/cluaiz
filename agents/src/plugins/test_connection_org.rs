@@ -49,7 +49,7 @@ fn organisation_connections_require_matching_project_and_current_admin() -> anyh
     assert!(Scope::owner(&shared.work_dir,true).is_err(),"project envelope belongs to another organisation");
     user.active_org=Some(org.id.clone()); directory::save_user(&user)?;
     org.owner="u_other".into();
-    org.members=vec![directory::Member{user:LOCAL_USER.into(),role:"viewer".into()}]; directory::save_org(&org)?;
+    org.members=vec![directory::Member::new(LOCAL_USER, "viewer")]; directory::save_org(&org)?;
     assert!(scope.refreshed().is_err(),"viewer cannot use organisation connection");
     org.members[0].role="admin".into(); directory::save_org(&org)?;
     assert!(scope.refreshed().is_ok());

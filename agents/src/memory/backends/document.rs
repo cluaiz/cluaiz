@@ -10,6 +10,7 @@
 
 use super::{block, Backend};
 use crate::memory::events::Event;
+use cluaiz_core::later::saved;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use futures::TryStreamExt;
@@ -131,7 +132,7 @@ impl Backend for DocumentBackend {
     }
 
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
-        let (sessions, id, updated, body) = (self.sessions.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
+        let (sessions, id, updated, body) = (self.sessions.clone(), header.id.clone(), header.updated.clone(), saved(|| serde_json::to_string(header))?);
         block(async move { sessions.replace_one(doc! { "_id": &id }, doc! { "_id": &id, "updated": updated, "header": body }).upsert(true).await })
             .context("Could not write the session header")?;
         Ok(())

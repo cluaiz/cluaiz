@@ -204,7 +204,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::conflict("org_exists", format!("Organisation '{id}' exists")));
                     }
                     let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-                    let org = Org { id, name, owner: user, members: Vec::new(), created, deleting_after: None, settings: OrgSettings::default() };
+                    let org = Org { id, name, owner: user, created, ..Default::default() };
                     directory::save_org(&org).map_err(failed)?;
                     Ok(org_json(&org))
                 })
@@ -232,7 +232,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         if settings.default_share.as_deref().is_some_and(|s| !matches!(s, "owner" | "members" | "org")) {
                             return Err(CepError::invalid_params("`default_share` is owner, members or org", Vec::new(), None));
                         }
-                        org.settings = settings;
+                        org.settings.replace(settings);
                         directory::save_org(&org).map_err(failed)?;
                     }
                     if let Some(rules) = p.rules {
@@ -261,9 +261,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::invalid_params("A personal organisation has no other members", Vec::new(), None));
                     }
                     directory::ensure_user(&p.user_id).map_err(failed)?;
-                    org.members.retain(|m| m.user != p.user_id);
+                    let before = org.members.iter().position(|m| m.user == p.user_id).map(|at| org.members.remove(at));
                     if p.user_id != org.owner {
-                        org.members.push(Member { user: p.user_id, role });
+                        let member = before.unwrap_or_else(|| Member::new(p.user_id, ""));
+                        org.members.push(Member { role, ..member });
                     }
                     directory::save_org(&org).map_err(failed)?;
                     Ok(org_json(&org))

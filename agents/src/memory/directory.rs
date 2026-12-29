@@ -22,6 +22,7 @@ use std::path::PathBuf;
 
 use super::SessionHeader;
 use super::backends::records;
+use cluaiz_core::later::saved;
 
 /// The person at the machine
 pub const LOCAL_USER: &str = "u_owner";
@@ -41,6 +42,9 @@ pub struct User {
     /// personal organisation
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_org: Option<String>,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 /// An organisation's own choices; every field has a default, an admin changes them with `orgs.update`
@@ -55,6 +59,17 @@ pub struct OrgSettings {
     /// Thinking in the organisation's voice calls; a value left out is the Engine's (`voice` in `config.get`)
     #[serde(default, skip_serializing_if = "cluaiz_core::OrgVoice::is_empty")]
     pub voice: cluaiz_core::OrgVoice,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
+}
+
+impl OrgSettings {
+    /// Takes the choices of `new`; the fields of a later version stay as they were
+    pub fn replace(&mut self, new: OrgSettings) {
+        let (later, voice) = (std::mem::take(&mut self.later), std::mem::take(&mut self.voice.later));
+        *self = OrgSettings { voice: cluaiz_core::OrgVoice { later: voice, ..new.voice }, later, ..new };
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -62,6 +77,9 @@ pub struct Member {
     pub user: String,
     /// `admin`, `member` or `viewer` (the organisation's owner is `owner`, from `Org::owner`)
     pub role: String,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -79,6 +97,15 @@ pub struct Org {
     pub deleting_after: Option<String>,
     #[serde(default)]
     pub settings: OrgSettings,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
+}
+
+impl Member {
+    pub fn new(user: impl Into<String>, role: impl Into<String>) -> Self {
+        Self { user: user.into(), role: role.into(), later: Default::default() }
+    }
 }
 
 /// The roles a member can be given; the organisation's owner is `owner`
@@ -147,7 +174,7 @@ pub fn is_personal_org(id: &str) -> bool {
 }
 
 fn write_json<T: Serialize>(path: &PathBuf, value: &T) -> Result<()> {
-    write_native_json(path, &serde_json::to_string_pretty(value)?)
+    write_native_json(path, &saved(|| serde_json::to_string_pretty(value))?)
 }
 
 fn write_native_json(path: &PathBuf, body: &str) -> Result<()> {
@@ -186,18 +213,18 @@ pub fn ensure_user(id: &str) -> Result<User> {
     if let Some(user) = existing.as_ref() {
         if org(&personal_org(id))?.is_some() { return Ok(user.clone()); }
     }
-    let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None });
+    let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), ..Default::default() });
     save_user(&user)?;
     let personal = personal_org(id);
     if org(&personal)?.is_none() {
-        save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None, settings: OrgSettings::default() })?;
+        save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), created: now(), ..Default::default() })?;
     }
     Ok(user)
 }
 
 pub fn save_user(user: &User) -> Result<()> {
     anyhow::ensure!(valid_id(&user.id), "not a user id: {}", user.id);
-    super::backends::records::put("user", &user.id, &personal_org(&user.id), &serde_json::to_string(user)?)?;
+    super::backends::records::put("user", &user.id, &personal_org(&user.id), &saved(|| serde_json::to_string(user))?)?;
     write_json(&users_dir().join(&user.id).join("user.json"), user)?;
     Ok(())
 }
@@ -226,7 +253,7 @@ pub fn org(id: &str) -> Result<Option<Org>> {
 
 pub fn save_org(org: &Org) -> Result<()> {
     anyhow::ensure!(valid_id(&org.id), "not an organisation id: {}", org.id);
-    super::backends::records::put("org", &org.id, &org.id, &serde_json::to_string(org)?)?;
+    super::backends::records::put("org", &org.id, &org.id, &saved(|| serde_json::to_string(org))?)?;
     write_json(&org_dir(&org.id).join("org.json"), org)?;
     Ok(())
 }
@@ -499,10 +526,10 @@ mod tests {
             id: "org_acme".into(),
             name: "Acme".into(),
             owner: "u_ravi".into(),
-            members: vec![Member { user: "u_sita".into(), role: "member".into() }, Member { user: "u_vee".into(), role: "viewer".into() }],
+            members: vec![Member::new("u_sita", "member"), Member::new("u_vee", "viewer")],
             created: now(),
-            deleting_after: None,
             settings: OrgSettings { delete_after_days: Some(7), ..Default::default() },
+            ..Default::default()
         })
         .unwrap();
 
