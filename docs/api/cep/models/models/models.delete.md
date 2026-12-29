@@ -12,6 +12,11 @@ owner_only: false
 destructive: true
 idempotent: false
 params:
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`; when omitted the saved `delete.mode` setting applies"
+    example: "bin"
   - name: "model"
     type: "string"
     req: true
@@ -23,6 +28,7 @@ request_payload: |
     "jsonrpc": "2.0",
     "method": "models.delete",
     "params": {
+      "mode": "bin",
       "model": "installed-model"
     }
   }
@@ -32,7 +38,8 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "dir": "models/chat/installed-model",
-      "model": "installed-model"
+      "model": "installed-model",
+      "went": "bin"
     }
   }
 errors:
@@ -42,9 +49,12 @@ errors:
   - code: -32005
     type: "provider_model"
     when: "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only"
+  - code: -32005
+    type: "no_bin"
+    when: "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)"
   - code: -32602
     type: "invalid_params"
-    when: "`model` is empty or looks like a path"
+    when: "`model` is empty or looks like a path, or `mode` is not `bin` or `permanent`"
   - code: -32002
     type: "forbidden"
     when: "The model's folder is outside the caller's roots (`data.needs: \"roots\"`)"
@@ -89,6 +99,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `model` | string | Yes | An installed model id (from `models.list`) Exact installed id; the handler does not accept an arbitrary directory as the target. |
+| `mode` | "bin" \| "permanent" \| null | No | How to remove the model folder. Omitted: uses saved `delete.mode` (falls back to `permanent` only when no system bin accepts the folder). Explicit `"bin"` returns `-32005` (`data.type: "no_bin"`) without deleting when no system bin accepts the folder (including items larger than the Windows Recycle Bin limit). The reply includes `went` (`"bin"` or `"permanent"`), and the registry entry is removed only after the folder is gone. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 

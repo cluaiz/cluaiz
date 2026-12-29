@@ -107,6 +107,13 @@
         ],
         "type": "string"
       },
+      "DeleteModeParam": {
+        "enum": [
+          "bin",
+          "permanent"
+        ],
+        "type": "string"
+      },
       "ExplainMode": {
         "enum": [
           "plain",
@@ -286,6 +293,11 @@
             "type": "string"
           },
           {
+            "const": "delete",
+            "description": "How files and folders are deleted (`bin` or `permanent`)",
+            "type": "string"
+          },
+          {
             "const": "kv",
             "description": "Saved KV cache per chat: enabled, disk and age limits",
             "type": "string"
@@ -349,6 +361,21 @@
           "data"
         ],
         "type": "object"
+      },
+      "UsageKind": {
+        "enum": [
+          "models",
+          "downloads",
+          "engine",
+          "backups",
+          "chats",
+          "artifacts",
+          "projects",
+          "media",
+          "tools",
+          "other"
+        ],
+        "type": "string"
       },
       "View": {
         "enum": [
@@ -7015,11 +7042,18 @@
           "message": "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only"
         },
         {
+          "code": -32005,
+          "data": {
+            "type": "no_bin"
+          },
+          "message": "`mode` was `bin` and no Recycle Bin / Trash accepts this model folder (nothing was deleted)"
+        },
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"
           },
-          "message": "`model` is empty or looks like a path"
+          "message": "`model` is empty or looks like a path, or `mode` is not `bin` or `permanent`"
         },
         {
           "code": -32002,
@@ -7043,13 +7077,18 @@
             {
               "name": "model",
               "value": "installed-model"
+            },
+            {
+              "name": "mode",
+              "value": "bin"
             }
           ],
           "result": {
             "name": "result",
             "value": {
               "dir": "models/chat/installed-model",
-              "model": "installed-model"
+              "model": "installed-model",
+              "went": "bin"
             }
           }
         }
@@ -7057,6 +7096,21 @@
       "name": "models.delete",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeleteModeParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bin` or `permanent`; when omitted the saved `delete.mode` setting applies"
+          }
+        },
         {
           "name": "model",
           "required": true,
@@ -13291,6 +13345,97 @@
         "mcp": false,
         "owner_only": true,
         "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`kind` is not one of the ten storage kinds"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "Only the Engine's own user may call this (`data.needs: \"owner\"`)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "kind",
+              "value": "models"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "counted_at": "2026-12-29T10:00:00Z",
+              "counting": false,
+              "disk": {
+                "free_bytes": 120000000000,
+                "name": "C:",
+                "total_bytes": 512000000000
+              },
+              "kinds": [
+                {
+                  "bytes": 1000,
+                  "count": 1,
+                  "kind": "models"
+                }
+              ],
+              "largest": [
+                {
+                  "bytes": 1000,
+                  "id": "m1",
+                  "name": "Model 1"
+                }
+              ],
+              "used_bytes": 1000
+            }
+          }
+        }
+      ],
+      "name": "storage.usage",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Storage kind to include the 20 largest items for"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Disk space and Engine storage use by kind; counts in the background and never waits",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "read"
       }
     },
     {
