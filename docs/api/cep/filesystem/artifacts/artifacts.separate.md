@@ -77,7 +77,7 @@ errors:
     when: "No item or version with this id that the caller may see"
   - code: -32002
     type: "forbidden"
-    when: "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+    when: "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"

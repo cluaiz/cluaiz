@@ -30,7 +30,7 @@ params:
   - name: "title"
     type: "string | null"
     req: false
-    desc: "A new title; the folder on disk keeps its name"
+    desc: "A new title; the file on disk keeps its name"
     example: "Quarterly report"
 request_payload: |
   {
@@ -70,7 +70,7 @@ errors:
     when: "No item or version with this id that the caller may see"
   - code: -32002
     type: "forbidden"
-    when: "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+    when: "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"
@@ -95,13 +95,13 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Find the item and check that the caller may write in its project
+1. Find the item among those the caller may open
 2. Change the given fields and save the record
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Find the item and check that the caller may write in its project"]
+    A --> P0["Find the item among those the caller may open"]
     P0 --> P1["Change the given fields and save the record"]
     P1 --> R["JSON-RPC result or error"]
 ```
@@ -113,7 +113,7 @@ flowchart TD
 | `id` | string | Yes | The item's id |
 | `pinned` | boolean \| null | No | Pin or unpin it for the caller |
 | `starred` | boolean \| null | No | Star or unstar it for the caller |
-| `title` | string \| null | No | A new title; the folder on disk keeps its name |
+| `title` | string \| null | No | A new title; the file on disk keeps its name |
 
 An empty title is refused. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -144,7 +144,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "jsonrpc": "2.0",
   "result": {
     "created": "2026-12-25T10:15:02.000Z",
-    "deleted": null,
     "extension": "md",
     "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
     "message_id": "m7",
@@ -166,8 +165,8 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been removed for good, or its project may be closed to this caller |
-| `-32002` / `forbidden` | The caller only reads this project (`data.needs: "write"`), or the OS refused access (`os_permission_denied`) | Ask the project's owner for the member role; for `os_permission_denied`, fix the rights of the folder |
+| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
+| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 
 Match on `error.code` and `error.data.type`, not on the message text.
@@ -237,7 +236,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-The folder on disk keeps its name, because a program may have the file open. The next version from the chat still finds the item.
+The file on disk keeps its name, because a program may have the file open. The next version from the chat still finds the item.
 
 - [`artifacts.save`](artifacts.save.md)
 - [`artifacts.list`](artifacts.list.md)

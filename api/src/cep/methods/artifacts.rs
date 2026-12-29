@@ -1,4 +1,4 @@
-//! `artifacts.*`: what the AI made, kept as files of its project (`cluaiz_agents::workspace::artifacts`).
+//! `artifacts.*`: what the AI made, kept as files of the Engine (`cluaiz_agents::workspace::artifacts`).
 //! The content is stored and given back; nothing here opens, runs or renders it.
 
 use super::sessions::{gate_write, user_of};
@@ -52,7 +52,7 @@ struct List {
     /// Only this project
     #[serde(default)]
     project_id: Option<String>,
-    /// Only the caller's own items without a project
+    /// Only items without a project that the caller may open
     #[serde(default)]
     personal: bool,
     /// Only this type: `page`, `drawing`, `document`, `picture`, `table`, `slides` or `file`
@@ -96,7 +96,7 @@ struct Get {
 struct Update {
     /// The item's id
     id: String,
-    /// A new title; the folder on disk keeps its name
+    /// A new title; the file on disk keeps its name
     #[serde(default)]
     title: Option<String>,
     /// Star or unstar it for the caller
@@ -139,7 +139,6 @@ struct Separate {
 fn failure(error: Error) -> CepError {
     match error {
         Error::NotFound => CepError::not_found("artifact_not_found", "No artifact or version with this id"),
-        Error::ReadOnly => CepError::forbidden("write"),
         Error::Invalid(field) => roots::invalid(field, &format!("`{field}` is not valid here")),
         Error::TooLarge { limit, size } => CepError::too_large(limit, size),
         Error::FileMissing => CepError::not_found("artifact_file_missing", "The item is in the list, but its file was removed from its folder"),
@@ -160,7 +159,8 @@ fn kind(name: &str) -> Result<Kind, CepError> {
 
 /// Only for `system.events`, which gives it to callers who may see the item (`may_see_event`)
 fn tell(name: &str, item: &Item, viewer: &Viewer) {
-    cluaiz_cep::events::note(&format!("{EVENTS}{name}"), json!({ "id": item.id(), "project_id": item.project(), "user": item.project().is_none().then_some(viewer.user()) }));
+    let project = viewer.show(item).ok().and_then(|shown| shown.project_id);
+    cluaiz_cep::events::note(&format!("{EVENTS}{name}"), json!({ "id": item.id(), "project_id": project, "user": item.owner() }));
 }
 
 /// An event of an artifact is only for who may see the artifact, one of an automation for who may open
@@ -171,7 +171,7 @@ pub(super) fn may_see_event(name: &str, data: &Value, user: &str) -> bool {
         let id = cluaiz_agents::workspace::project_id(std::path::Path::new(project));
         return id.is_ok_and(|id| cluaiz_agents::workspace::project_role(user, &id).is_ok_and(|role| role.is_some()));
     }
-    !name.starts_with(EVENTS) || artifacts::may_see(user, data["project_id"].as_str(), data["user"].as_str().unwrap_or_default())
+    !name.starts_with(EVENTS) || artifacts::may_see(user, data["user"].as_str().unwrap_or(directory::LOCAL_USER))
 }
 
 /// Removes what was in Trash longer than `artifacts.trash_days`; runs at start and every hour
@@ -180,7 +180,7 @@ pub async fn trash_job() {
     loop {
         tick.tick().await;
         match tokio::task::spawn_blocking(|| artifacts::empty_trash(chrono::Utc::now())).await {
-            Ok(Ok(removed)) => removed.iter().for_each(|(item, user)| tell("deleted", item, &Viewer::new(user))),
+            Ok(Ok(removed)) => removed.iter().for_each(|item| tell("deleted", item, &Viewer::new(item.owner()))),
             Ok(Err(error)) => tracing::warn!("Trash of the artifacts was not looked at: {error:?}"),
             Err(_) => tracing::warn!("Trash of the artifacts was not looked at"),
         }
@@ -195,7 +195,7 @@ fn example() -> Value {
 
 /// The errors of every method that writes
 fn writes(meta: Meta) -> Meta {
-    meta.error(-32002, "forbidden", "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)")
+    meta.error(-32002, "forbidden", "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable")
         .error(-32010, "filesystem_error", "The disk is full or could not be written; the item is as before")
 }
 
@@ -208,7 +208,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "artifacts.save",
-            writes(Meta::new(Scope::Write, "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item"))
+            writes(Meta::new(Scope::Write, "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item"))
                 .idempotent(true)
                 .error(-32004, "session_not_found", "The Engine does not keep this chat (a temporary chat), or the caller may not open it")
                 .error(-32602, "invalid_params", "Both or neither of `text` / `data_base64`, or a field that is not valid")
@@ -261,7 +261,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 };
                 blocking(&call, move |viewer| {
                     let page = artifacts::list(viewer, &filter)?;
-                    let items: Vec<_> = page.items.iter().map(|item| viewer.show(item)).collect::<Result<_, _>>()?;
+                    let items = page.items.iter().map(|item| viewer.show(item)).collect::<Result<Vec<_>, _>>()?;
                     Ok(json!({ "artifacts": items, "total": page.total, "next": page.next }))
                 })
                 .await
@@ -275,7 +275,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(
                     json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "version": 1 }),
                     json!({ "artifact": example(), "versions": [{ "number": 1, "created": "2026-12-25T10:15:02.000Z", "size": 19, "extension": "md", "session_id": "s_20261225_101500_k3p9", "message_id": "m3", "made_by": "u_owner" }],
-                        "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md", "text": "# Quarterly report\n" }),
+                        "path": "C:/Users/me/.cluaiz/workspace/.artifact/a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10/versions/1.md", "text": "# Quarterly report\n" }),
                 ),
             |ctx: CallCtx, call: Call, p: Get| async move {
                 let host = call.principal.owner && !ctx.remote;

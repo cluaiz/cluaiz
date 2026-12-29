@@ -1494,7 +1494,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -1615,7 +1615,7 @@
                 "updated": "2026-12-25T10:21:40.000Z",
                 "version": 2
               },
-              "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md",
+              "path": "C:/Users/me/.cluaiz/workspace/.artifact/a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10/versions/1.md",
               "text": "# Quarterly report\n",
               "versions": [
                 {
@@ -1770,7 +1770,7 @@
           "required": false,
           "schema": {
             "default": false,
-            "description": "Only the caller's own items without a project",
+            "description": "Only items without a project that the caller may open",
             "type": "boolean"
           }
         },
@@ -1874,7 +1874,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -1963,7 +1963,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -2149,7 +2149,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item",
+      "summary": "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -2173,7 +2173,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -2294,7 +2294,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -2382,7 +2382,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "A new title; the folder on disk keeps its name",
+            "description": "A new title; the file on disk keeps its name",
             "type": [
               "string",
               "null"

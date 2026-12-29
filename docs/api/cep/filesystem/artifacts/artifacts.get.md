@@ -58,7 +58,7 @@ response: |
         "updated": "2026-12-25T10:21:40.000Z",
         "version": 2
       },
-      "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md",
+      "path": "C:/Users/me/.cluaiz/workspace/.artifact/a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10/versions/1.md",
       "text": "# Quarterly report\n",
       "versions": [
         {
@@ -151,7 +151,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "result": {
     "artifact": {
       "created": "2026-12-25T10:15:02.000Z",
-      "deleted": null,
       "extension": "md",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
       "message_id": "m7",
@@ -165,7 +164,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
       "updated": "2026-12-25T10:21:40.000Z",
       "version": 2
     },
-    "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md",
+    "path": "C:/Users/me/.cluaiz/workspace/.artifact/a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10/versions/1.md",
     "text": "# Quarterly report\n",
     "versions": [
       {
@@ -187,7 +186,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been removed for good, or its project may be closed to this caller |
+| `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
 | `-32004` / `artifact_file_missing` | The file was removed from its folder by hand | Another version may still be there (`version`); or remove the item |
 
 Match on `error.code` and `error.data.type`, not on the message text.

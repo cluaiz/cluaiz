@@ -51,7 +51,7 @@ impl Stamp {
 }
 
 /// The records of these folders of a place; a folder without one is left out
-pub(super) fn records(place: &Path, folders: Vec<(String, PathBuf)>) -> Vec<(String, PathBuf, Record)> {
+pub(super) fn records(place: &Path, folders: Vec<(String, PathBuf)>) -> Vec<(PathBuf, Record)> {
     let before = known().get(place).cloned().unwrap_or_default();
     let mut now = Records::new();
     let mut found = Vec::with_capacity(folders.len());
@@ -60,7 +60,7 @@ pub(super) fn records(place: &Path, folders: Vec<(String, PathBuf)>) -> Vec<(Str
         let stamp = Stamp::of(&path);
         let same = before.get(&name).filter(|(old, _)| Some(old) == stamp.as_ref()).map(|(_, record)| record.clone());
         let Some(record) = same.or_else(|| folder::read(&path).map(Arc::new)) else { continue };
-        found.push((name.clone(), path, Record::clone(&record)));
+        found.push((path, Record::clone(&record)));
         // A record that was put together from the other files has no stamp of them here
         if let Some(stamp) = stamp.filter(|stamp| stamp.settled() && !record.recovered) {
             now.insert(name, (stamp, record));
@@ -83,8 +83,7 @@ mod tests {
         let folder = place.join(name);
         std::fs::create_dir_all(&folder)?;
         let version = serde_json::json!({ "number": 1, "created": "", "size": 1, "extension": "md", "sha256": "", "session_id": null, "message_id": null });
-        let record = serde_json::json!({ "id": name, "title": title, "type": "document", "file": "a.md", "chat_title": "", "project_id": null, "folder": name, "created": "",
-            "updated": "", "deleted": null, "versions": [version], "seen": [] });
+        let record = serde_json::json!({ "title": title, "type": "document", "file": "a.md", "chat_title": "", "created": "", "updated": "", "versions": [version], "seen": [] });
         let path = folder.join(names::RECORD);
         std::fs::write(&path, record.to_string())?;
         std::fs::File::options().write(true).open(&path)?.set_modified(SystemTime::now() - Duration::from_secs(age))?;

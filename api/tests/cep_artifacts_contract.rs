@@ -8,7 +8,7 @@ use cluaiz_agents::memory::directory::{self, Member, LOCAL_USER};
 use cluaiz_agents::workspace::projects::Projects;
 use home::{child, isolated, World, CHILD, OWNER};
 use serde_json::{json, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use tower::ServiceExt;
 
@@ -26,12 +26,34 @@ impl World {
     }
 }
 
+/// The one place of every artifact
+fn root(w: &World) -> PathBuf {
+    w.home.join("workspace/.artifact")
+}
+
+fn folder(w: &World, id: &Value) -> PathBuf {
+    root(w).join(id.as_str().unwrap_or("no id"))
+}
+
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        match entry.file_type()?.is_dir() {
+            true => copy(&entry.path(), &to.join(entry.file_name()))?,
+            false => std::fs::copy(entry.path(), to.join(entry.file_name())).map(|_| ())?,
+        }
+    }
+    Ok(())
+}
+
 fn page(chat: &str, key: &str, title: &str, text: &str) -> Value {
     json!({ "session_id": chat, "key": key, "title": title, "type": "page", "extension": "html", "text": text })
 }
 
+/// What lies in a folder; in the place of the artifacts without the list of deleted saves
 fn folders(place: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(place).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().to_string()).collect();
+    let mut names: Vec<String> = std::fs::read_dir(place).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().to_string()).filter(|name| name != ".removed").collect();
     names.sort();
     names
 }
@@ -132,7 +154,7 @@ fn trash_keeps_restores_and_is_emptied_after_its_days() -> Result<()> {
         assert_eq!(empty(4000)?, 0);
         w.ok(OWNER, "config.set", json!({ "section": "artifacts", "patch": { "trash_days": 5 } })).await?;
         // A file of the user in that folder is not the Engine's to remove
-        let folder = w.home.join("workspace/artifacts/Shop");
+        let folder = folder(&w, &id);
         std::fs::write(folder.join("mine.txt"), "mine")?;
         assert_eq!(empty(6)?, 1);
         assert_eq!(folders(&folder), ["mine.txt"]);
@@ -141,7 +163,7 @@ fn trash_keeps_restores_and_is_emptied_after_its_days() -> Result<()> {
         w.ok(OWNER, "artifacts.delete", json!({ "id": left })).await?;
         w.ok(OWNER, "artifacts.delete", json!({ "id": left, "forever": true })).await?;
         assert_eq!(w.no(OWNER, "artifacts.get", json!({ "id": left })).await?, "artifact_not_found");
-        assert_eq!(folders(&w.home.join("workspace/artifacts")), ["Shop"]);
+        assert_eq!(folders(&root(&w)), [id.as_str().context("id")?]);
         Ok(())
     })
 }
@@ -174,89 +196,143 @@ fn only_a_kept_chat_saves_and_the_item_outlives_it() -> Result<()> {
     })
 }
 
+/// Two people in one organisation with a shared project; Ann is also its admin and an admin of the owner's Personal
 #[test]
-fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
-    isolated("a_viewer_reads_a_member_writes_and_others_know_nothing", |w| async move {
-        let project = Projects::shared().create("u_owner", "Alpha", None)?.project.id;
-        let mut org = directory::org(&directory::personal_org(LOCAL_USER))?.context("organisation")?;
-        org.members = vec![Member::new("u_token_ann", "viewer")];
-        directory::save_org(&org)?;
-        let chat = w.chat(OWNER, Some(&project)).await?;
-        let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
-        w.page(OWNER, &chat, "m2:0", "Shop", "<html>2").await?;
-        let personal = w.chat(OWNER, None).await?;
-        let secret = w.page(OWNER, &personal, "m1:0", "Secret", "<html>").await?["artifact"]["id"].clone();
+fn an_item_is_only_for_its_owner() -> Result<()> {
+    isolated("an_item_is_only_for_its_owner", |w| async move {
+        w.ok("ann", "sessions.list", json!({})).await?;
+        w.ok("bob", "sessions.list", json!({})).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        for (who, role) in [("u_token_ann", "admin"), ("u_token_bob", "member")] {
+            w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who, "role": role })).await?;
+        }
+        let mut personal = directory::org(&directory::personal_org(LOCAL_USER))?.context("organisation")?;
+        personal.members = vec![Member::new("u_token_ann", "admin")];
+        directory::save_org(&personal)?;
+        w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
+        let project = w.ok(OWNER, "projects.create", json!({ "name": "Launch" })).await?["id"].as_str().context("project")?.to_string();
         let start = w.ok(OWNER, "system.events", json!({ "limit": 1 })).await?["latest_seq"].clone();
 
-        assert_eq!(w.list("ann", json!({})).await?.len(), 1);
-        let seen = w.ok("ann", "artifacts.get", json!({ "id": id })).await?;
-        assert!(seen["text"] == "<html>2" && seen.get("path").is_none(), "{seen}");
-        // Ann reads the project, not the owner's chat
-        assert!(seen["artifact"]["session_id"].is_null() && seen["versions"][0]["message_id"].is_null() && seen["versions"][0]["session_id"].is_null(), "{seen}");
-        assert!(w.ok(OWNER, "artifacts.get", json!({ "id": id })).await?["path"].is_string());
-        let hers = w.chat("ann", Some(&project)).await?;
-        let mut version = page(&hers, "a2", "Shop", "<html>x");
-        version["id"] = id.clone();
-        let writes = [
-            ("artifacts.save", page(&hers, "a1", "Shop", "<html>x")),
-            ("artifacts.save", version),
-            ("artifacts.update", json!({ "id": id, "title": "x" })),
-            ("artifacts.delete", json!({ "id": id })),
-            ("artifacts.restore", json!({ "id": id, "version": 1 })),
-            ("artifacts.separate", json!({ "id": id, "version": 1 })),
-        ];
-        for (method, params) in &writes {
-            let reply = w.reply("ann", method, params.clone()).await?;
-            assert_eq!(reply["error"]["data"]["needs"], "write", "{method} {reply}");
+        // Everybody saves into the shared project, and has what is their own
+        let mut ids = Vec::new();
+        for who in [OWNER, "ann", "bob"] {
+            let chat = w.chat(who, Some(&project)).await?;
+            w.page(who, &chat, "m1:0", "Shop", "<html>1").await?;
+            let made = w.page(who, &chat, "m2:0", "Shop", "<html>2").await?["artifact"].clone();
+            assert_eq!((&made["project_id"], &made["session_id"], &made["version"]), (&json!(project), &json!(chat), &json!(2)));
+            ids.push(made["id"].clone());
         }
-        // An outsider, and anyone for a personal item of another, gets what an unknown id gets
-        for (who, id) in [("bob", &id), ("ann", &secret), ("bob", &secret)] {
-            for (method, extra) in [("artifacts.get", json!({})), ("artifacts.update", json!({ "title": "x" })), ("artifacts.delete", json!({})), ("artifacts.restore", json!({})), ("artifacts.separate", json!({ "version": 1 }))] {
-                let ask = |id: &Value| {
-                    let mut params = extra.clone();
-                    params["id"] = id.clone();
-                    w.reply(who, method, params)
-                };
-                assert_eq!(ask(id).await?["error"], ask(&json!("a_unknown")).await?["error"], "{who} {method}");
+        // The owner is in both organisations: which one is open changes nothing
+        for org in ["org_team", "org_u_owner"] {
+            w.ok(OWNER, "users.switch", json!({ "org_id": org })).await?;
+            for (who, id) in [OWNER, "ann", "bob"].into_iter().zip(&ids) {
+                for filter in [json!({}), json!({ "project_id": project }), json!({ "query": "shop" })] {
+                    let found = w.ok(who, "artifacts.list", filter).await?;
+                    assert!(found["total"] == 1 && found["artifacts"][0]["id"] == *id, "{who} in {org}: {found}");
+                }
+                assert!(w.list(who, json!({ "personal": true })).await?.is_empty());
+                assert_eq!(w.ok(who, "artifacts.get", json!({ "id": id })).await?.get("path").is_some(), who == OWNER);
+            }
+        }
+        // Another's item gets what an unknown id gets, also from an admin of the project's organisation
+        for (at, who) in [OWNER, "ann", "bob"].into_iter().enumerate() {
+            for id in ids.iter().filter(|id| **id != ids[at]) {
+                for (method, extra) in [("artifacts.get", json!({})), ("artifacts.get", json!({ "version": 1, "content": false })), ("artifacts.update", json!({ "title": "x" })), ("artifacts.update", json!({ "starred": true })),
+                    ("artifacts.delete", json!({})), ("artifacts.restore", json!({ "version": 1 })), ("artifacts.separate", json!({ "version": 1 }))] {
+                    let ask = |id: &Value| {
+                        let mut params = extra.clone();
+                        params["id"] = id.clone();
+                        w.reply(who, method, params)
+                    };
+                    let unknown = ask(&json!("a_00000000000000000000000000000000")).await?["error"].clone();
+                    assert!(unknown["data"]["type"] == "artifact_not_found" && ask(id).await?["error"] == unknown, "{who} {method}");
+                }
             }
         }
         // Naming the id of another's item in a save makes an own item and says nothing about it
         let bobs = w.chat("bob", None).await?;
         let mut guess = page(&bobs, "b1", "Shop", "<html>b");
-        guess["id"] = id.clone();
+        guess["id"] = ids[0].clone();
         let guess = w.ok("bob", "artifacts.save", guess).await?;
-        assert!(guess["saved"] == "new" && guess["artifact"]["id"] != id && guess["artifact"]["project_id"].is_null(), "{guess}");
+        assert!(guess["saved"] == "new" && !ids.contains(&guess["artifact"]["id"]) && guess["artifact"]["project_id"].is_null(), "{guess}");
 
-        w.ok(OWNER, "artifacts.update", json!({ "id": secret, "starred": true })).await?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
-        let mut told = Vec::new();
-        for who in [OWNER, "ann", "bob"] {
+        w.ok(OWNER, "artifacts.update", json!({ "id": ids[0], "starred": true })).await?;
+        w.ok("ann", "artifacts.delete", json!({ "id": ids[1] })).await?;
+        for (who, mine) in [(OWNER, vec![&ids[0]]), ("ann", vec![&ids[1]]), ("bob", vec![&ids[2], &guess["artifact"]["id"]])] {
             let events = w.ok(who, "system.events", json!({ "after": start })).await?["events"].as_array().context("events")?.clone();
-            let mine: Vec<Value> = events.into_iter().filter(|e| e["name"].as_str().is_some_and(|n| n.starts_with("artifact."))).collect();
-            told.push(mine.iter().map(|e| e["data"]["id"].clone()).collect::<Vec<_>>());
+            let mut told: Vec<Value> = events.iter().filter(|e| e["name"].as_str().is_some_and(|n| n.starts_with("artifact."))).map(|e| e["data"]["id"].clone()).collect();
+            told.dedup();
+            assert_eq!(told.iter().collect::<Vec<_>>(), mine, "{who}");
         }
-        assert_eq!(told, [vec![secret.clone(), id.clone()], vec![id.clone()], vec![guess["artifact"]["id"].clone()]]);
         // A caller who waits is not woken by what it may not know of
         let latest = w.ok(OWNER, "system.events", json!({ "limit": 1 })).await?["latest_seq"].clone();
         let since = std::time::Instant::now();
         let (waited, _) = tokio::join!(w.ok("bob", "system.events", json!({ "after": latest, "wait_ms": 600 })), async {
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-            w.ok(OWNER, "artifacts.update", json!({ "id": secret, "starred": false })).await
+            w.ok(OWNER, "artifacts.update", json!({ "id": ids[0], "starred": false })).await
         });
         assert!(waited?["events"].as_array().is_some_and(Vec::is_empty) && since.elapsed().as_millis() >= 550);
+        Ok(())
+    })
+}
 
-        org.members[0].role = "member".into();
-        directory::save_org(&org)?;
-        w.ok("ann", "artifacts.restore", json!({ "id": id })).await?;
-        // A star is only for who set it
+/// The project and the chat of an item go; the item stays with its owner
+#[test]
+fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
+    isolated("an_item_outlives_its_project_and_its_organisation", |w| async move {
+        let record = |id: &Value| -> Result<Value> { Ok(serde_json::from_slice(&std::fs::read(folder(&w, id).join("artifact.json"))?)?) };
+        w.ok("ann", "sessions.list", json!({})).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": "u_token_ann", "role": "member" })).await?;
+        w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
+        let project = w.ok(OWNER, "projects.create", json!({ "name": "Launch" })).await?["id"].as_str().context("project")?.to_string();
+        let chat = w.chat("ann", Some(&project)).await?;
+        let id = w.page("ann", &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
+        let kept = record(&id)?;
+        assert_eq!((&kept["owner"], &kept["org_id"], &kept["project_id"], &kept["versions"][0]["made_by"]), (&json!("u_token_ann"), &json!("org_team"), &json!(project), &json!("u_token_ann")));
+
+        // Out of the organisation she no longer knows the project, and still has what she made
+        w.ok(OWNER, "orgs.remove_member", json!({ "org_id": "org_team", "user_id": "u_token_ann" })).await?;
+        let mine = w.list("ann", json!({ "personal": true })).await?;
+        assert!(mine.len() == 1 && mine[0]["id"] == id && mine[0]["project_id"].is_null(), "{mine:?}");
+        assert!(w.list("ann", json!({ "project_id": project })).await?.is_empty() && w.list(OWNER, json!({})).await?.is_empty());
+
+        w.ok(OWNER, "projects.unlink", json!({ "id": project })).await?;
+        w.ok("ann", "sessions.delete", json!({ "session_id": chat })).await?;
+        let shown = w.ok("ann", "artifacts.get", json!({ "id": id })).await?;
+        assert!(shown["text"] == "<html>1" && shown["artifact"]["session_id"].is_null() && shown["versions"][0]["session_id"].is_null(), "{shown}");
+        Ok(())
+    })
+}
+
+/// A star belongs to a person, and an item whose owner is not known to the machine's own user
+#[test]
+fn a_star_is_the_persons_and_a_lost_item_the_machines() -> Result<()> {
+    isolated("a_star_is_the_persons_and_a_lost_item_the_machines", |w| async move {
+        let chat = w.chat("ann", None).await?;
+        let id = w.page("ann", &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
         w.ok("ann", "artifacts.update", json!({ "id": id, "starred": true })).await?;
-        let owners = w.ok(OWNER, "artifacts.update", json!({ "id": id, "pinned": true })).await?;
-        assert!(owners["pinned"] == true && owners["starred"] == false, "{owners}");
-        assert!(w.list("ann", json!({ "starred": true, "pinned": false })).await?.len() == 1 && w.list(OWNER, json!({ "starred": true })).await?.is_empty());
-        assert_eq!(w.page("ann", &hers, "a1", "Hers", "<html>x").await?["artifact"]["project_id"], json!(project));
-        let folder = Projects::shared().get(&project)?.context("project")?.folder;
-        let record: Value = serde_json::from_slice(&std::fs::read(folder.join("artifacts/Hers/artifact.json"))?)?;
-        assert_eq!((&record["owner"], &record["org_id"]), (&json!("u_token_ann"), &json!("org_u_owner")));
+        let path = folder(&w, &id).join("artifact.json");
+        let mut record: Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+        assert_eq!(record["marks"], json!({ "u_token_ann": { "starred": true, "pinned": false } }));
+        // Handed to somebody else, the star stays with who set it; what a later version adds stays too
+        record["owner"] = json!("u_token_bob");
+        record["share"] = json!("org");
+        std::fs::write(&path, record.to_string())?;
+        assert!(w.list("ann", json!({})).await?.is_empty());
+        assert_eq!(w.list("bob", json!({ "starred": false })).await?.len(), 1);
+        let bobs = w.ok("bob", "artifacts.update", json!({ "id": id, "pinned": true })).await?;
+        // Ann's chat is not open to Bob
+        assert!(bobs["pinned"] == true && bobs["starred"] == false && bobs["session_id"].is_null(), "{bobs}");
+        let record: Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+        assert_eq!((&record["share"], &record["marks"]["u_token_ann"]["starred"]), (&json!("org"), &json!(true)));
+
+        std::fs::write(&path, "{ \"title\": \"Sh")?;
+        for who in ["ann", "bob"] {
+            assert!(w.list(who, json!({})).await?.is_empty());
+            assert_eq!(w.no(who, "artifacts.get", json!({ "id": id })).await?, "artifact_not_found");
+        }
+        assert_eq!((w.list(OWNER, json!({})).await?.len(), w.text(&id, None).await?), (1, "<html>1".into()));
         Ok(())
     })
 }
@@ -286,7 +362,7 @@ fn a_title_never_decides_a_path() -> Result<()> {
         let hindi = "तिमाही की पूरी रिपोर्ट और बिक्री के आंकड़े ".repeat(6);
         let titles = ["..", "../../../escape", r"..\..\escape", "C:\\Windows\\x", "/etc/passwd", "CON", "nul.txt", "Com1", "LPT¹.a", "ends with dots...", " . ", "a\u{202e}gnp.exe", "a\nb\tc",
             "artifact.json", "artifact", "versions", ".part-x", ".hidden", "~", "x:stream", &long, &hindi, "Report", "Report", "report", "😀"];
-        let place = w.home.join("workspace/artifacts");
+        let mut places = Vec::new();
         for (n, title) in titles.iter().enumerate() {
             let mut new = page(&chat, &format!("m{n}"), title, &format!("<html>{n}"));
             // The same title twice in one chat would be a version
@@ -294,16 +370,19 @@ fn a_title_never_decides_a_path() -> Result<()> {
             let saved = w.ok(OWNER, "artifacts.save", new).await?;
             assert_eq!(saved["saved"], "new", "{title}");
             assert_eq!(w.text(&saved["artifact"]["id"], None).await?, format!("<html>{n}"), "{title}");
+            places.push(folder(&w, &saved["artifact"]["id"]));
         }
-        let names = folders(&place);
-        assert_eq!(names.len(), titles.len(), "{names:?}");
-        assert!(names.contains(&"Report".into()) && names.contains(&"Report-2".into()) && names.iter().any(|name| name.starts_with("तिमाही")), "{names:?}");
-        for name in &names {
-            let base = name.split('.').next().unwrap_or_default().to_uppercase();
-            assert!(name.len() <= 190 && !name.starts_with('.') && !name.ends_with(['.', ' ']) && !name.contains(['/', '\\', ':', '\n', '\u{202e}']), "{name}");
-            assert!(!["CON", "NUL", "COM1", "LPT¹"].contains(&base.as_str()), "{name}");
-            assert!(place.join(name).join("artifact.json").is_file() && folders(&place.join(name)).len() == 3, "{name}");
+        assert_eq!(folders(&root(&w)).len(), titles.len());
+        let mut names = Vec::new();
+        for place in &places {
+            let file = folders(place).into_iter().find(|name| name.ends_with(".html")).context("file")?;
+            let base = file.split('.').next().unwrap_or_default().to_uppercase();
+            assert!(file.len() <= 190 && !file.starts_with('.') && !file.contains(['/', '\\', ':', '\n', '\u{202e}']), "{file}");
+            assert!(!["CON", "NUL", "COM1", "LPT¹"].contains(&base.as_str()), "{file}");
+            assert!(place.join("artifact.json").is_file() && folders(place).len() == 3, "{file}");
+            names.push(file);
         }
+        assert!(names.iter().filter(|name| *name == "Report.html").count() == 2 && names.iter().any(|name| name.starts_with("तिमाही")), "{names:?}");
         assert!(!w.home.join("escape").exists() && !w.home.join("workspace/escape").exists());
         for (field, value) in [("extension", json!("../x")), ("extension", json!("")), ("extension", json!("html.exe")), ("title", json!(" \n ")), ("type", json!("program")), ("key", json!(""))] {
             let mut bad = page(&chat, "bad", "Bad", "<html>");
@@ -315,24 +394,57 @@ fn a_title_never_decides_a_path() -> Result<()> {
 }
 
 #[test]
-fn the_folder_of_a_linked_project_stays_as_it_is() -> Result<()> {
-    isolated("the_folder_of_a_linked_project_stays_as_it_is", |w| async move {
+fn a_project_folder_holds_no_artifact() -> Result<()> {
+    isolated("a_project_folder_holds_no_artifact", |w| async move {
         let code = tempfile::tempdir()?;
         std::fs::write(code.path().join("main.rs"), "fn main() {}")?;
         let (linked, _) = Projects::shared().link("u_owner", code.path(), Some("Code"), None)?;
-        let chat = w.chat(OWNER, Some(&linked.project.id)).await?;
-        w.page(OWNER, &chat, "m1", "Shop", "<html>").await?;
-        assert_eq!(folders(code.path()), ["main.rs"]);
-        assert_eq!(folders(&linked.folder.join("artifacts")), ["Shop"]);
-        // Personal has its folder in the workspace, so a project of that name gets another one
-        let named = Projects::shared().create("u_owner", "Artifacts", None)?;
-        assert!(named.folder.ends_with("artifacts-2"));
-        // A renamed project takes its items along
-        let project = Projects::shared().create("u_owner", "Before", None)?;
+        let own = Projects::shared().create("u_owner", "Artifacts", None)?;
+        // The name is free: the items have a place of their own
+        assert!(own.folder.ends_with("artifacts"));
+        let before = folders(&own.folder);
+        let mut ids = Vec::new();
+        for project in [&linked, &own] {
+            let chat = w.chat(OWNER, Some(&project.project.id)).await?;
+            ids.push(w.page(OWNER, &chat, "m1", "Shop", "<html>").await?["artifact"]["id"].clone());
+        }
+        assert_eq!((folders(code.path()), folders(&own.folder)), (vec!["main.rs".to_string()], before));
+        assert!(!linked.folder.join("artifacts").exists());
+        let mut places: Vec<_> = ids.iter().filter_map(Value::as_str).map(str::to_string).collect();
+        places.sort();
+        assert_eq!(folders(&root(&w)), places);
+        assert_eq!(folders(&folder(&w, &ids[0])), ["Shop.html", "artifact.json", "versions"]);
+        // A renamed project, and one that is removed
+        Projects::shared().update(&own.project.id, 1, Some("After"), None)?;
+        assert_eq!(w.list(OWNER, json!({ "project_id": own.project.id })).await?[0]["id"], ids[1]);
+        w.ok(OWNER, "projects.unlink", json!({ "id": own.project.id })).await?;
+        assert_eq!(w.list(OWNER, json!({ "personal": true })).await?[0]["id"], ids[1]);
+        assert_eq!(w.text(&ids[1], None).await?, "<html>");
+        Ok(())
+    })
+}
+
+/// Folders of the time before `.artifact` are ordinary files: not listed, not changed
+#[test]
+fn a_folder_of_the_old_places_is_left_alone() -> Result<()> {
+    isolated("a_folder_of_the_old_places_is_left_alone", |w| async move {
+        let project = Projects::shared().create("u_owner", "Alpha", None)?;
+        let old = [w.home.join("workspace/artifacts/Shop"), project.folder.join("artifacts/Shop"), w.home.join("memory/users/u_token_ann/artifacts/Shop")];
+        let record = json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Shop", "type": "page", "file": "Shop.html", "chat_title": "Shop", "project_id": null, "folder": "Shop", "created": "", "updated": "",
+            "starred": true, "pinned": false, "deleted": null, "versions": [{ "number": 1, "created": "", "size": 6, "extension": "html", "sha256": "", "session_id": null, "message_id": null }], "seen": [] });
+        for place in &old {
+            std::fs::create_dir_all(place)?;
+            std::fs::write(place.join("artifact.json"), record.to_string())?;
+            std::fs::write(place.join("Shop.html"), "<html>")?;
+        }
         let chat = w.chat(OWNER, Some(&project.project.id)).await?;
-        let id = w.page(OWNER, &chat, "m1", "Shop", "<html>").await?["artifact"]["id"].clone();
-        Projects::shared().update(&project.project.id, 1, Some("After"), None)?;
-        assert_eq!(w.text(&id, None).await?, "<html>");
+        w.page(OWNER, &chat, "m1", "Shop", "<html>new").await?;
+        assert_eq!((w.list(OWNER, json!({})).await?.len(), w.list("ann", json!({})).await?.len()), (1, 0));
+        for place in &old {
+            assert_eq!((folders(place), std::fs::read_to_string(place.join("artifact.json"))?), (vec!["Shop.html".to_string(), "artifact.json".to_string()], record.to_string()));
+        }
+        let read = w.ok(OWNER, "fs.read", json!({ "path": old[0].join("Shop.html") })).await?;
+        assert_eq!(read["text"], "<html>");
         Ok(())
     })
 }
@@ -340,41 +452,37 @@ fn the_folder_of_a_linked_project_stays_as_it_is() -> Result<()> {
 #[test]
 fn the_list_survives_what_a_person_does_to_the_folders() -> Result<()> {
     isolated("the_list_survives_what_a_person_does_to_the_folders", |w| async move {
-        let place = w.home.join("workspace/artifacts");
+        let place = root(&w);
         let chat = w.chat(OWNER, None).await?;
         let mut ids = Vec::new();
         for name in ["Gone", "Copied", "Renamed", "Damaged", "Empty"] {
             w.page(OWNER, &chat, &format!("{name}1"), name, "<html>1").await?;
             ids.push(w.page(OWNER, &chat, &format!("{name}2"), name, "<html>2").await?["artifact"]["id"].clone());
         }
-        std::fs::remove_dir_all(place.join("Gone"))?;
-        let copy = place.join("Before the copy");
-        std::fs::create_dir_all(copy.join("versions"))?;
-        for file in ["Copied.html", "artifact.json", "versions/1.html"] {
-            std::fs::copy(place.join("Copied").join(file), copy.join(file))?;
-        }
-        std::fs::rename(place.join("Renamed"), place.join("By hand"))?;
-        std::fs::write(place.join("Damaged/artifact.json"), "{ \"id\": \"a_")?;
-        std::fs::remove_file(place.join("Empty/Empty.html"))?;
+        let at = |n: usize| folder(&w, &ids[n]);
+        std::fs::remove_dir_all(at(0))?;
+        copy(&at(1), &place.join(format!("{} - Copy", ids[1].as_str().unwrap_or_default())))?;
+        std::fs::rename(at(2), place.join("By hand"))?;
+        std::fs::write(at(3).join("artifact.json"), "{ \"title\": \"a_")?;
+        std::fs::remove_file(at(4).join("Empty.html"))?;
         std::fs::create_dir_all(place.join("holiday"))?;
         std::fs::write(place.join("holiday/me.png"), "not ours")?;
         std::fs::write(place.join("loose.txt"), "not ours")?;
 
+        // A folder that has not the name of an item is not one: a copy, a renamed one, the user's own
         let items = w.list(OWNER, json!({})).await?;
         let of = |title: &str| items.iter().filter(|i| i["title"] == title).map(|i| i["id"].clone()).collect::<Vec<_>>();
-        assert_eq!((items.len(), of("Gone").len(), of("Renamed")), (5, 0, vec![ids[2].clone()]), "{items:?}");
-        let copies = of("Copied");
-        assert!(copies.len() == 2 && copies[0] != copies[1] && copies.contains(&ids[1]), "{copies:?}");
-        // A change of the copy is a change of the copy, and its id stays
-        let copied = copies.iter().find(|id| **id != ids[1]).context("copy")?;
-        w.ok(OWNER, "artifacts.update", json!({ "id": copied, "title": "The copy" })).await?;
-        assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": copied })).await?["artifact"]["title"], "The copy");
-        assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": ids[1] })).await?["artifact"]["title"], "Copied");
+        assert_eq!((items.len(), of("Copied"), of("Damaged"), of("Empty")), (3, vec![ids[1].clone()], vec![ids[3].clone()], vec![ids[4].clone()]), "{items:?}");
+        for id in [json!("By hand"), json!("holiday"), json!("../holiday"), json!("."), json!(""), ids[2].clone()] {
+            assert_eq!(w.no(OWNER, "artifacts.get", json!({ "id": id })).await?, "artifact_not_found", "{id}");
+        }
+        std::fs::rename(place.join("By hand"), at(2))?;
+        assert_eq!(w.text(&ids[2], None).await?, "<html>2");
         // A damaged record: title, type and versions come from the files, and the damaged one is kept
-        let damaged = &of("Damaged")[0];
+        let damaged = &ids[3];
         assert_eq!((w.text(damaged, None).await?, w.text(damaged, Some(1)).await?), ("<html>2".into(), "<html>1".into()));
         assert_eq!(w.ok(OWNER, "artifacts.update", json!({ "id": damaged, "pinned": true })).await?["id"], *damaged);
-        assert!(w.list(OWNER, json!({ "pinned": true })).await?.len() == 1 && place.join("Damaged/artifact.json.damaged").is_file());
+        assert!(w.list(OWNER, json!({ "pinned": true })).await?.len() == 1 && at(3).join("artifact.json.damaged").is_file());
         assert_eq!(w.no(OWNER, "artifacts.get", json!({ "id": ids[4] })).await?, "artifact_file_missing");
         assert_eq!(w.text(&ids[4], Some(1)).await?, "<html>1");
         // Removed by hand and made again
@@ -387,9 +495,9 @@ fn the_list_survives_what_a_person_does_to_the_folders() -> Result<()> {
 #[test]
 fn a_save_cut_short_at_any_step_leaves_the_old_version() -> Result<()> {
     isolated("a_save_cut_short_at_any_step_leaves_the_old_version", |w| async move {
-        let folder = w.home.join("workspace/artifacts/Shop");
         let chat = w.chat(OWNER, None).await?;
         let id = w.page(OWNER, &chat, "m1", "Shop", "<html>1").await?["artifact"]["id"].clone();
+        let folder = folder(&w, &id);
         // After the copy, and after the new file, but before the record
         std::fs::copy(folder.join("Shop.html"), folder.join("versions/1.html"))?;
         assert_eq!(w.text(&id, None).await?, "<html>1");
@@ -398,7 +506,7 @@ fn a_save_cut_short_at_any_step_leaves_the_old_version() -> Result<()> {
         assert_eq!(w.page(OWNER, &chat, "m2", "Shop", "<html>2").await?["artifact"]["version"], 2);
         assert_eq!((w.text(&id, None).await?, w.text(&id, Some(1)).await?), ("<html>2".into(), "<html>1".into()));
         // A first save that never became visible is not in the list, and is removed after a day
-        let part = w.home.join("workspace/artifacts/.part-1");
+        let part = root(&w).join(".part-1");
         std::fs::create_dir_all(part.join("versions"))?;
         std::fs::write(part.join("Half.html"), "<ht")?;
         assert_eq!(w.list(OWNER, json!({})).await?.len(), 1);
@@ -481,7 +589,7 @@ fn versions_over_the_limit_go_and_the_newest_never() -> Result<()> {
             }
             let got = w.ok(OWNER, "artifacts.get", json!({ "id": id })).await?;
             assert_eq!((got["text"].as_str(), got["versions"].as_array().map(Vec::len)), (Some(format!("<html>{until}").as_str()), Some(kept)));
-            assert_eq!(folders(&w.home.join("workspace/artifacts/Shop/versions")).len(), kept - 1);
+            assert_eq!(folders(&folder(&w, &id).join("versions")).len(), kept - 1);
         }
         w.ok(OWNER, "config.set", json!({ "section": "artifacts", "patch": { "max_file_mb": 1 } })).await?;
         assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, "big", "Shop", &"x".repeat(1024 * 1024 + 1))).await?, "too_large");
@@ -556,19 +664,19 @@ fn a_list_is_filtered_searched_and_read_in_pages() -> Result<()> {
 fn a_folder_that_cannot_be_written_is_an_error_and_changes_nothing() -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     isolated("a_folder_that_cannot_be_written_is_an_error_and_changes_nothing", |w| async move {
-        let place = w.home.join("workspace/artifacts");
+        let place = root(&w);
         let rights = |path: &Path, mode| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
         let chat = w.chat(OWNER, None).await?;
         let id = w.page(OWNER, &chat, "m1", "Shop", "<html>1").await?["artifact"]["id"].clone();
         rights(&place, 0o555)?;
-        rights(&place.join("Shop"), 0o555)?;
+        rights(&folder(&w, &id), 0o555)?;
         for new in [page(&chat, "m2", "Shop", "<html>2"), page(&chat, "m3", "Other", "<html>3")] {
             assert_eq!(w.no(OWNER, "artifacts.save", new).await?, "os_permission_denied");
         }
         assert_eq!(w.no(OWNER, "artifacts.delete", json!({ "id": id })).await?, "os_permission_denied");
         assert_eq!((w.list(OWNER, json!({})).await?.len(), w.text(&id, None).await?), (1, "<html>1".into()));
         rights(&place, 0o755)?;
-        rights(&place.join("Shop"), 0o755)?;
+        rights(&folder(&w, &id), 0o755)?;
         assert_eq!(w.page(OWNER, &chat, "m2", "Shop", "<html>2").await?["saved"], "version");
         Ok(())
     })
@@ -581,10 +689,9 @@ fn a_file_another_program_holds_open_is_an_error_and_loses_nothing() -> Result<(
     use std::os::windows::fs::OpenOptionsExt;
     const FILE_SHARE_READ: u32 = 1;
     isolated("a_file_another_program_holds_open_is_an_error_and_loses_nothing", |w| async move {
-        let file = w.home.join("workspace/artifacts/Shop/Shop.html");
-        let hold = || std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(&file);
         let chat = w.chat(OWNER, None).await?;
         let id = w.page(OWNER, &chat, "m1", "Shop", "<html>1").await?["artifact"]["id"].clone();
+        let hold = || std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(folder(&w, &id).join("Shop.html"));
         let held = hold()?;
         assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, "m2", "Shop", "<html>2")).await?, "os_permission_denied");
         assert_eq!((w.list(OWNER, json!({})).await?.len(), w.text(&id, None).await?), (1, "<html>1".into()));
@@ -598,7 +705,7 @@ fn a_file_another_program_holds_open_is_an_error_and_loses_nothing() -> Result<(
         assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": id, "version": 1 })).await?["text"], "<html>1");
         drop(held);
         w.ok(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
-        assert_eq!(folders(&w.home.join("workspace/artifacts")), Vec::<String>::new());
+        assert_eq!(folders(&root(&w)), Vec::<String>::new());
         Ok(())
     })
 }
@@ -622,7 +729,7 @@ fn a_full_disk_is_an_error_and_keeps_the_old_version() -> Result<()> {
             assert_eq!(w.no(OWNER, "artifacts.save", new).await?, "filesystem_error");
             assert!(w.text(&id, None).await? == first && w.list(OWNER, json!({})).await?.len() == 1);
         }
-        assert_eq!(folders(&w.home.join("workspace/artifacts")), ["Shop"]);
+        assert_eq!(folders(&root(&w)), [id.as_str().context("id")?]);
         Ok(())
     })
 }

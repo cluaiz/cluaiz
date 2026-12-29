@@ -1,12 +1,17 @@
-//! Every change of an artifact. All of them hold the lock of the project folders, so two saves, or
-//! a save and a renamed project, never work on one folder at once.
+//! Every change of an artifact. All of them hold one lock, so two saves never work on one folder at once.
 
-use super::{folder, names, now, personal, places, projects, stamp, Error, Item, Kind, Place, Version, Viewer};
-use crate::memory::directory;
+use super::{folder, names, now, root, stamp, Error, Item, Kind, Version, Viewer};
 use folder::{Record, Seen};
+use std::sync::{Mutex, MutexGuard};
 
 /// Longest key and message id a client may send
 const KEY_BYTES: usize = 200;
+
+static CHANGES: Mutex<()> = Mutex::new(());
+
+fn lock() -> MutexGuard<'static, ()> {
+    CHANGES.lock().unwrap_or_else(|error| error.into_inner())
+}
 
 /// What a client saves
 pub struct New {
@@ -36,25 +41,19 @@ fn settings() -> cluaiz_core::ArtifactSettings {
     cluaiz_core::Settings::current().artifacts
 }
 
-fn writable(items: &mut Vec<Item>, id: &str) -> Result<Item, Error> {
-    let at = items.iter().position(|item| item.record.id == id).ok_or(Error::NotFound)?;
-    let item = items.swap_remove(at);
-    if item.write { Ok(item) } else { Err(Error::ReadOnly) }
-}
-
 fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), Error>) -> Result<Item, Error> {
-    let _guard = projects::lock();
-    let mut item = writable(&mut super::all(&places(&viewer.user)?), id)?;
+    let _guard = lock();
+    let mut item = viewer.get(id)?;
     edit(&mut item)?;
     Ok(item)
 }
 
 /// A new item of `of` its owner, organisation, project and title in the chat, with one version
-fn first(place: &Place, of: Record, version: Version, seen: Vec<Seen>, bytes: &[u8]) -> Result<Item, Error> {
+fn first(of: Record, version: Version, seen: Vec<Seen>, bytes: &[u8]) -> Result<Item, Error> {
     let (created, updated) = (version.created.clone(), version.created.clone());
     let mut record = Record { id: names::new_id(), recovered: false, created, updated, versions: vec![version], seen, marks: Default::default(), deleted: None, later: Default::default(), ..of };
-    let folder = folder::create(&place.folder, &mut record, bytes)?;
-    Ok(Item { record, folder, write: place.write })
+    let folder = folder::create(&root(), &mut record, bytes)?;
+    Ok(Item { record, folder })
 }
 
 /// Saves what a chat made: the same key and content once, else a version of the item the user had
@@ -85,41 +84,39 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
         later: Default::default(),
     };
 
-    let org = viewer.project(new.project.as_deref())?.map_or(new.org, |project| project.org());
-    let _guard = projects::lock();
-    let places = places(&viewer.user)?;
-    // A project the user may not know of, or that is gone, is as none: the work is still saved
-    let place = places.iter().find(|place| new.project.is_some() && place.project == new.project).cloned().unwrap_or_else(|| personal(&viewer.user));
-    let mut items = super::all(&places);
-    // Also in Trash: a second window that saves late must not bring back what the user removed
+    // A project the user may not open, or that is gone, is as none: the work is still saved
+    let project = viewer.project(new.project.as_deref())?;
+    let _guard = lock();
+    let mut items = viewer.all();
     if let Some(at) = items.iter().position(|item| item.record.seen.contains(&seen)) {
-        let item = items.swap_remove(at);
-        return if item.write { Ok((Saved::Same, item)) } else { Err(Error::ReadOnly) };
+        return Ok((Saved::Same, items.swap_remove(at)));
     }
-    let live = |item: &&Item| item.record.deleted.is_none();
-    let open = new.id.as_ref().and_then(|id| items.iter().filter(live).find(|item| item.record.id == *id));
-    let of_chat = |item: &&Item| {
+    let of_chat = |item: &Item| -> Result<bool, Error> {
         let r = &item.record;
-        r.project_id == place.project && r.kind == new.kind && r.chat_title == title
+        Ok(r.deleted.is_none() && r.kind == new.kind && r.chat_title == title
             && r.versions.iter().any(|v| v.session_id.as_ref() == Some(&new.session_id))
             && r.current().is_some_and(|v| v.extension == extension)
+            && viewer.project(r.project_id.as_deref())?.map(|p| &p.id) == project.map(|p| &p.id))
     };
-    let known = open.or_else(|| items.iter().filter(live).filter(of_chat).max_by(|a, b| a.record.updated.cmp(&b.record.updated)));
-    let Some(id) = known.map(|item| item.record.id.clone()) else {
-        if !place.write {
-            return Err(Error::ReadOnly);
+    let mut at = new.id.as_ref().and_then(|id| items.iter().position(|item| item.record.id == *id && item.record.deleted.is_none()));
+    if at.is_none() {
+        for (n, item) in items.iter().enumerate() {
+            if of_chat(item)? && at.is_none_or(|best| items[best].record.updated <= item.record.updated) {
+                at = Some(n);
+            }
         }
+    }
+    let Some(at) = at else {
         let of = Record {
             id: String::new(),
             recovered: false,
             owner: Some(viewer.user.clone()),
-            org_id: Some(org),
-            project_id: place.project.clone(),
+            org_id: Some(project.map_or(new.org, |project| project.org())),
+            project_id: project.map(|project| project.id.clone()),
             title: title.clone(),
             kind: new.kind,
             file: String::new(),
             chat_title: title,
-            folder: String::new(),
             created: String::new(),
             updated: String::new(),
             marks: Default::default(),
@@ -128,9 +125,9 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
             seen: Vec::new(),
             later: Default::default(),
         };
-        return Ok((Saved::New, first(&place, of, version, vec![seen], &new.bytes)?));
+        return Ok((Saved::New, first(of, version, vec![seen], &new.bytes)?));
     };
-    let mut item = writable(&mut items, &id)?;
+    let mut item = items.swap_remove(at);
     let same = item.read(None).is_ok_and(|(current, bytes)| current.extension == extension && bytes == new.bytes);
     item.record.remember(seen);
     if same {
@@ -148,7 +145,7 @@ pub struct Change {
     pub pinned: Option<bool>,
 }
 
-/// Renames it, or sets the user's own star or pin. The folder keeps its name: a program may have the file open.
+/// Renames it, or sets the user's own star or pin. The file keeps its name: a program may have it open.
 pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     let title = new.title.map(|title| names::title(&title).ok_or(Error::Invalid("title"))).transpose()?;
     change(viewer, id, |item| {
@@ -166,17 +163,17 @@ pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
 /// To Trash, or with `forever` out of it for good; returns the item as it was then
 pub fn delete(viewer: &Viewer, id: &str, forever: bool) -> Result<Item, Error> {
     change(viewer, id, |item| {
-        if forever {
+        if !forever {
             if item.record.deleted.is_none() {
-                return Err(Error::Invalid("forever"));
+                item.record.deleted = Some(now());
+                folder::save_record(&item.folder, &item.record)?;
             }
-            return Ok(folder::remove(&item.folder, &item.record)?);
+            return Ok(());
         }
         if item.record.deleted.is_none() {
-            item.record.deleted = Some(now());
-            folder::save_record(&item.folder, &item.record)?;
+            return Err(Error::Invalid("forever"));
         }
-        Ok(())
+        Ok(folder::remove(&item.folder, &item.record)?)
     })
 }
 
@@ -197,40 +194,30 @@ pub fn restore(viewer: &Viewer, id: &str, version: Option<u32>) -> Result<Item, 
 /// One version as an item of its own; returns it and the item it was in. The new item is written
 /// first: stopped in between, the version is in both.
 pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), Error> {
-    let _guard = projects::lock();
-    let places = places(&viewer.user)?;
-    let mut from = writable(&mut super::all(&places), id)?;
+    let _guard = lock();
+    let mut from = viewer.get(id)?;
     if from.record.deleted.is_some() || from.record.versions.len() < 2 {
         return Err(Error::Invalid("version"));
     }
-    let place = places.iter().find(|place| place.project == from.record.project_id).ok_or(Error::NotFound)?;
     let (version, bytes) = from.read(Some(number))?;
     let version = Version { number: 1, ..version.clone() };
     let seen = from.record.seen.iter().filter(|seen| seen.sha256 == version.sha256).cloned().collect();
-    let own = first(place, from.record.clone(), version, seen, &bytes)?;
+    let own = first(from.record.clone(), version, seen, &bytes)?;
     folder::take_out(&from.folder, &mut from.record, number)?;
     Ok((own, from))
 }
 
-/// Removes what is in Trash for longer than the setting, in every place. Returns the removed items with the user whose own place they were in.
-pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<(Item, String)>, Error> {
+/// Removes what is in Trash for longer than the setting. Returns the removed items.
+pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<Item>, Error> {
     let days = settings().trash_days;
-    let _guard = projects::lock();
-    let owner = directory::LOCAL_USER.to_string();
-    let mut all: Vec<(Place, String)> = places(&owner)?.into_iter().map(|place| (place, owner.clone())).collect();
-    all.extend(directory::list_users()?.into_iter().filter(|user| user.id != owner).map(|user| (personal(&user.id), user.id)));
+    let _guard = lock();
     let mut removed = Vec::new();
     let oldest = stamp(at - chrono::Duration::days(days.into()));
-    for (place, user) in all {
-        if days == 0 {
-            continue;
-        }
-        for item in super::scan(&place) {
-            if item.record.deleted.as_ref().is_some_and(|deleted| *deleted < oldest) {
-                match folder::remove(&item.folder, &item.record) {
-                    Ok(()) => removed.push((item, user.clone())),
-                    Err(error) => tracing::warn!("An artifact in Trash was not removed: {error}"),
-                }
+    for item in super::scan() {
+        if days != 0 && item.record.deleted.as_ref().is_some_and(|deleted| *deleted < oldest) {
+            match folder::remove(&item.folder, &item.record) {
+                Ok(()) => removed.push(item),
+                Err(error) => tracing::warn!("An artifact in Trash was not removed: {error}"),
             }
         }
     }

@@ -70,16 +70,21 @@ pub(super) struct Mark {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Record {
+    /// The name of its folder
+    #[serde(skip)]
     pub id: String,
     /// Put together from the other files, because the record could not be read
     #[serde(skip)]
     pub recovered: bool,
-    /// Whose it is (a user's id). None: not known
+    /// Whose it is (a user's id). None: not known, so the machine's own user has it
     #[serde(default)]
     pub owner: Option<String>,
     /// The organisation it was made in
     #[serde(default)]
     pub org_id: Option<String>,
+    /// The project of its chat
+    #[serde(default)]
+    pub project_id: Option<String>,
     pub title: String,
     #[serde(rename = "type")]
     pub kind: Kind,
@@ -87,14 +92,12 @@ pub(super) struct Record {
     pub file: String,
     /// The title its chat uses, which finds the next version also after the user renamed it
     pub chat_title: String,
-    /// Where the record was written; a copy made by hand is recognised by them
-    pub project_id: Option<String>,
-    pub folder: String,
     pub created: String,
     pub updated: String,
     /// By user: a star or a pin is only for who set it
     #[serde(default)]
     pub marks: BTreeMap<String, Mark>,
+    #[serde(default)]
     pub deleted: Option<String>,
     /// Oldest first, never empty
     pub versions: Vec<Version>,
@@ -125,7 +128,6 @@ impl Record {
         let plain = |name: &str| Path::new(name).file_name().is_some_and(|only| only == name) && !name.contains(['/', '\\', ':']);
         plain(&self.file)
             && !self.file.eq_ignore_ascii_case(names::RECORD)
-            && !self.id.is_empty()
             && !self.versions.is_empty()
             && self.versions.windows(2).all(|pair| pair[0].number < pair[1].number)
             && self.versions.iter().all(|v| names::extension(&v.extension).as_ref() == Some(&v.extension))
@@ -166,8 +168,20 @@ fn kept(folder: &Path, version: &Version) -> PathBuf {
     folder.join(VERSIONS).join(format!("{}.{}", version.number, version.extension))
 }
 
+/// The item of an id, read from its folder
+pub(super) fn open(root: &Path, id: &str) -> Option<super::Item> {
+    let folder = Some(root.join(id)).filter(|_| names::is_id(id))?;
+    std::fs::symlink_metadata(&folder).ok().filter(|data| data.is_dir())?;
+    Some(super::Item { record: read(&folder)?, folder })
+}
+
 /// The record of a folder; for a damaged one what the files still tell, None for any other folder
 pub(super) fn read(folder: &Path) -> Option<Record> {
+    let id = folder.file_name()?.to_string_lossy().to_string();
+    record(folder).map(|record| Record { id, ..record })
+}
+
+fn record(folder: &Path) -> Option<Record> {
     let path = folder.join(names::RECORD);
     let size = std::fs::metadata(&path).map(|data| data.len()).ok();
     if size.is_some_and(|size| size <= MAX_RECORD_BYTES) {
@@ -216,12 +230,11 @@ fn recover(folder: &Path) -> Option<Record> {
         recovered: true,
         owner: None,
         org_id: None,
+        project_id: None,
         title: Path::new(&file).file_stem()?.to_string_lossy().to_string(),
         kind: Kind::of(&versions.last()?.extension),
         file,
         chat_title: String::new(),
-        project_id: None,
-        folder: String::new(),
         created,
         updated,
         marks: BTreeMap::new(),
@@ -240,19 +253,12 @@ pub(super) fn save_record(folder: &Path, record: &Record) -> std::io::Result<()>
     write(&path, &cluaiz_core::later::saved(|| serde_json::to_vec_pretty(record))?)
 }
 
-/// A new folder with its first version, visible only when it is complete
-pub(super) fn create(place: &Path, record: &mut Record, bytes: &[u8]) -> std::io::Result<PathBuf> {
-    std::fs::create_dir_all(place)?;
-    sweep(place);
-    let base = names::name(&record.title, record.kind);
-    let (name, folder) = (1u32..)
-        .map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") })
-        .map(|name| (name.clone(), place.join(name)))
-        .find(|(_, path)| std::fs::symlink_metadata(path).is_err())
-        .ok_or(std::io::ErrorKind::AlreadyExists)?;
-    record.file = format!("{base}.{}", record.current().map_or("txt", |v| v.extension.as_str()));
-    record.folder = name;
-    let part = part(place);
+/// The folder of a new item with its first version, visible only when it is complete
+pub(super) fn create(root: &Path, record: &mut Record, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(root)?;
+    sweep(root);
+    record.file = format!("{}.{}", names::name(&record.title, record.kind), record.current().map_or("txt", |v| v.extension.as_str()));
+    let (folder, part) = (root.join(&record.id), part(root));
     let done = (|| {
         std::fs::create_dir_all(part.join(VERSIONS))?;
         write(&part.join(&record.file), bytes)?;
@@ -358,7 +364,7 @@ pub(super) fn content(folder: &Path, record: &Record, version: &Version) -> Resu
     std::fs::read(real).map_err(gone)
 }
 
-/// Its folder leaves the list with one
+/// The one place where an artifact is deleted, today for good. Its folder leaves the list with one
 /// rename, so a file that a program holds open on Windows is an error and the item stays whole. A folder
 /// in which the user put other files stays with them; then the record goes last.
 pub(super) fn remove(folder: &Path, record: &Record) -> std::io::Result<()> {

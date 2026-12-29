@@ -680,7 +680,7 @@
  },
  {
   "title": "artifacts.save",
-  "description": "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item",
+  "description": "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/artifacts/artifacts.save.md",
   "metadata": true

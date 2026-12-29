@@ -25,7 +25,7 @@ params:
   - name: "personal"
     type: "boolean"
     req: false
-    desc: "Only the caller's own items without a project"
+    desc: "Only items without a project that the caller may open"
     example: null
   - name: "pinned"
     type: "boolean | null"
@@ -102,7 +102,7 @@ errors:
 
 # artifacts.list
 
-Lists the items the caller may see in every project and in the caller's own place, newest content first.
+Lists the items of the caller, in every project and without one, newest content first.
 
 ## Endpoint, execution and permissions
 
@@ -119,16 +119,16 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Find the projects the caller may read, and the caller's own place
-2. Read the folders of the items
+1. Read the records of the items
+2. Leave out the items of other people
 3. Keep what the filters ask for, newest content first
 4. Return one page, the total and the cursor of the next page
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Find the projects the caller may read, and the caller's own place"]
-    P0 --> P1["Read the folders of the items"]
+    A --> P0["Read the records of the items"]
+    P0 --> P1["Leave out the items of other people"]
     P1 --> P2["Keep what the filters ask for, newest content first"]
     P2 --> P3["Return one page, the total and the cursor of the next page"]
     P3 --> R["JSON-RPC result or error"]
@@ -140,12 +140,11 @@ flowchart TD
 |---|---|---|---|
 | `after` | string \| null | No | `next` of the page before |
 | `limit` | integer \| null | No | Most items (default 50, at most 500) |
-| `personal` | boolean | No | Only the caller's own items without a project |
+| `personal` | boolean | No | Only items without a project that the caller may open |
 | `pinned` | boolean \| null | No | Only pinned (true) or only not pinned (false) ones |
 | `project_id` | string \| null | No | Only this project |
 | `query` | string \| null | No | Part of the title, in any case |
 | `starred` | boolean \| null | No | Only starred (true) or only not starred (false) ones |
-| `trash` | boolean | No | What is in Trash instead of what is not |
 | `type` | string \| null | No | Only this type: `page`, `drawing`, `document`, `picture`, `table`, `slides` or `file` |
 
 Filters are combined: every one that is sent must hold. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
@@ -178,7 +177,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
     "artifacts": [
       {
         "created": "2026-12-25T10:15:02.000Z",
-        "deleted": null,
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",
@@ -273,7 +271,8 @@ console.log(reply.result);
 
 - **Pages:** send `next` as `after`. A page goes on after the last item of the page before, so an item saved in between moves nothing.
 - **Order:** `updated` is the time of the newest content. A star, a pin or a new title does not change it.
-- **By hand:** a folder removed, copied or renamed outside Cluaiz shows in the next list; there is no index to repair.
+- **Projects and chats:** `project_id`, `session_id` and `message_id` are null when the project or the chat is gone, or when the caller may not open it. A star and a pin are the caller's own.
+- **By hand:** a folder that was removed or put back outside Cluaiz shows in the next list; there is no index to repair. A folder whose name is not the id of an item is left alone.
 
 - [`artifacts.save`](artifacts.save.md)
 - [`artifacts.get`](artifacts.get.md)

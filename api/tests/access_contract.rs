@@ -138,9 +138,12 @@ fn what_somebody_makes_names_them() -> Result<()> {
         assert_eq!((&note["made_by"], &note["by"]), (&json!(BOB), &json!("user")));
         let save = |who: &'static str, key: &'static str, text: &'static str| w.ok(who, "artifacts.save", json!({ "session_id": chat, "key": key, "title": "Prices", "type": "document", "extension": "md", "text": text }));
         let artifact = save("ann", "m1:0", "12").await?["artifact"].clone();
-        let _ = save("bob", "m3:0", "14").await;
-        let versions = w.ok("ann", "artifacts.get", json!({ "id": artifact["id"] })).await?["versions"].clone();
-        assert_eq!(versions[0]["made_by"], ANN, "{versions}");
+        let bobs = save("bob", "m3:0", "14").await?;
+        assert!(bobs["saved"] == "new" && bobs["artifact"]["session_id"] == chat.as_str(), "what Bob saves in Ann's chat is Bob's: {bobs}");
+        for (who, id, maker) in [("ann", &artifact["id"], ANN), ("bob", &bobs["artifact"]["id"], BOB)] {
+            let versions = w.ok(who, "artifacts.get", json!({ "id": id })).await?["versions"].clone();
+            assert!(versions.as_array().is_some_and(|all| all.len() == 1) && versions[0]["made_by"] == maker, "{versions}");
+        }
         Ok(())
     })
 }

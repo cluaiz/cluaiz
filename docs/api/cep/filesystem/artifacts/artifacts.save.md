@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "artifacts"
-summary: "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item"
+summary: "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -99,7 +99,7 @@ response: |
 errors:
   - code: -32002
     type: "forbidden"
-    when: "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+    when: "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"
@@ -127,14 +127,14 @@ Saves something the AI made in a chat (a page, a drawing, a document, a picture)
 | Required scope | `write` |
 | MCP | Offered to MCP clients |
 | Idempotent | Yes |
-| Side effects | Writes one folder of the chat's project, or of the caller's own place |
+| Side effects | Writes the folder of one item |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
 1. Refuse a chat the Engine does not keep, or one the caller may not open
-2. Find the project of the chat; without one, the caller's own place
+2. Find the project of the chat, if the caller may open it
 3. Same key and content as before: change nothing, answer same
 4. The item named by id, else the item of the same chat, type, extension and title: add a version
 5. Else make a new item
@@ -143,7 +143,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Refuse a chat the Engine does not keep, or one the caller may not open"]
-    P0 --> P1["Find the project of the chat; without one, the caller's own place"]
+    P0 --> P1["Find the project of the chat, if the caller may open it"]
     P1 --> P2["Same key and content as before: change nothing, answer same"]
     P2 --> P3["The item named by id, else the item of the same chat, type, extension and title: add a version"]
     P3 --> P4["Else make a new item"]
@@ -198,7 +198,6 @@ The example shows the shape; ids, counts and times depend on your Engine.
   "result": {
     "artifact": {
       "created": "2026-12-25T10:15:02.000Z",
-      "deleted": null,
       "extension": "md",
       "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
       "message_id": "m7",
@@ -222,7 +221,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32002` / `forbidden` | The caller only reads this project (`data.needs: "write"`), or the OS refused access (`os_permission_denied`) | Ask the project's owner for the member role; for `os_permission_denied`, fix the rights of the folder |
+| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 | `-32004` / `session_not_found` | The Engine does not keep this chat (a temporary chat), or the caller may not open it | Do not save from a temporary chat; for a kept chat, check the id |
 | `-32602` / `invalid_params` | Both or neither of `text` / `data_base64`, or a field that is not valid | Fix the field named in `error.data` |
@@ -304,8 +303,9 @@ console.log(reply.result);
 ## Limits, state and related operations
 
 - **In Trash:** the same key and content answers `same` with `artifact.deleted` set, and the item stays in Trash. New content for an item in Trash becomes a new item.
-- **Title:** it is shown as sent (one line, at most 200 characters) and never decides a path; the folder gets a safe name made from it. After a rename by the user, the title the chat uses still finds the item.
-- **Where:** `<project folder>/artifacts/<name>/`. For a linked project that is its folder in the Cluaiz workspace; the linked folder stays as it is.
+- **Whose it is:** the item belongs to the caller, also in a shared project or a shared chat, and only the caller opens it. It stays with its owner when the chat, the project or the organisation goes.
+- **Title:** it is shown as sent (one line, at most 200 characters) and never decides a path; the file gets a safe name made from it. After a rename by the user, the title the chat uses still finds the item.
+- **Where:** `<CLUAIZ_HOME>/workspace/.artifact/<id>/`, for every project and without one. The owner on this machine gets the path of a file from [`artifacts.get`](artifacts.get.md).
 - **Content:** it is stored and given back, never opened or run.
 - **Size:** `artifacts.max_file_mb` (25). The request itself is limited by the server's request size.
 

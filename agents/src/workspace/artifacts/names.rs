@@ -1,12 +1,12 @@
-//! Titles, extensions and folder names. A title comes from a model or a page, so it never decides a
+//! Titles, extensions and file names. A title comes from a model or a page, so it never decides a
 //! path: a name made here is one plain component that Windows, Linux and macOS accept.
 
 use super::Kind;
 use crate::workspace::sources::hidden;
 
 const TITLE_CHARS: usize = 200;
-/// Short enough that `<home>/workspace/<project>/artifacts/<name>/<name>.<ext>` fits Windows' 260
-/// characters, and the bytes fit the 255 of one name on Linux in any script
+/// Short enough that `<home>/workspace/.artifact/<id>/<name>.<ext>` fits Windows' 260 characters, and the
+/// bytes fit the 255 of one name on Linux in any script
 const NAME_CHARS: usize = 60;
 const NAME_BYTES: usize = 180;
 const EXTENSION_CHARS: usize = 10;
@@ -29,7 +29,13 @@ pub(super) fn new_id() -> String {
     format!("a_{}", uuid::Uuid::new_v4().simple())
 }
 
-/// The folder and file name of a title, without an extension
+/// Whether a folder has the name of an item. Another one is not the Engine's, and an id a client sends is
+/// no path
+pub(super) fn is_id(name: &str) -> bool {
+    name.strip_prefix("a_").is_some_and(|rest| rest.len() == 32 && rest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+}
+
+/// The file name of a title, without an extension
 pub(super) fn name(title: &str, kind: Kind) -> String {
     let mut name = String::new();
     for c in title.chars().take(NAME_CHARS) {
@@ -69,6 +75,7 @@ mod tests {
             assert_eq!(name(from, Kind::Page), to, "{from}");
         }
         assert!(name(&"क".repeat(300), Kind::Page).len() <= NAME_BYTES);
+        assert!(is_id(&new_id()) && !is_id("a_") && !is_id("../a_") && !is_id(&new_id().to_uppercase()) && !is_id(&format!("{} - Copy", new_id())));
         assert_eq!(title(" a\u{202e}\nb "), Some("a b".into()));
         assert_eq!((title("\u{200b}\n"), extension("MD"), extension("a/b"), extension("क")), (None, Some("md".into()), None, None));
     }

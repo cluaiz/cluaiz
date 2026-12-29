@@ -1,13 +1,11 @@
-//! Artifacts: what the AI made for a user, one folder each (README.md).
+//! Artifacts: what the AI made for a user, one folder each in one place (README.md).
 //!
 //! ```text
-//! <project folder in the workspace>/artifacts/<name>/<name>.<ext>, artifact.json, versions/<n>.<ext>
-//! <CLUAIZ_HOME>/workspace/artifacts/                   the owner's, made without a project
-//! <CLUAIZ_HOME>/memory/users/<user>/artifacts/         another user's, made without a project
+//! <CLUAIZ_HOME>/workspace/.artifact/<id>/<name>.<ext>, artifact.json, versions/<n>.<ext>
 //! ```
 //!
 //! The folders are the list: nothing else has to agree with them. Only an unchanged record is not
-//! read again (`known`).
+//! read again (`known`). The folder says nothing about access: whose an item is stands in its record.
 
 mod change;
 mod folder;
@@ -18,15 +16,20 @@ pub use change::{delete, empty_trash, restore, save, separate, update, Change, N
 pub use folder::Version;
 
 use super::projects::{self, Project, Projects};
-use super::sources;
 use crate::memory::{directory, store_for};
 use folder::Record;
 use serde::{Deserialize, Serialize};
 use std::cell::{OnceCell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
-pub const FOLDER: &str = "artifacts";
+/// In the workspace. No file method opens it (`cep::roots::closed`)
+const FOLDER: &str = ".artifact";
+
+/// The one place of every artifact, whoever made it
+pub fn root() -> PathBuf {
+    Projects::default_root().join(FOLDER)
+}
 
 /// The words of the `type` field and of the extension a file without a readable record has
 const KINDS: [(Kind, &str, &[&str]); 7] = [
@@ -67,10 +70,8 @@ impl Kind {
 
 #[derive(Debug)]
 pub enum Error {
-    /// No such item or version, or one of a place the user may not know of
+    /// No such item or version, or one the user may not know of
     NotFound,
-    /// The user may read the project, not change it
-    ReadOnly,
     Invalid(&'static str),
     TooLarge { limit: u64, size: u64 },
     /// The item is there, its file was removed by hand
@@ -100,19 +101,9 @@ fn now() -> String {
     stamp(chrono::Utc::now())
 }
 
-/// A folder of artifacts the user may read
-#[derive(Clone)]
-struct Place {
-    /// None: the user's own, without a project
-    project: Option<String>,
-    folder: PathBuf,
-    write: bool,
-}
-
 pub struct Item {
     record: Record,
     folder: PathBuf,
-    write: bool,
 }
 
 /// What a list and every answer show of an item
@@ -140,8 +131,8 @@ impl Item {
         &self.record.id
     }
 
-    pub fn project(&self) -> Option<&str> {
-        self.record.project_id.as_deref()
+    pub fn owner(&self) -> &str {
+        self.record.owner.as_deref().unwrap_or(directory::LOCAL_USER)
     }
 
     pub fn versions(&self) -> &[Version] {
@@ -167,20 +158,32 @@ impl Item {
     }
 }
 
-/// One user, and what this user may open. Each project and chat is asked for once in an answer
+/// Whether `user` may know of an item of this owner: the owner alone, by the one access rule
+/// (`directory::role`), so the machine's own user has what its owner can no longer be found for.
+/// Neither a shared project nor a role in an organisation opens it.
+pub fn may_see(user: &str, owner: &str) -> bool {
+    let thing = directory::Thing { owner: Some(owner), org: directory::personal_org(owner), share: None, members: &[] };
+    directory::role(&thing, user).map(|role| role.as_deref() == Some("owner")).unwrap_or_else(|error| {
+        tracing::warn!("Artifact access check failed: {error:#}");
+        false
+    })
+}
+
+/// One user, and what this user may open. Each owner, project and chat is asked for once in an answer
 pub struct Viewer {
     user: String,
+    owners: RefCell<HashMap<String, bool>>,
     chats: RefCell<HashMap<String, bool>>,
     projects: OnceCell<HashMap<String, Project>>,
 }
 
 impl Viewer {
     pub fn new(user: &str) -> Self {
-        Self { user: user.into(), chats: RefCell::default(), projects: OnceCell::new() }
+        Self { user: user.into(), owners: RefCell::default(), chats: RefCell::default(), projects: OnceCell::new() }
     }
 
-    pub fn user(&self) -> &str {
-        &self.user
+    fn sees(&self, item: &Item) -> bool {
+        *self.owners.borrow_mut().entry(item.owner().into()).or_insert_with(|| may_see(&self.user, item.owner()))
     }
 
     /// Whether the user may open the chat. One that is gone is open to nobody
@@ -242,82 +245,26 @@ impl Viewer {
     }
 
     pub fn get(&self, id: &str) -> Result<Item, Error> {
-        readable(&self.user)?.into_iter().find(|item| item.record.id == id).ok_or(Error::NotFound)
+        folder::open(&root(), id).filter(|item| self.sees(item)).ok_or(Error::NotFound)
+    }
+
+    fn all(&self) -> Vec<Item> {
+        scan().into_iter().filter(|item| self.sees(item)).collect()
     }
 }
 
-/// The user's own place, for what was made without a project. Nobody else ever reads it.
-fn personal(user: &str) -> Place {
-    let home = if user == directory::LOCAL_USER { Projects::default_root() } else { directory::user_dir(user) };
-    Place { project: None, folder: home.join(FOLDER), write: true }
-}
-
-/// The user's own place, then every project the user may read
-fn places(user: &str) -> Result<Vec<Place>, Error> {
-    let mut places = vec![personal(user)];
-    for found in Projects::shared().list_inner()? {
-        if let Some(role) = found.project.role(user)? {
-            places.push(Place { project: Some(found.project.id), folder: found.folder.join(FOLDER), write: role != "viewer" });
-        }
-    }
-    Ok(places)
-}
-
-/// Whether `user` may know of an item of this project, or without one of this user's own place
-pub fn may_see(user: &str, project: Option<&str>, own_of: &str) -> bool {
-    match project {
-        Some(id) => sources::may_read(user, Some(id)),
-        None => user == own_of,
-    }
-}
-
-fn derived(record: &Record, place: &Place, name: &str) -> String {
-    let text = format!("{}\n{}\n{name}", record.id, place.project.as_deref().unwrap_or_default());
-    format!("a_{}", &folder::digest(text.as_bytes())[..32])
-}
-
-/// The items of a place, by folder name. A folder copied by hand, or put in another project, has
-/// the id of the first one in its record: it gets one of its own, the same at every read.
-fn scan(place: &Place) -> Vec<Item> {
-    let folders: Vec<(String, PathBuf)> = std::fs::read_dir(&place.folder)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .filter_map(|entry| Some((entry.file_name().into_string().ok().filter(|name| !name.starts_with('.'))?, entry.path())))
-        .collect();
-    let mut found = known::records(&place.folder, folders);
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    let at_home = |name: &str, record: &Record| record.folder == name && record.project_id == place.project;
-    let mut ids: HashSet<String> = found.iter().filter(|(name, _, record)| at_home(name, record)).map(|(.., record)| record.id.clone()).collect();
-    let items = found.into_iter().map(|(name, path, mut record)| {
-        let renamed = !record.id.is_empty() && record.project_id == place.project;
-        if !at_home(&name, &record) && !(renamed && ids.insert(record.id.clone())) {
-            record.id = derived(&record, place, &name);
-            record.seen.clear();
-        }
-        (record.folder, record.project_id) = (name, place.project.clone());
-        Item { record, folder: path, write: place.write }
-    });
-    items.collect()
-}
-
-fn all(places: &[Place]) -> Vec<Item> {
-    places.iter().flat_map(scan).collect()
-}
-
-fn readable(user: &str) -> Result<Vec<Item>, Error> {
-    let places = {
-        let _guard = projects::lock();
-        places(user)?
-    };
-    Ok(all(&places))
+/// Every item of the machine
+fn scan() -> Vec<Item> {
+    let root = root();
+    let entries = std::fs::read_dir(&root).into_iter().flatten().flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+    let folders = entries.filter_map(|entry| Some((entry.file_name().into_string().ok().filter(|name| names::is_id(name))?, entry.path()))).collect();
+    known::records(&root, folders).into_iter().map(|(folder, record)| Item { record, folder }).collect()
 }
 
 #[derive(Default)]
 pub struct Filter {
     pub project: Option<String>,
-    /// Only the user's own items without a project
+    /// Only items without a project the user may open
     pub personal: bool,
     pub kind: Option<Kind>,
     pub starred: Option<bool>,
@@ -340,7 +287,7 @@ pub struct Page {
 /// item in between moves nothing.
 pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     let query = filter.query.as_deref().map(|text| text.trim().to_lowercase()).unwrap_or_default();
-    let mut items = readable(&viewer.user)?;
+    let mut items = viewer.all();
     items.retain(|Item { record: r, .. }| {
         let mark = r.mark(&viewer.user);
         r.deleted.is_some() == filter.trash
@@ -369,4 +316,3 @@ pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     items.truncate(filter.limit);
     Ok(Page { items, total, next })
 }
-
