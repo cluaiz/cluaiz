@@ -49,7 +49,7 @@ async fn offered(service: &Service) -> Result<Option<(Vec<Offered>, Snapshot)>, 
     let mut candidates = Vec::new();
     for file in store.list().map_err(|error| CepError::unavailable("automation_storage", error.to_string()))? {
         let Ok(automation) = file.automation.clone() else { continue };
-        let settings = store.settings(&file.name).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+        let Some(settings) = Service::settings_of(&store, &file.name).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))? else { continue };
         if settings["enabled"].as_bool() != Some(true) {
             continue;
         }

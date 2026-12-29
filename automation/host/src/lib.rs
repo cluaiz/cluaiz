@@ -25,6 +25,8 @@ mod test_job_functions;
 mod test_new_paths;
 #[cfg(test)]
 mod test_project_org;
+#[cfg(test)]
+mod test_saved_things;
 mod tools;
 mod triggers;
 mod webhook;

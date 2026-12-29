@@ -49,6 +49,12 @@ automation, and nobody else's. `service.rs::launch` refuses a run whose owner ma
 project (`saver_has_no_access`). A saved connection of the machine is used only by the runs of the
 machine's own user. A run nobody waits for is a task of its owner.
 
+**Settings that cannot be read** (cut off or empty) stop only their own automation: `service.rs::settings_of` names
+them in `system.info` (`automation_settings`), the list goes on and shows the problem `settings_unreadable`, no
+trigger starts the automation, and nothing writes over them. `test_saved_things.rs` checks this, whose each saved
+thing is and who made it, and a stop in the middle of a write, in files and SQLite, and in Postgres and MongoDB when
+`CLUAIZ_TEST_SAVED_POSTGRES_URL` and `CLUAIZ_TEST_SAVED_MONGODB_URL` name a server.
+
 Database restores write definitions into the matching project and JSON state into the matching automation session. Unknown projects, foreign owners and conflicting formats stop the copy.
 For an offline files-to-database copy, the Automation extension exports native definitions and
 saved state for registered and open projects and folders already recorded in its settings. It uses

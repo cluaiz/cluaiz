@@ -4,6 +4,7 @@
 use crate::catalog::Snapshot;
 use crate::engine::EngineDoor;
 use crate::folders::{self, Places};
+use cluaiz_agents::memory::unreadable;
 use cluaiz_api::AppState;
 use cluaiz_automation::journal::{self, Paths, RunStatus};
 use cluaiz_automation::permissions;
@@ -16,6 +17,9 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::Semaphore;
+
+/// The kind of a saved automation's settings in `unreadable`
+const SETTINGS: &str = "automation_settings";
 
 /// A run's task is kept this long after it starts (the run record stays on disk regardless)
 const RUN_TASK_TTL_MS: u64 = 24 * 60 * 60 * 1000;
@@ -154,6 +158,23 @@ impl Service {
         match store.settings(name)?["made_by"].as_str() {
             Some(user) => Ok(user.to_string()),
             None => Ok(crate::runs::project_owner(&store.scope_text())),
+        }
+    }
+
+    /// What is saved about an automation: whether it is on, what it may use, who saved it. None: it is there and
+    /// cannot be read (`unreadable` names it); the automation then does not start by itself, and the others go on
+    pub fn settings_of(store: &Store, name: &str) -> std::io::Result<Option<Value>> {
+        let id = format!("{}/{name}", store.scope_text());
+        match store.settings(name) {
+            Ok(settings) => {
+                unreadable::forget(SETTINGS, &id);
+                Ok(Some(settings))
+            }
+            Err(error) if error.get_ref().is_some_and(|inner| inner.is::<serde_json::Error>()) => {
+                unreadable::name(SETTINGS, &id);
+                Ok(None)
+            }
+            Err(error) => Err(error),
         }
     }
 

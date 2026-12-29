@@ -188,7 +188,8 @@ pub fn confirm(call: &Call, what: &str, wanted: &Value, before: &Value, project:
 
 /// The summary of `automations.get`, `automations.list` and `automations.save`
 pub fn summary(service: &Service, user: &str, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Result<Value, CepError> {
-    let settings = store.settings(&file.name).map_err(|error| io("cannot read automation settings", error))?;
+    let known = Service::settings_of(store, &file.name).map_err(|error| io("cannot read automation settings", error))?;
+    let (unread, settings) = (known.is_none(), known.unwrap_or_default());
     let mut out = json!({
         "name": file.name,
         "project": display(&store.project),
@@ -212,6 +213,10 @@ pub fn summary(service: &Service, user: &str, store: &Store, file: &AutomationFi
             out["enabled"] = json!(false);
             out["problems"] = json!([problem]);
         }
+    }
+    if unread {
+        let problem = Problem::error("settings_unreadable", "", "what is saved about this automation (on or off, its permissions) cannot be read, so it does not start by itself");
+        out["problems"] = json!([problem]);
     }
     let last = journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.into_iter().find(|r| r.project == store.project_text());
     let last = seen_by(user, last.into_iter().collect())?.pop();
