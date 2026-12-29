@@ -177,7 +177,9 @@ mod tests {
             "properties": { "kind": { "enum": ["bug", "feature"] }, "days": { "type": "integer", "minimum": 1, "maximum": 90 } } });
         assert!(validate(&json!({ "kind": "bug", "days": 7 }), &schema).is_empty());
         let errors = validate(&json!({ "kind": "other", "days": 0, "x": 1 }), &schema);
-        let paths: Vec<&str> = errors.iter().map(|e| e.path.as_str()).collect();
+        let mut paths: Vec<&str> = errors.iter().map(|e| e.path.as_str()).collect();
+        // The order is that of the schema's keys: as written when serde_json is built to keep it
+        paths.sort();
         assert_eq!(paths, vec!["/days", "/kind", "/x"]);
         assert_eq!(validate(&json!({}), &schema)[0].path, "/kind");
         assert!(check_schema(&json!({ "type": "text" })).is_err());
