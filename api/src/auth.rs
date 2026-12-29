@@ -15,7 +15,7 @@ use crate::state::AppState;
 
 /// Who sent a request, as the auth middleware found it (a request extension). The session token, the
 /// native pipe and any request while API authentication is off are the owner; a key from
-/// `permission.json` is the user `u_token_<name>` (owner decision 2026-12-04). Auth on/off and which
+/// `permission.json` signs in the user it names (`ApiToken::user_id`). Auth on/off and which
 /// tokens are valid are unchanged.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Caller {
@@ -25,10 +25,11 @@ pub enum Caller {
     Oidc(String),
 }
 
-/// A request signed in with an API key: the key's name and what it may call
+/// A request signed in with an API key: the key's name, its user and what it may call
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeyCaller {
     pub name: String,
+    pub user: String,
     /// Empty: every scope (as before per-key scopes)
     pub scopes: Vec<cluaiz_cep::Scope>,
     /// Empty: every CEP method group
@@ -36,13 +37,9 @@ pub struct KeyCaller {
 }
 
 impl KeyCaller {
-    pub fn named(name: &str) -> Self {
-        Self { name: name.to_string(), scopes: Vec::new(), groups: Vec::new() }
-    }
-
     pub fn of(key: &cluaiz_security::ApiToken) -> Self {
         let scopes = cluaiz_cep::Scope::ALL.into_iter().filter(|s| key.scopes.iter().any(|k| k == s.name())).collect();
-        Self { name: key.name.clone(), scopes, groups: key.groups.clone() }
+        Self { name: key.name.clone(), user: key.user_id(), scopes, groups: key.groups.clone() }
     }
 }
 
@@ -59,6 +56,7 @@ impl Caller {
             Caller::Token(key) => cluaiz_cep::Principal {
                 groups: (!key.groups.is_empty()).then(|| key.groups.clone()),
                 id: format!("token:{}", key.name),
+                user: self.user(),
                 scopes: if key.scopes.is_empty() { cluaiz_cep::Scope::ALL.to_vec() } else { key.scopes.clone() },
                 roots: None,
                 on_denied: cluaiz_cep::OnDenied::Error,
@@ -66,8 +64,8 @@ impl Caller {
             },
             Caller::Oidc(user) => cluaiz_cep::Principal {
                 groups: None,
-                // `user_of` makes `u_oidc_<hash>` of this again
                 id: format!("oidc:{}", user.trim_start_matches("u_oidc_")),
+                user: self.user(),
                 scopes: cluaiz_cep::Scope::ALL.to_vec(),
                 roots: None,
                 on_denied: cluaiz_cep::OnDenied::Error,
@@ -76,11 +74,11 @@ impl Caller {
         }
     }
 
-    /// The memory user: `u_owner`, or `u_token_<name>` (the same rule as CEP `user_of`)
+    /// The memory user of the request; its principal has the same one
     pub fn user(&self) -> String {
         match self {
             Caller::Owner => cluaiz_agents::memory::directory::LOCAL_USER.to_string(),
-            Caller::Token(key) => format!("u_token_{}", key.name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(54).collect::<String>()),
+            Caller::Token(key) => key.user.clone(),
             Caller::Oidc(user) => user.clone(),
         }
     }
@@ -257,14 +255,20 @@ mod tests {
         let owner = Caller::Owner.principal();
         assert!(owner.owner);
         assert_eq!(Caller::Owner.user(), "u_owner");
-        let key = Caller::Token(KeyCaller::named("ci-bot"));
+        let saved = |name: &str, user: Option<&str>| {
+            let key: cluaiz_security::ApiToken = serde_json::from_value(serde_json::json!({ "name": name, "user": user })).unwrap();
+            Caller::Token(KeyCaller::of(&key))
+        };
+        let key = saved("ci-bot", Some("u_0123456789abcdef"));
         let principal = key.principal();
         assert_eq!((principal.id.as_str(), principal.owner), ("token:ci-bot", false));
         assert!(principal.allow(cluaiz_cep::Scope::Admin, true).is_err(), "owner-only methods are refused");
         assert!(principal.allow(cluaiz_cep::Scope::Write, false).is_ok());
-        assert_eq!(key.user(), "u_token_ci_bot");
+        assert_eq!((key.user().as_str(), principal.user.as_str()), ("u_0123456789abcdef", "u_0123456789abcdef"));
+        // A key saved without its user
+        assert_eq!(saved("ci-bot", None).user(), "u_token_ci_bot");
         // A key limited to read and the models group
-        let limited = Caller::Token(KeyCaller { name: "r".into(), scopes: vec![cluaiz_cep::Scope::Read], groups: vec!["models".into()] }).principal();
+        let limited = Caller::Token(KeyCaller { name: "r".into(), user: "u_r".into(), scopes: vec![cluaiz_cep::Scope::Read], groups: vec!["models".into()] }).principal();
         assert!(limited.allow(cluaiz_cep::Scope::Write, false).is_err());
         assert!(limited.allows_method("models.list") && !limited.allows_method("fs.read"));
         let person = Caller::Oidc("u_oidc_0123456789abcdef".into());

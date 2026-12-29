@@ -43,10 +43,15 @@ pub enum OnDenied {
     Ask,
 }
 
+/// The user of the machine's own caller
+pub const LOCAL_USER: &str = "u_owner";
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Principal {
     /// "owner", "token:<name>", "extension:<id>", "mcp"
     pub id: String,
+    /// The memory user the caller is: what it makes belongs to this user, and it sees what this user may see
+    pub user: String,
     pub scopes: Vec<Scope>,
     /// Folders `fs.*` may touch; `None` = anywhere (the user)
     pub roots: Option<Vec<PathBuf>>,
@@ -62,7 +67,7 @@ impl Principal {
     /// The person at the machine: the session token, the native pipe, the in-process library, or
     /// any caller while API authentication is off (the user's setting)
     pub fn owner() -> Self {
-        Self { id: "owner".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: true, groups: None }
+        Self { id: "owner".into(), user: LOCAL_USER.into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: true, groups: None }
     }
 
     pub fn has(&self, scope: Scope) -> bool {
@@ -78,13 +83,6 @@ impl Principal {
             return Err(CepError::forbidden(scope.name()));
         }
         Ok(())
-    }
-
-    /// The memory user the caller is: None for the owner, else its own user (`u_token_<name>`), so
-    /// it never sees what is the owner's
-    pub fn user(&self) -> Option<String> {
-        let id = self.id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(60).collect::<String>();
-        (!self.owner).then(|| format!("u_{id}"))
     }
 
     /// Whether the method `method` is in one of the allowed groups
@@ -107,15 +105,10 @@ mod tests {
     use super::*;
     use crate::error::FORBIDDEN;
 
-    #[test]
-    fn only_the_owner_is_not_a_user_of_its_own() {
-        assert_eq!(Principal::owner().user(), None);
-        assert_eq!(token(&[Scope::Read], &[]).user().as_deref(), Some("u_token_t"));
-    }
-
     fn token(scopes: &[Scope], roots: &[&str]) -> Principal {
         Principal { groups: None,
             id: "token:t".into(),
+            user: "u_t".into(),
             scopes: scopes.to_vec(),
             roots: Some(roots.iter().map(PathBuf::from).collect()),
             on_denied: OnDenied::Error,

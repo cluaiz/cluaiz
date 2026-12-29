@@ -7,7 +7,7 @@ use std::{fs, path::Path};
 
 fn reader(root: &Path) -> Principal {
     Principal { groups: None,
-        id: "token:roots-contract".into(),
+        id: "token:roots-contract".into(), user: "u_token_roots_contract".into(),
         scopes: vec![Scope::Read],
         roots: Some(vec![fs::canonicalize(root).unwrap()]),
         on_denied: OnDenied::Error,

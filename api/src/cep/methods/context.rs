@@ -57,7 +57,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 request.session_id = Some(p.chat_id);
                 request.preview = true;
                 // As in the chat route: what a request may see is what its caller may see
-                request.caller_user = Some(call.principal.user().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string()));
+                request.caller_user = Some(call.principal.user.clone());
                 chat::engine_history(&mut request);
                 let request_id = format!("preview-{}", uuid::Uuid::new_v4().simple());
                 match PreparedChatContext::prepare(&ctx.state, &request, &request_id, None).await {

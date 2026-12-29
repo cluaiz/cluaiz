@@ -20,6 +20,6 @@ pub use approval::ApprovalStore;
 pub use closed::Closed;
 pub use dispatch::{Audit, AuditEntry, Engine, Limits};
 pub use error::CepError;
-pub use principal::{OnDenied, Principal, Scope};
+pub use principal::{OnDenied, Principal, Scope, LOCAL_USER};
 pub use registry::{Call, ErrorDoc, Execution, Meta, NoParams, Registry};
 pub use task::{Progress, TaskHandle, TaskStore};

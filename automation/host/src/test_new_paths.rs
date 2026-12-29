@@ -305,7 +305,7 @@ async fn other_caller(w: &World) -> Result<()> {
     let (folder, real, other) = (w.inside.join("asked"), w.outside.join("real"), w.outside.join("other"));
     link(&real, &folder)?;
     let params = json!({"automation":World::automation("asked", &folder, json!(["write"])),"project":w.project,"permissions_confirmed":true});
-    let who = Arc::new(Principal { id: "token:bot".into(), owner: false, ..Principal::owner() });
+    let who = Arc::new(Principal { id: "token:bot".into(), user: "u_token_bot".into(), owner: false, ..Principal::owner() });
     let save = |approval: Option<String>| {
         let ctx = CallCtx { state: w.state.clone(), remote: false };
         let meta = envelope::Meta { approval, ..Default::default() };

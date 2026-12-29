@@ -146,7 +146,7 @@ async fn project(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<PathB
     if !dir.is_dir() {
         return Err(roots::invalid("path", "The project folder must be a directory"));
     }
-    let user = call.principal.user().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
+    let user = call.principal.user.clone();
     if !cluaiz_agents::workspace::sources::may_add(&user, &dir) {
         return Err(CepError::forbidden("project"));
     }

@@ -11,4 +11,5 @@ pub mod permission_schema;
 pub mod audit;
 
 pub use permission_schema::{PermissionSchema, ApiAuth, ApiToken, ExecPolicy, SlotConfig, ModelSelection, SecurityModeInfo, OS_SANDBOX_MODES, SECURITY_MODES, chat_security_mode};
+pub use cluaiz_cep::LOCAL_USER;
 pub use api_keys::{KeySources, KEY_PREFIX, hash_key, hint_of, parse_expiry, EXPIRY_DAYS};

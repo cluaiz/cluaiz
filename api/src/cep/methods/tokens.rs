@@ -1,12 +1,13 @@
 //! `tokens.*`: the API keys in permission.json. Keys and auth on/off are the user's settings;
-//! these methods never turn auth on or off. Each key has a name and acts as its own user
-//! `u_token_<name>`; only the owner manages keys (owner decision 2026-12-04).
+//! these methods never turn auth on or off. Each key has a name and signs in the user it
+//! names: a new one, or one that has a key already. Only the owner manages keys.
 //!
 //! `auth.key_storage` decides how a new key is kept: `plain` (default; `tokens.show` can show it again)
 //! or `hash` (only its SHA-256 and a hint; the key is in the `tokens.create` / `tokens.rotate` reply
 //! once and never again).
 
 use crate::cep::CallCtx;
+use cluaiz_agents::memory::directory;
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use cluaiz_core::{KeyStorage, RateWindow, Settings};
 use cluaiz_security::api_keys::{parse_expiry, ApiAuth, ApiToken, KeySources, EXPIRY_DAYS};
@@ -49,10 +50,12 @@ struct KeyRules {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Create {
-    /// The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`.
-    /// Default: the first free `key<N>`
+    /// The key's name: 1 to 40 letters, digits, - or _, unique. Default: the first free `key<N>`
     #[serde(default)]
     name: Option<String>,
+    /// The user the key signs in: the `user` of another key, or an id of `users.list`. Default: a new user
+    #[serde(default)]
+    user: Option<String>,
     #[serde(flatten)]
     rules: KeyRules,
 }
@@ -147,6 +150,21 @@ fn keys(auth: &ApiAuth) -> Value {
     json!({ "tokens": tokens, "api_auth_required": auth.required, "key_storage": settings.key_storage })
 }
 
+/// The user of a new key: `wanted`, which must be known and not the owner, or a new one of the key's name
+async fn user_for(wanted: Option<String>, name: &str, auth: &ApiAuth) -> Result<String, CepError> {
+    auth.free(name).map_err(bad)?;
+    let has_key = wanted.as_ref().is_some_and(|user| auth.tokens.iter().any(|key| key.user_id() == *user));
+    let name = name.to_string();
+    let found = tokio::task::spawn_blocking(move || match wanted {
+        Some(user) if user == directory::LOCAL_USER => Ok(None),
+        Some(user) => Ok((has_key || directory::user(&user)?.is_some()).then_some(user)),
+        None => directory::new_user(&name).map(|user| Some(user.id)),
+    });
+    let found = found.await.map_err(|_| CepError::internal("tokens"))?;
+    let found = found.map_err(|e: anyhow::Error| CepError::unavailable("store_unavailable", format!("{e:#}")))?;
+    found.ok_or_else(|| bad("`user` is the user of another key or an id of users.list, and not the owner"))
+}
+
 fn save_error(e: impl std::fmt::Display) -> CepError {
     CepError::unavailable("settings_not_saved", format!("permission.json could not be saved: {e}"))
 }
@@ -159,7 +177,7 @@ fn target_of(index: Option<usize>, token: Option<String>) -> Result<String, CepE
     }
 }
 
-const SHOWN: &str = r#"{ "name": "ci-bot", "hint": "sk-cluaiz-…9a1f", "stored": "hash", "created_at": "2026-12-06T10:00:00+00:00", "expires_at": null, "expired": false, "last_used_at": null, "sources": "any", "scopes": [], "groups": [], "rate_limits": null, "limits": [] }"#;
+const SHOWN: &str = r#"{ "name": "ci-bot", "user": "u_3f9ac01d5e7b2468", "hint": "sk-cluaiz-…9a1f", "stored": "hash", "created_at": "2026-12-06T10:00:00+00:00", "expires_at": null, "expired": false, "last_used_at": null, "sources": "any", "scopes": [], "groups": [], "rate_limits": null, "limits": [] }"#;
 
 fn shown() -> Value {
     serde_json::from_str(SHOWN).unwrap_or_default()
@@ -169,7 +187,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "tokens.list",
-            Meta::new(Scope::Admin, "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself").owner_only().no_mcp().example(
+            Meta::new(Scope::Admin, "The API keys (name, user, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself").owner_only().no_mcp().example(
                 json!({}),
                 json!({ "tokens": [shown()], "api_auth_required": false, "key_storage": "hash" }),
             ),
@@ -182,11 +200,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .no_mcp()
                 .idempotent(false)
                 .error(-32005, "token_limit", "There are `auth.max_api_keys` keys already: revoke one first or raise the setting")
-                .error(-32602, "invalid_params", "The name, expiry, sources, a scope, a group or a limit is not valid")
+                .error(-32602, "invalid_params", "The name, user, expiry, sources, a scope, a group or a limit is not valid")
                 .error(-32010, "settings_not_saved", "permission.json could not be written")
                 .example(
                 json!({ "name": "ci-bot", "expires_in_days": 30, "sources": "loopback", "scopes": ["read"] }),
-                json!({ "token": "sk-cluaiz-1f0c…", "name": "ci-bot", "user": "u_token_ci_bot", "tokens": [shown()], "api_auth_required": false, "key_storage": "hash" }),
+                json!({ "token": "sk-cluaiz-1f0c…", "name": "ci-bot", "user": "u_3f9ac01d5e7b2468", "tokens": [shown()], "api_auth_required": false, "key_storage": "hash" }),
             ),
             |ctx: CallCtx, _: Call, p: Create| async move {
                 let mut schema = ctx.state.permission_schema.read().await.clone();
@@ -199,12 +217,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let now = chrono::Utc::now();
                 let mut key = ApiToken::new(&name, &token, settings.key_storage, now);
                 apply(p.rules, &mut key, now)?;
+                let user = user_for(p.user, &name, &schema.api_auth).await?;
+                key.user = Some(user.clone());
                 schema.api_auth.add(key).map_err(bad)?;
                 schema.api_auth.sanitize_tokens();
                 schema.save().map_err(save_error)?;
                 let mut reply = keys(&schema.api_auth);
                 reply["token"] = json!(token);
-                reply["user"] = json!(crate::auth::Caller::Token(crate::auth::KeyCaller::named(&name)).user());
+                reply["user"] = json!(user);
                 reply["name"] = json!(name);
                 *ctx.state.permission_schema.write().await = schema;
                 Ok(reply)
@@ -261,6 +281,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     }
                     (days, at) => expiry(days, at, now)?,
                 };
+                key.user = Some(old.user_id());
                 key.sources = old.sources;
                 key.scopes = old.scopes;
                 key.groups = old.groups;

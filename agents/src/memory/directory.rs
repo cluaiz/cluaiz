@@ -25,7 +25,7 @@ use super::backends::records;
 use cluaiz_core::later::saved;
 
 /// The person at the machine
-pub const LOCAL_USER: &str = "u_owner";
+pub use cluaiz_security::LOCAL_USER;
 /// Days an organisation stays readable after `orgs.delete` when its settings name no other number
 pub const DEFAULT_DELETE_AFTER_DAYS: i64 = 30;
 pub const MAX_RULES_BYTES: usize = 256 * 1024;
@@ -199,6 +199,14 @@ fn list_primary<T: serde::de::DeserializeOwned>(kind: &str, dir: PathBuf, file: 
 pub fn user(id: &str) -> Result<Option<User>> {
     if !valid_id(id) { return Ok(None); }
     read_primary("user", id, users_dir().join(id).join("user.json"))
+}
+
+/// A new user. The id is made here once: it says nothing about the person and is never given again
+pub fn new_user(name: &str) -> Result<User> {
+    let part: String = uuid::Uuid::new_v4().simple().to_string().chars().take(16).collect();
+    let id = format!("u_{part}");
+    save_user(&User { id: id.clone(), name: name.to_string(), created: now(), ..Default::default() })?;
+    ensure_user(&id)
 }
 
 /// The user, made with its personal organisation the first time it is asked for

@@ -44,6 +44,51 @@ fn a_personal_organisation_is_made_only_for_its_user() -> Result<()> {
 }
 
 #[test]
+fn a_key_signs_in_a_person_and_is_not_one() -> Result<()> {
+    isolated("a_key_signs_in_a_person_and_is_not_one", |w| async move {
+        let text = |value: &Value, name: &str| value[name].as_str().unwrap_or_default().to_string();
+        let new = |params: Value| w.ok(OWNER, "tokens.create", params);
+        let sees = |key: String, chat: String| {
+            let w = &w;
+            async move { anyhow::Ok(w.ok(&key, "sessions.list", json!({})).await?.to_string().contains(&chat)) }
+        };
+        // A key saved without its user is who it was
+        assert_eq!(w.ok(OWNER, "tokens.list", json!({})).await?["tokens"][0]["user"], ANN);
+        let first = new(json!({ "name": "a-b" })).await?;
+        let chat = w.chat(&text(&first, "token"), None).await?;
+        let mut users = vec![text(&first, "user").to_lowercase()];
+        for name in ["a_b", "A-b"] {
+            let other = new(json!({ "name": name })).await?;
+            assert!(!sees(text(&other, "token"), chat.clone()).await?, "{name}");
+            users.push(text(&other, "user").to_lowercase());
+        }
+        users.sort();
+        users.dedup();
+        assert_eq!(users.len(), 3, "{users:?}");
+        let listed = w.ok(OWNER, "tokens.list", json!({})).await?["tokens"].clone();
+        let user_of = |name: &str| listed.as_array().and_then(|all| all.iter().find(|key| key["name"] == name)).map(|key| text(key, "user"));
+        assert_eq!(user_of("a-b"), Some(text(&first, "user")));
+        for name in ["a_b", "A-b"] {
+            w.ok(OWNER, "tokens.revoke", json!({ "token": name })).await?;
+        }
+
+        for user in [directory::LOCAL_USER, "u_nobody", ""] {
+            assert_eq!(w.no(OWNER, "tokens.create", json!({ "name": "phone", "user": user })).await?, "invalid_params", "{user}");
+        }
+        let second = new(json!({ "name": "phone", "user": user_of("a-b") })).await?;
+        assert!(sees(text(&second, "token"), chat.clone()).await?);
+        let rotated = w.ok(OWNER, "tokens.rotate", json!({ "token": "phone" })).await?;
+        assert!(sees(text(&rotated, "token"), chat.clone()).await?);
+
+        // The name of a removed key is free again; what the old person had is not
+        w.ok(OWNER, "tokens.revoke", json!({ "token": "a-b" })).await?;
+        let again = new(json!({ "name": "a-b" })).await?;
+        assert!(!sees(text(&again, "token"), chat).await?);
+        Ok(())
+    })
+}
+
+#[test]
 fn a_search_over_other_chats_is_the_callers() -> Result<()> {
     isolated("a_search_over_other_chats_is_the_callers", |w| async move {
         let chat = shared(&w).await?;

@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself"
+summary: "The API keys (name, user, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -39,7 +39,8 @@ response: |
           "rate_limits": null,
           "scopes": [],
           "sources": "any",
-          "stored": "hash"
+          "stored": "hash",
+          "user": "u_3f9ac01d5e7b2468"
         }
       ]
     }
@@ -55,7 +56,8 @@ Each entry has:
 
 | Field | Meaning |
 |---|---|
-| `name` | The key's name; the key acts as the user `u_token_<name>` |
+| `name` | The key's name |
+| `user` | The user the key signs in; several keys may name one user |
 | `hint` | The prefix and the last 4 characters, such as `sk-cluaiz-…9a1f` |
 | `stored` | `plain` (can be shown with `tokens.show`) or `hash` (cannot be shown again) |
 | `created_at`, `expires_at`, `expired` | RFC 3339 times; `expires_at` null means no expiry |

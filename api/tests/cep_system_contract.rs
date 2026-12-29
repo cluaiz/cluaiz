@@ -90,7 +90,7 @@ async fn test_plan_path_roots_and_storage_write_scope_are_checked() -> Result<()
         workspace.path().to_owned(),
     ));
     let principal = Arc::new(Principal { groups: None,
-        id: "token:system-contract".into(),
+        id: "token:system-contract".into(), user: "u_token_system_contract".into(),
         scopes: vec![Scope::Read],
         roots: Some(vec![std::fs::canonicalize(workspace.path())?]),
         on_denied: OnDenied::Error,

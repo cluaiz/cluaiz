@@ -27,7 +27,7 @@ from the App settings screen.
 | `api_host` | `0.0.0.0` | Address the server listens on. The `CLUAIZ_HOST` environment variable wins |
 | `connection_protocol` | `http` | Shown by `cluaiz serve` |
 | `api_auth.required` | `false` | `true`: every request needs a bearer token (the session token or an API key) |
-| `api_auth.tokens` | `[]` | API keys, at most 5, each `{ "name": "ci-bot", "token": "sk-cluaiz-…" }` (`cluaiz token create --name ci-bot`, `list`, `remove`). Each key acts as its own user `u_token_<name>`: it sees its own sessions and what is shared with it, not the owner's |
+| `api_auth.tokens` | `[]` | API keys, at most 5, each `{ "name": "ci-bot", "token": "sk-cluaiz-…" }` (`cluaiz token create --name ci-bot`, `list`, `remove`). A key also saves the `user` it signs in: a new one for each key, or one that has a key already (`--user`). A user sees its own sessions and what is shared with it, not the owner's |
 | `agent_security_mode` | `sandboxed` | Approval rule for tool calls, used by the App, the API chat and the terminal agent: `full_access`, `sandboxed` (workspace-gated) or `strict` |
 | `exec.allow_shell` | `false` | CEP `system.exec` also accepts a shell line, not only a program with arguments |
 | `exec.without_approval` | `false` | CEP `system.exec` runs without the owner's approval of each call |

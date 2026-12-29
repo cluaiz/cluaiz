@@ -47,7 +47,7 @@ The engine accepts two types of cryptographic Bearer tokens via the standard `Au
 
 1. **User / Server API Keys (`sk-cluaiz-...`):**
    * Configured in `permission.json` under `api_auth.tokens`, each with a name (`{ "name", "token" }`).
-   * Each key acts as its own user `u_token_<name>`: its sessions, organisations and sharing are its own, and owner-only methods (keys, approvals, storage rules, the user list) are refused. The session token and requests while authentication is off are the owner.
+   * Each key saves the id of the user it signs in, made once with the user and not from the key's name; several keys may name one user. The user's sessions, organisations and sharing are the user's own, and owner-only methods (keys, approvals, storage rules, the user list) are refused. The session token and requests while authentication is off are the owner.
    * Created with `cluaiz token`, or in the App's Settings.
    * Used by external scripts, remote web apps, SDKs, and cURL clients.
 2. **Local Session Token (`session.token`):**

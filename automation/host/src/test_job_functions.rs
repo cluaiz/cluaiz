@@ -191,7 +191,7 @@ impl World {
 }
 fn key(name: &str, scopes: &[Scope], groups: Option<&[&str]>) -> Arc<Principal> {
     let groups = groups.map(|g| g.iter().map(|g| g.to_string()).collect());
-    Arc::new(Principal { id: format!("token:{name}"), scopes: scopes.to_vec(), owner: false, groups, ..Principal::owner() })
+    Arc::new(Principal { id: format!("token:{name}"), user: format!("u_token_{name}"), scopes: scopes.to_vec(), owner: false, groups, ..Principal::owner() })
 }
 fn flow(name: &str) -> String {
     OK.replace("\"greet\"", &format!("\"{name}\""))

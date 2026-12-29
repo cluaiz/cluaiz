@@ -14315,7 +14315,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The name, expiry, sources, a scope, a group or a limit is not valid"
+          "message": "The name, user, expiry, sources, a scope, a group or a limit is not valid"
         },
         {
           "code": -32010,
@@ -14368,10 +14368,11 @@
                   "rate_limits": null,
                   "scopes": [],
                   "sources": "any",
-                  "stored": "hash"
+                  "stored": "hash",
+                  "user": "u_3f9ac01d5e7b2468"
                 }
               ],
-              "user": "u_token_ci_bot"
+              "user": "u_3f9ac01d5e7b2468"
             }
           }
         }
@@ -14425,7 +14426,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`.\nDefault: the first free `key<N>`",
+            "description": "The key's name: 1 to 40 letters, digits, - or _, unique. Default: the first free `key<N>`",
             "type": [
               "string",
               "null"
@@ -14467,6 +14468,18 @@
           "schema": {
             "default": null,
             "description": "`any` (default, from every address the Engine listens on) or `loopback` (only from this machine)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The user the key signs in: the `user` of another key, or an id of `users.list`. Default: a new user",
             "type": [
               "string",
               "null"
@@ -14514,7 +14527,8 @@
                   "rate_limits": null,
                   "scopes": [],
                   "sources": "any",
-                  "stored": "hash"
+                  "stored": "hash",
+                  "user": "u_3f9ac01d5e7b2468"
                 }
               ]
             }
@@ -14530,7 +14544,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
+      "summary": "The API keys (name, user, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -14683,7 +14697,8 @@
                   "rate_limits": null,
                   "scopes": [],
                   "sources": "any",
-                  "stored": "hash"
+                  "stored": "hash",
+                  "user": "u_3f9ac01d5e7b2468"
                 }
               ]
             }

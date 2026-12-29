@@ -106,7 +106,7 @@ async fn jobs_start_up_to_the_limit_and_only_for_the_user_of_the_chat() {
     let engine = Engine::new(registry, ApprovalStore::new(Duration::from_secs(60)), TaskStore::new(32, 600_000, 600_000), Limits::default(), "Test", "0");
     let ctx = CallCtx { state: Arc::new(crate::AppState::new_test_state(std::env::temp_dir())), remote: false };
     let me = Arc::new(Principal::owner());
-    let you = Arc::new(Principal { id: "token:you".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: false, groups: None });
+    let you = Arc::new(Principal { id: "token:you".into(), user: "u_token_you".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: false, groups: None });
     let ask = async |who: &Arc<Principal>, method: &str, params: Value| {
         engine.invoke(ctx.clone(), who.clone(), method, params.as_object().unwrap().clone(), CallMeta::default()).await
     };

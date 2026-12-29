@@ -332,7 +332,7 @@ async fn test_tools_install_task_files_settings_cache_execution_and_boundaries()
     assert_eq!(files["truncated"], true);
     assert_eq!(files["skipped"], 1);
     let principal = Arc::new(Principal { groups: None,
-        id: "token:tool-contract".into(),
+        id: "token:tool-contract".into(), user: "u_token_tool_contract".into(),
         scopes: vec![Scope::Read, Scope::Write, Scope::Exec],
         roots: Some(vec![workspace.path().canonicalize()?]),
         on_denied: OnDenied::Error,

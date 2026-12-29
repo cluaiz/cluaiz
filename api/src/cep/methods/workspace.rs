@@ -69,7 +69,7 @@ async fn scan(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<Workspac
     if !dir.is_dir() {
         return Err(roots::invalid("path", "The project folder must be a directory"));
     }
-    let user = call.principal.user().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
+    let user = call.principal.user.clone();
     let mut workspace = Workspace::for_folder_as(&dir, &[], &user);
     // A linked project's sources are in the Cluaiz home, which may be outside the caller's roots
     workspace.sources.items.retain(|source| call.principal.within_roots(&source.folder));

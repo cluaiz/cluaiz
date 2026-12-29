@@ -95,7 +95,7 @@ fn engine(log: Arc<Log>) -> Engine<()> {
 
 fn token(scopes: &[Scope], on_denied: OnDenied) -> Arc<Principal> {
     Arc::new(Principal { groups: None,
-        id: "extension:e".into(),
+        id: "extension:e".into(), user: "u_extension_e".into(),
         scopes: scopes.to_vec(),
         roots: Some(vec![PathBuf::from("/work")]),
         on_denied,

@@ -1331,7 +1331,7 @@
  },
  {
   "title": "tokens.list",
-  "description": "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
+  "description": "The API keys (name, user, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.list.md",
   "metadata": true

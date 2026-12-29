@@ -30,7 +30,7 @@ params:
   - name: "name"
     type: "string | null"
     req: false
-    desc: "The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`. Default: the first free `key<N>`"
+    desc: "The key's name: 1 to 40 letters, digits, - or _, unique. Default: the first free `key<N>`"
     example: "ci-bot"
   - name: "rate_limits"
     type: "array | null"
@@ -47,6 +47,11 @@ params:
     req: false
     desc: "`any` (default, from every address the Engine listens on) or `loopback` (only from this machine)"
     example: "loopback"
+  - name: "user"
+    type: "string | null"
+    req: false
+    desc: "The user the key signs in: the `user` of another key, or an id of `users.list`. Default: a new user"
+    example: null
 request_payload: |
   {
     "id": 1,
@@ -83,10 +88,11 @@ response: |
           "rate_limits": null,
           "scopes": [],
           "sources": "any",
-          "stored": "hash"
+          "stored": "hash",
+          "user": "u_3f9ac01d5e7b2468"
         }
       ],
-      "user": "u_token_ci_bot"
+      "user": "u_3f9ac01d5e7b2468"
     }
   }
 errors:
@@ -95,7 +101,7 @@ errors:
     when: "There are `auth.max_api_keys` keys already: revoke one first or raise the setting"
   - code: -32602
     type: "invalid_params"
-    when: "The name, expiry, sources, a scope, a group or a limit is not valid"
+    when: "The name, user, expiry, sources, a scope, a group or a limit is not valid"
   - code: -32010
     type: "settings_not_saved"
     when: "permission.json could not be written"
@@ -109,7 +115,8 @@ Makes a new named API key. The key is in this reply (`token`). With `auth.key_st
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `name` | first free `key<N>` | 1 to 40 letters, digits, `-` or `_`, unique. The key acts as the user `u_token_<name>` |
+| `name` | first free `key<N>` | 1 to 40 letters, digits, `-` or `_`, unique. The name is the key's, not the person's: a removed key's name can be used again and reaches nothing of the old one |
+| `user` | a new user | The user the key signs in. Send the `user` of another key (`tokens.list`) or an id of `users.list` to give the same person a second key; both see the same chats. The owner's user is refused |
 | `expires_in_days` | no expiry | 7, 30 or 90 |
 | `expires_at` | no expiry | Or a custom expiry: RFC 3339, or `YYYY-MM-DD` (the end of that day, UTC). Must be in the future. Not together with `expires_in_days` |
 | `sources` | `any` | `loopback`: only requests from this machine are accepted (others get HTTP 403 `source_not_allowed`) |
@@ -150,7 +157,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 2. Make a new random key and take `name`, or the next free name
 3. Apply the expiry, sources, scopes, groups and limits that were sent; a value that is not valid is refused with `invalid_params`
 4. Store the key in `permission.json` (as a SHA-256 hash, or plain when `auth.key_storage` is `plain`)
-5. Return the new key, its name, the user it acts as (`u_token_<name>`) and the key list
+5. Return the new key, its name, the user it signs in and the key list
 
 ```mermaid
 flowchart TD
@@ -159,7 +166,7 @@ flowchart TD
     P0 --> P1["Make a new random key and take name, or the next free name"]
     P1 --> P2["Apply the expiry, sources, scopes, groups and limits that were …"]
     P2 --> P3["Store the key in permission.json (as a SHA-256 hash, or plain when …"]
-    P3 --> P4["Return the new key, its name, the user it acts as (u_token_<name>) …"]
+    P3 --> P4["Return the new key, its name, the user it signs in …"]
     P4 --> R["JSON-RPC result or error"]
 ```
 

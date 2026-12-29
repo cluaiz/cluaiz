@@ -77,7 +77,7 @@ cluaiz model set-chat gemma4:e2b
 | `cluaiz permission lazy-load on\|off` | Load the chat model on first use, or at server start |
 | `cluaiz token session` | The owner session token (from `session.token`, new on every Engine start) |
 | `cluaiz token show` (`--all`) | The active API token and whether auth is on |
-| `cluaiz token create` | New `sk-cluaiz-…` API key (at most 5) |
+| `cluaiz token create` | New `sk-cluaiz-…` API key (at most 5) for a new user; `--user <id>` for one that has a key |
 | `cluaiz token list` (`ls`) | All API keys |
 | `cluaiz token remove <token>` (`rm`) | Remove a key by its full text or its suffix |
 

@@ -41,7 +41,7 @@ async fn websites_are_read_without_a_plugin_for_the_owner_and_not_for_a_key() ->
         Ok(serde_json::from_slice(&engine.call(ctx.clone(), Arc::new(principal.clone()), &request).await.context("reply")?)?)
     };
     let owner = Principal::owner();
-    let key = Principal { groups: None, id: "token:ci".into(), scopes: vec![Scope::Read, Scope::Exec], roots: None, on_denied: OnDenied::Error, owner: false };
+    let key = Principal { groups: None, id: "token:ci".into(), user: "u_token_ci".into(), scopes: vec![Scope::Read, Scope::Exec], roots: None, on_denied: OnDenied::Error, owner: false };
     for method in ["web.crawl", "web.read"] {
         // The network checks answer: no plugin is asked for, and a private address is not reached
         let private = call(&owner, method, json!({ "url": "https://127.0.0.1/" })).await?;

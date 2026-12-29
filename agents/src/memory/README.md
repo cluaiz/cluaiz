@@ -615,7 +615,7 @@ port 8011; write-up with every number in
   is its own user (below).
 
 Run 102 (2026-12-04, Windows 11, isolated homes, port 8011,
-`test/cloud/runs/2026-12-04-run102-run101-fixes/`): two named keys are `u_token_alice` and `u_token_bob`;
+`test/cloud/runs/2026-12-04-run102-run101-fixes/`): two named keys were `u_token_alice` and `u_token_bob`;
 bob gets `session_not_found` for alice's `share: owner` session (read, write, chat request, not listed) and
 reads her `share: org` session after `orgs.add_member`; the session token and requests without a key
 (auth off) are `u_owner` (28 checks, 0 failed).

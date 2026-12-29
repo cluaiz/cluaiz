@@ -2,7 +2,7 @@
 //! The route sits behind the auth middleware like every other route, so the user's
 //! `api_auth.required` setting decides who gets here (decision D9). The middleware also names the
 //! caller (`auth::Caller`): the session token, or anyone while authentication is off, is the owner; an
-//! API key is its own user `u_token_<name>` (owner decision 2026-12-04).
+//! API key signs in the user it names.
 
 use super::CallCtx;
 use crate::state::AppState;

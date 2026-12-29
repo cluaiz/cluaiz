@@ -70,7 +70,7 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
             roots.push(root);
         }
     }
-    Principal { groups: None, id: format!("automation:{}", run.automation), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
+    Principal { groups: None, id: format!("automation:{}", run.automation), user: format!("u_automation_{}", run.automation.replace(|c: char| !c.is_ascii_alphanumeric(), "_")), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
 }
 
 /// A CEP error as a step error, with its `data` kept in `details`

@@ -24,13 +24,16 @@ pub enum KeySources {
     Loopback,
 }
 
-/// One API key and the name of the user it acts as (`u_token_<name>`). Exactly one of `token` (stored
+/// One API key and the user it signs in. Exactly one of `token` (stored
 /// plain) and `hash` (lowercase hex SHA-256 of the key) is set.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ApiToken {
     /// 1 to 40 letters, digits, `-` or `_`; unique among the keys
     pub name: String,
+    /// The user's id, made with the user; several keys may name one user. Read it with [`ApiToken::user_id`]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -97,6 +100,7 @@ impl ApiToken {
         };
         Self {
             name: name.to_string(),
+            user: None,
             token,
             hash,
             hint: hint_of(key),
@@ -107,6 +111,12 @@ impl ApiToken {
             groups: Vec::new(),
             rate_limits: None,
         }
+    }
+
+    /// The user the key signs in: the one place that says so
+    pub fn user_id(&self) -> String {
+        // A key saved without its user is the one its name stood for
+        self.user.clone().unwrap_or_else(|| format!("u_token_{}", self.name.replace(|c: char| !c.is_ascii_alphanumeric(), "_")))
     }
 
     /// The hint, also for a plain key saved before hints existed
@@ -147,6 +157,7 @@ impl ApiToken {
     pub fn public(&self, last_used_at: Option<&str>, now: DateTime<Utc>) -> serde_json::Value {
         serde_json::json!({
             "name": self.name,
+            "user": self.user_id(),
             "hint": self.shown_hint(),
             "stored": if self.hash.is_some() { "hash" } else { "plain" },
             "created_at": self.created_at,
@@ -211,14 +222,20 @@ impl ApiAuth {
         (1..).map(|n| format!("key{n}")).find(|name| self.tokens.iter().all(|t| &t.name != name)).unwrap_or_default()
     }
 
-    /// Adds a key; its name must be valid and unused
-    pub fn add(&mut self, token: ApiToken) -> Result<(), &'static str> {
-        if !Self::valid_name(&token.name) {
+    /// Whether a new key may have this name: it must be valid and unused
+    pub fn free(&self, name: &str) -> Result<(), &'static str> {
+        if !Self::valid_name(name) {
             return Err("A key name is 1 to 40 letters, digits, - or _");
         }
-        if self.tokens.iter().any(|t| t.name == token.name) {
+        if self.tokens.iter().any(|t| t.name == name) {
             return Err("A key with this name exists already");
         }
+        Ok(())
+    }
+
+    /// Adds a key; see [`Self::free`]
+    pub fn add(&mut self, token: ApiToken) -> Result<(), &'static str> {
+        self.free(&token.name)?;
         self.tokens.push(token);
         Ok(())
     }

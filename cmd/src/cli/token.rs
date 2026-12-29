@@ -16,11 +16,14 @@ pub enum TokenCommand {
         #[arg(short, long)]
         all: bool,
     },
-    /// Create a new API key; it acts as its own user u_token_<name>
+    /// Create a new API key for a new user, or for one that has a key already
     Create {
         /// The key's name (1 to 40 letters, digits, - or _); default: the first free key<N>
         #[arg(long)]
         name: Option<String>,
+        /// The user the key signs in, as `cluaiz token list` shows it; default: a new user
+        #[arg(long)]
+        user: Option<String>,
     },
     /// List the keys (name, hint, expiry)
     #[command(alias = "ls")]
@@ -58,7 +61,7 @@ fn line(idx: usize, key: &cluaiz_security::ApiToken, full: bool) {
     };
     let stored = if key.hash.is_some() { "hash" } else { "plain" };
     let expiry = key.expires_at.as_deref().unwrap_or("never");
-    println!("    {}. {}  {}  (stored {stored}, expires {expiry})", idx + 1, key.name, shown.bold().green());
+    println!("    {}. {}  {}  (user {}, stored {stored}, expires {expiry})", idx + 1, key.name, shown.bold().green(), key.user_id());
 }
 
 pub fn execute(command: TokenCommand) {
@@ -83,13 +86,21 @@ pub fn execute(command: TokenCommand) {
             }
             println!("  Auth Guard: {guard}\n");
         }
-        TokenCommand::Create { name } => {
+        TokenCommand::Create { name, user } => {
             if schema.api_auth.tokens.len() >= settings.max_api_keys {
                 fail(format!("maximum of {} API keys reached (setting auth.max_api_keys); remove one first", settings.max_api_keys));
             }
             let token = cluaiz_security::ApiAuth::generate_token();
             let name = name.map(|n| n.trim().to_string()).unwrap_or_else(|| schema.api_auth.next_name());
-            let key = cluaiz_security::ApiToken::new(&name, &token, settings.key_storage, chrono::Utc::now());
+            if let Err(e) = schema.api_auth.free(&name) {
+                fail(e);
+            }
+            if user.as_ref().is_some_and(|user| !schema.api_auth.tokens.iter().any(|key| key.user_id() == *user)) {
+                fail("no key signs in this user; see 'cluaiz token list'");
+            }
+            let user = user.unwrap_or_else(|| cluaiz_agents::memory::directory::new_user(&name).unwrap_or_else(|e| fail(e)).id);
+            let mut key = cluaiz_security::ApiToken::new(&name, &token, settings.key_storage, chrono::Utc::now());
+            key.user = Some(user.clone());
             if let Err(e) = schema.api_auth.add(key) {
                 fail(e);
             }
@@ -97,7 +108,7 @@ pub fn execute(command: TokenCommand) {
             if let Err(e) = schema.save() {
                 fail(e);
             }
-            println!("\n  New API key ({name}): {}", token.bold().green());
+            println!("\n  New API key ({name}, user {user}): {}", token.bold().green());
             if settings.key_storage == cluaiz_core::KeyStorage::Hash {
                 println!("  Copy it now: it is stored as a hash and is not shown again.");
             }

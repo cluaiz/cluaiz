@@ -76,7 +76,7 @@ async fn sources_are_listed_and_read_for_the_owner_and_hidden_from_a_key() -> Re
     assert_eq!(call(&owner, "workspace.item", json!({ "name": "shop", "kind": "page" })).await?["error"]["code"], -32602);
 
     // A key is its own user: it learns nothing of the sources
-    let key = Principal { groups: None, id: "token:ci".into(), scopes: vec![Scope::Read], roots: None, on_denied: OnDenied::Error, owner: false };
+    let key = Principal { groups: None, id: "token:ci".into(), user: "u_token_ci".into(), scopes: vec![Scope::Read], roots: None, on_denied: OnDenied::Error, owner: false };
     let seen = call(&key, "workspace.index", json!({})).await?;
     assert_eq!(seen["result"]["sources"], json!([]), "{seen}");
     let refused = call(&key, "workspace.item", json!({ "name": "Help/refund" })).await?;

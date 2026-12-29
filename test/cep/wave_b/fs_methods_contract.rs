@@ -63,7 +63,7 @@ impl Fixture {
 
     fn principal(&self, scopes: Vec<Scope>) -> Arc<Principal> {
         Arc::new(Principal { groups: None,
-            id: "token:fs-contract".into(),
+            id: "token:fs-contract".into(), user: "u_token_fs_contract".into(),
             scopes,
             roots: Some(vec![fs::canonicalize(self.root.path()).unwrap()]),
             on_denied: OnDenied::Error,

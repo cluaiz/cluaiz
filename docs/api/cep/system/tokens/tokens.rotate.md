@@ -63,7 +63,8 @@ response: |
           "rate_limits": null,
           "scopes": [],
           "sources": "any",
-          "stored": "hash"
+          "stored": "hash",
+          "user": "u_3f9ac01d5e7b2468"
         }
       ]
     }
