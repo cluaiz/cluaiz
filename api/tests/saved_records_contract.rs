@@ -126,3 +126,27 @@ fn settings_that_cannot_be_read_are_named_and_kept_when_one_is_changed() -> Resu
     assert!(reply.status.success(), "{} {}", String::from_utf8_lossy(&reply.stdout), String::from_utf8_lossy(&reply.stderr));
     Ok(())
 }
+
+/// The broken file is taken away while the Engine runs: a setting can still be saved
+#[test]
+fn settings_can_be_saved_after_the_broken_file_was_deleted() -> Result<()> {
+    const TEST: &str = "settings_can_be_saved_after_the_broken_file_was_deleted";
+    if std::env::var(CHILD).as_deref() == Ok(TEST) {
+        return tokio::runtime::Runtime::new()?.block_on(async {
+            let w = World::new().await?;
+            assert_eq!(named(&w).await?, json!([{ "kind": "settings", "id": "settings.json" }]));
+            let file = w.home.join("config/settings.json");
+            std::fs::remove_file(&file)?;
+            w.ok(OWNER, "config.set", json!({ "section": "artifacts", "patch": { "keep_versions": 11 } })).await?;
+            assert!(std::fs::read_to_string(&file)?.contains("\"keep_versions\": 11"));
+            assert_eq!(named(&w).await?, json!([]));
+            Ok(())
+        });
+    }
+    let home = tempfile::tempdir()?;
+    std::fs::create_dir_all(home.path().join("config"))?;
+    std::fs::write(home.path().join("config/settings.json"), "{ cut")?;
+    let reply = child(TEST, home.path())?.output()?;
+    assert!(reply.status.success(), "{} {}", String::from_utf8_lossy(&reply.stdout), String::from_utf8_lossy(&reply.stderr));
+    Ok(())
+}

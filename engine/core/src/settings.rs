@@ -761,7 +761,7 @@ impl Settings {
         env.ensure_config_dir()?;
         let path = env.config_dir().join("settings.json");
         let content = serde_json::to_string_pretty(&new_settings)?;
-        if Self::unreadable() {
+        if Self::unreadable() && path.exists() {
             std::fs::copy(&path, path.with_extension("json.broken"))?;
         }
         std::fs::write(&path, content)?;
