@@ -77,7 +77,7 @@ what you build.
 | **Tools** | Skills, plugins and MCP servers from the [cluaiz-tools](https://github.com/cluaiz/cluaiz-tools) registry, with permission levels, approvals and an audit log | [Tools](docs/engine/tools.md) |
 | **Memory and projects** | Project rules, notes kept between conversations that become memory only when you confirm them, and a view of what reached the model | [Chat memory](docs/api/inference/chat_completions.md) |
 | **Your data in your database** | Sessions, notes, agents, projects and automations in files, SQLite, Postgres, MySQL or MongoDB; copy between stores and switch at any time | [Storage](docs/engine/storage.md) |
-| **Websites, APIs and artifacts** | Pages of a website read as text a project can keep, HTTP APIs with their saved keys, called after your approval, and the files a chat makes, with versions and a Trash | [Read a page](docs/api/cep/filesystem/web/web.read.md), [Artifacts](docs/api/cep/filesystem/artifacts/artifacts.save.md) |
+| **Websites, APIs and artifacts** | Pages of a website read as text a project can keep, HTTP APIs with their saved keys, called after your approval, and the files a chat makes, with versions | [Read a page](docs/api/cep/filesystem/web/web.read.md), [Artifacts](docs/api/cep/filesystem/artifacts/artifacts.save.md) |
 | **Teams on one Engine** | Users and organisations with roles, API keys that are their own users, and `serving.slots` to answer several requests at once on one model | [Users and keys](docs/api/README.md#authentication--token-security), [Many requests at once](docs/api/inference/chat_completions.md#many-requests-at-once) |
 | **Workflows** | Reusable flows the Engine runs by hand or on schedule, file and webhook triggers | [Automation](docs/automation/README.md) |
 
