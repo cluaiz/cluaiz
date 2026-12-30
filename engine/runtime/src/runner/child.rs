@@ -355,9 +355,14 @@ mod tests {
             text
         });
         let stop = async {
-            tokio::time::sleep(Duration::from_millis(400)).await;
+            // As long as it takes: a short sleep of the generation is ten times longer on some machines
+            let enough = 2 * WINDOW as u64 + 64;
+            for _ in 0..500 {
+                if made.load(Ordering::SeqCst) > enough { break }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
             let before = made.load(Ordering::SeqCst);
-            assert!(before > 2 * WINDOW as u64 + 64, "the generation waits for the client after {before} pieces");
+            assert!(before > enough, "the generation waits for the client after {before} pieces");
             running.cancel.store(true, Ordering::SeqCst);
             running.stopped.notify_one();
             let text = tokio::time::timeout(Duration::from_secs(5), generation).await.expect("the stop did not reach the generation").unwrap();

@@ -324,9 +324,16 @@ async fn a_stop_in_the_middle_of_a_write_leaves_them_whole() -> Result<()> {
     let it = Things::make(&store).await?;
     let ids = json!({ "project": it.project, "chat": it.chat, "ann": it.ann });
     let mut before = it.lines()?.len();
-    for wait in [1500u64, 1730, 1910] {
+    let written = || agents::get(&it.chat, "raman").ok().flatten().map(|agent| agent.instructions);
+    for wait in [300u64, 530, 710] {
+        let earlier = written();
         let mut writer = std::process::Command::new(std::env::current_exe()?).args([&format!("test_saved_things::{TEST}"), "--exact"])
             .env(WRITER, ids.to_string()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn()?;
+        // From its first write on: a slow machine needs seconds to start the program
+        for _ in 0..600 {
+            if written() != earlier { break }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
         tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
         assert!(writer.try_wait()?.is_none(), "{store}: it was still writing");
         writer.kill()?;

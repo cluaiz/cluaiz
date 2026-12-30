@@ -48,6 +48,9 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             uuid::Uuid::new_v4().simple()
         ));
         std::fs::create_dir_all(&root)?;
+        // The folder for temporary files is a link on macOS; the Engine keeps its folders by their real path
+        #[cfg(unix)]
+        let root = root.canonicalize()?;
         for (phase, home) in [
             ("create", "a"),
             ("edit", "b"),

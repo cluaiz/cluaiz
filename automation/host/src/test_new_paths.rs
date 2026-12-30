@@ -96,6 +96,9 @@ async fn a_confirmed_path_is_granted_only_where_it_led() -> Result<()> {
         // A process of its own: the home and the installed extensions are the same for a whole process
         let root = std::env::temp_dir().join(format!("pathtest-{}", uuid::Uuid::new_v4().simple()));
         std::fs::create_dir_all(root.join("home/config"))?;
+        // The folder for temporary files is a link on macOS, and a place behind a link is asked about
+        #[cfg(unix)]
+        let root = root.canonicalize()?;
         let output = std::process::Command::new(std::env::current_exe()?)
             .args([NAME, "--exact", "--nocapture"])
             .env("CLUAIZ_HOME", root.join("home"))

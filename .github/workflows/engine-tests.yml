@@ -82,6 +82,7 @@ jobs:
       # share state in one process, so they follow with one thread
       - name: Tests of every crate
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 60 # a test that waits for ever ends here, and "What failed" names it
         run: >
           cargo test --release --locked --no-default-features ${{ matrix.features }} --no-fail-fast --workspace
           --exclude cluaiz-ffi --exclude plugin_testing --exclude cluaiz-cep --exclude cmd
@@ -131,6 +132,9 @@ jobs:
       - name: What failed
         if: failure()
         run: |
-          grep -aE '^error|^test .*FAILED|panicked at|^FAIL |^AssertionError|undefined|not found|differences|did not start' "$RUNNER_TEMP/checks.log" \
+          # The last lines name the test file and the test that a stopped step was in
+          tail -n 8 "$RUNNER_TEMP/checks.log" | cut -c1-200 > "$RUNNER_TEMP/last.txt"
+          grep -aE '^error|has been running for over|^test .*FAILED|panicked at|^FAIL |^AssertionError|undefined|not found|differences|did not start' "$RUNNER_TEMP/checks.log" \
             | grep -av '\.\.\. ok$' | cut -c1-300 | sort -u | head -60 > "$RUNNER_TEMP/failed.txt" || true
+          { echo "-- last lines"; cat "$RUNNER_TEMP/last.txt"; } >> "$RUNNER_TEMP/failed.txt"
           echo "::error title=What failed::$(sed 's/%/%25/g' "$RUNNER_TEMP/failed.txt" | awk '{printf "%s%%0A", $0}')"
