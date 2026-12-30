@@ -2506,6 +2506,13 @@
   "metadata": true
  },
  {
+  "title": "Saved homes of released Engines",
+  "description": "Homes filled by a released Engine; a check opens each with the Engine of today and compares what every person sees.",
+  "kind": "readme",
+  "path": "test/cep/saved_home/README.md",
+  "metadata": true
+ },
+ {
   "title": "test/cep/waveb",
   "description": "Tests of the fs, web, workspace, system, storage, models and tools CEP methods.",
   "kind": "readme",

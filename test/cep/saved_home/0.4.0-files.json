@@ -1,0 +1,2791 @@
+{
+ "ids": {
+  "artifacts.list": [
+   "a_15c47d6236294bfdb96949f9ebfdbab5",
+   "a_3b64c84f12274cf8bafccbb2096a731e",
+   "a_78788cc71598463aac5c709d61bd1bd0",
+   "a_88157605c5f04da4a9567ad702c86381",
+   "a_b2f09bfa8e12476d9319ec88458bcc6c",
+   "a_e0c0589c790745149565c3de4e1f56bb"
+  ],
+  "day": [
+   "2026-12-30"
+  ],
+  "notes.list": [
+   "n:1",
+   "n:2",
+   "n:3",
+   "n:4",
+   "n:5",
+   "n:6"
+  ],
+  "projects.list": [
+   "project-of-ann-443f0f",
+   "project-of-bob-3de4d3",
+   "project-of-owner-9a2fbd"
+  ],
+  "sessions.list": [
+   "auto_6d881454_personal-check",
+   "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+   "auto_770aa19e_project-check",
+   "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+   "s_20261230_061519_afri",
+   "s_20261230_061519_afri/agents/raman",
+   "s_20261230_061519_c33r",
+   "s_20261230_061519_pa1b",
+   "s_20261230_061519_r8lg"
+  ]
+ },
+ "keys": {
+  "ann": "sk-cluaiz-26966cb130e749cbbc0ca9efb468cca7",
+  "bob": "sk-cluaiz-8505a93783f0439ea4d5ecf3e2c5e443",
+  "reader": "sk-cluaiz-d1a0e34463a2423eb790c01039779197"
+ },
+ "seen": {
+  "ann": {
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.210Z",
+     "extension": "md",
+     "id": "a_3b64c84f12274cf8bafccbb2096a731e",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-ann-443f0f",
+     "session_id": "s_20261230_061519_pa1b",
+     "size": 6,
+     "starred": true,
+     "title": "Page of ann",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.214Z",
+     "version": 2
+    },
+    "text": "# One\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.210Z",
+      "extension": "md",
+      "made_by": "u_8d8d17a952e045c0",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.214Z",
+      "extension": "md",
+      "made_by": "u_8d8d17a952e045c0",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 2": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.210Z",
+     "extension": "md",
+     "id": "a_3b64c84f12274cf8bafccbb2096a731e",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-ann-443f0f",
+     "session_id": "s_20261230_061519_pa1b",
+     "size": 6,
+     "starred": true,
+     "title": "Page of ann",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.214Z",
+     "version": 2
+    },
+    "text": "# Two\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.210Z",
+      "extension": "md",
+      "made_by": "u_8d8d17a952e045c0",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.214Z",
+      "extension": "md",
+      "made_by": "u_8d8d17a952e045c0",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.221Z",
+     "extension": "png",
+     "id": "a_e0c0589c790745149565c3de4e1f56bb",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-ann-443f0f",
+     "session_id": "s_20261230_061519_pa1b",
+     "size": 70,
+     "starred": false,
+     "title": "Picture of ann",
+     "type": "picture",
+     "updated": "2026-12-30T06:15:19.221Z",
+     "version": 1
+    },
+    "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.221Z",
+      "extension": "png",
+      "made_by": "u_8d8d17a952e045c0",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 70
+     }
+    ]
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifacts.list": {
+    "artifacts": [
+     {
+      "created": "2026-12-30T06:15:19.221Z",
+      "extension": "png",
+      "id": "a_e0c0589c790745149565c3de4e1f56bb",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-ann-443f0f",
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 70,
+      "starred": false,
+      "title": "Picture of ann",
+      "type": "picture",
+      "updated": "2026-12-30T06:15:19.221Z",
+      "version": 1
+     },
+     {
+      "created": "2026-12-30T06:15:19.210Z",
+      "extension": "md",
+      "id": "a_3b64c84f12274cf8bafccbb2096a731e",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-ann-443f0f",
+      "session_id": "s_20261230_061519_pa1b",
+      "size": 6,
+      "starred": true,
+      "title": "Page of ann",
+      "type": "document",
+      "updated": "2026-12-30T06:15:19.214Z",
+      "version": 2
+     }
+    ],
+    "next": null,
+    "total": 2
+   },
+   "automations project-of-ann-443f0f": {
+    "automations": []
+   },
+   "automations project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "automations.list": {
+    "refused": "project_not_found"
+   },
+   "automations.runs": {
+    "next": null,
+    "runs": []
+   },
+   "events auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_pa1b": {
+    "events": [
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "id": "ev_35d26194c064415e8c478469fe5708a0",
+      "key": "h:2468cc1d9214868a",
+      "kind": "message",
+      "pos": 0,
+      "role": "user",
+      "seq": 1,
+      "session": "s_20261230_061519_pa1b",
+      "source": "client",
+      "text": "The code of ann is HARBOUR-3.",
+      "ts": "2026-12-30T06:15:19.198Z",
+      "v": 1,
+      "workspace": "<home>/workspace/project-of-ann"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_31d2ef18bb7640e799a7531a919044c5",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 2,
+      "session": "s_20261230_061519_pa1b",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.202Z",
+      "v": 1
+     },
+     {
+      "id": "ev_d1ee0b3a7ee7427da3f556f37bebf2bf",
+      "kind": "document",
+      "ref": "handbook.txt",
+      "seq": 3,
+      "session": "s_20261230_061519_pa1b",
+      "text": "Twenty days of leave a year.",
+      "ts": "2026-12-30T06:15:19.226Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_pa1b",
+    "skipped_lines": 0,
+    "total": 3
+   },
+   "events s_20261230_061519_r8lg": {
+    "events": [
+     {
+      "author": {
+       "user": "u_owner"
+      },
+      "id": "ev_ad99544936fd4942b88e9db3b1b0fa82",
+      "key": "h:532a314b56e75615",
+      "kind": "message",
+      "pos": 0,
+      "role": "user",
+      "seq": 1,
+      "session": "s_20261230_061519_r8lg",
+      "source": "client",
+      "text": "The meeting is at nine.",
+      "ts": "2026-12-30T06:15:19.273Z",
+      "v": 1,
+      "workspace": "<home>/workspace"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_a06b12ea371e4eeda9c4aa368b74c19c",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 2,
+      "session": "s_20261230_061519_r8lg",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.276Z",
+      "v": 1
+     },
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "id": "ev_78221aa99f1342d587c73057f12a67e6",
+      "key": "h:cb84894f1b0c9c6f",
+      "kind": "message.edited",
+      "pos": 0,
+      "role": "user",
+      "seq": 3,
+      "session": "s_20261230_061519_r8lg",
+      "source": "client",
+      "supersedes": "ev_ad99544936fd4942b88e9db3b1b0fa82",
+      "text": "I bring the plan.",
+      "ts": "2026-12-30T06:15:19.280Z",
+      "v": 1,
+      "workspace": "<home>/workspace"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_399889cbca4344a0950b1c868ff48a36",
+      "kind": "message.retracted",
+      "pos": 1,
+      "retracts": "ev_a06b12ea371e4eeda9c4aa368b74c19c",
+      "seq": 4,
+      "session": "s_20261230_061519_r8lg",
+      "ts": "2026-12-30T06:15:19.280Z",
+      "v": 1
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_5dc4e144edb64e9d816440a4c48a307e",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 5,
+      "session": "s_20261230_061519_r8lg",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.284Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_r8lg",
+    "skipped_lines": 0,
+    "total": 5
+   },
+   "files auto_6d881454_personal-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri/agents/raman": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_c33r": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_pa1b": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_r8lg": {
+    "refused": "invalid_params"
+   },
+   "header auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_pa1b": {
+    "created": "2026-12-30T06:15:19.195Z",
+    "id": "s_20261230_061519_pa1b",
+    "kind": "chat",
+    "last_seq": 3,
+    "org_id": "org_u_8d8d17a952e045c0",
+    "owner": "u_8d8d17a952e045c0",
+    "project_id": "project-of-ann-443f0f",
+    "title": "Chat of ann",
+    "updated": "2026-12-30T06:15:19.227Z"
+   },
+   "header s_20261230_061519_r8lg": {
+    "created": "2026-12-30T06:15:19.269Z",
+    "id": "s_20261230_061519_r8lg",
+    "kind": "chat",
+    "last_seq": 5,
+    "org_id": "org_harbour-team",
+    "owner": "u_owner",
+    "share": "org",
+    "title": "Shared chat",
+    "updated": "2026-12-30T06:15:19.285Z"
+   },
+   "messages auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_pa1b": {
+    "messages": [
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "date": 1798611319198,
+      "id": "engine-message:0",
+      "sender": "user",
+      "text": "The code of ann is HARBOUR-3.",
+      "time": ""
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "date": 1798611319202,
+      "id": "engine-message:1",
+      "model": "mock/writer",
+      "sender": "assistant",
+      "text": "Noted.",
+      "time": ""
+     }
+    ],
+    "session_id": "s_20261230_061519_pa1b",
+    "total": 2
+   },
+   "messages s_20261230_061519_r8lg": {
+    "messages": [
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "date": 1798611319280,
+      "id": "engine-message:0",
+      "sender": "user",
+      "text": "I bring the plan.",
+      "time": ""
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "date": 1798611319284,
+      "id": "engine-message:1",
+      "model": "mock/writer",
+      "sender": "assistant",
+      "text": "Noted.",
+      "time": ""
+     }
+    ],
+    "session_id": "s_20261230_061519_r8lg",
+    "total": 2
+   },
+   "notes.list": {
+    "notes": [
+     {
+      "by": "user",
+      "id": "n:3",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_8d8d17a952e045c0",
+      "owner": null,
+      "pinned": false,
+      "scope": "global",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "ann drinks tea, global",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     },
+     {
+      "by": "user",
+      "id": "n:4",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_8d8d17a952e045c0",
+      "owner": "s_20261230_061519_pa1b",
+      "pinned": false,
+      "scope": "chat",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "ann drinks tea, chat",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     }
+    ],
+    "workspace": "<home>/workspace"
+   },
+   "orgs.list": {
+    "orgs": [
+     {
+      "created": "2026-12-30T06:15:19.146Z",
+      "id": "org_harbour-team",
+      "members": [
+       {
+        "role": "member",
+        "user": "u_8d8d17a952e045c0"
+       }
+      ],
+      "name": "Harbour team",
+      "owner": "u_owner",
+      "personal": false,
+      "settings": {}
+     },
+     {
+      "created": "2026-12-30T06:15:19.114Z",
+      "id": "org_u_8d8d17a952e045c0",
+      "members": [],
+      "name": "ann (personal)",
+      "owner": "u_8d8d17a952e045c0",
+      "personal": true,
+      "settings": {}
+     }
+    ]
+   },
+   "project project-of-ann-443f0f": {
+    "created": "2026-12-30T06:15:19.193Z",
+    "folder": "<home>/workspace/project-of-ann",
+    "id": "project-of-ann-443f0f",
+    "kind": "dedicated",
+    "name": "Project of ann",
+    "org_id": "org_u_8d8d17a952e045c0",
+    "owner": "u_8d8d17a952e045c0",
+    "revision": 1,
+    "updated": "2026-12-30T06:15:19.193Z",
+    "work_dir": "<home>/workspace/project-of-ann"
+   },
+   "project project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "project project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "projects.list": {
+    "projects": [
+     {
+      "created": "2026-12-30T06:15:19.193Z",
+      "folder": "<home>/workspace/project-of-ann",
+      "id": "project-of-ann-443f0f",
+      "kind": "dedicated",
+      "name": "Project of ann",
+      "org_id": "org_u_8d8d17a952e045c0",
+      "owner": "u_8d8d17a952e045c0",
+      "revision": 1,
+      "updated": "2026-12-30T06:15:19.193Z",
+      "work_dir": "<home>/workspace/project-of-ann"
+     }
+    ],
+    "root": "<home>/workspace"
+   },
+   "sessions.list": {
+    "sessions": [
+     {
+      "created": "2026-12-30T06:15:19.269Z",
+      "id": "s_20261230_061519_r8lg",
+      "kind": "chat",
+      "last_seq": 5,
+      "org_id": "org_harbour-team",
+      "owner": "u_owner",
+      "share": "org",
+      "title": "Shared chat",
+      "updated": "2026-12-30T06:15:19.285Z"
+     },
+     {
+      "created": "2026-12-30T06:15:19.195Z",
+      "id": "s_20261230_061519_pa1b",
+      "kind": "chat",
+      "last_seq": 3,
+      "org_id": "org_u_8d8d17a952e045c0",
+      "owner": "u_8d8d17a952e045c0",
+      "project_id": "project-of-ann-443f0f",
+      "title": "Chat of ann",
+      "updated": "2026-12-30T06:15:19.227Z"
+     }
+    ],
+    "total": 2
+   },
+   "users.me": {
+    "orgs": [
+     {
+      "deleting_after": null,
+      "id": "org_harbour-team",
+      "name": "Harbour team",
+      "personal": false,
+      "role": "member"
+     },
+     {
+      "deleting_after": null,
+      "id": "org_u_8d8d17a952e045c0",
+      "name": "ann (personal)",
+      "personal": true,
+      "role": "owner"
+     }
+    ],
+    "user": {
+     "created": "2026-12-30T06:15:19.108Z",
+     "id": "u_8d8d17a952e045c0",
+     "name": "ann"
+    },
+    "working_org": "org_u_8d8d17a952e045c0"
+   }
+  },
+  "bob": {
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.258Z",
+     "extension": "png",
+     "id": "a_78788cc71598463aac5c709d61bd1bd0",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-bob-3de4d3",
+     "session_id": "s_20261230_061519_c33r",
+     "size": 70,
+     "starred": false,
+     "title": "Picture of bob",
+     "type": "picture",
+     "updated": "2026-12-30T06:15:19.258Z",
+     "version": 1
+    },
+    "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.258Z",
+      "extension": "png",
+      "made_by": "u_f5af21d6369f4fba",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_c33r",
+      "size": 70
+     }
+    ]
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.247Z",
+     "extension": "md",
+     "id": "a_88157605c5f04da4a9567ad702c86381",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-bob-3de4d3",
+     "session_id": "s_20261230_061519_c33r",
+     "size": 6,
+     "starred": true,
+     "title": "Page of bob",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.251Z",
+     "version": 2
+    },
+    "text": "# One\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.247Z",
+      "extension": "md",
+      "made_by": "u_f5af21d6369f4fba",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_c33r",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.251Z",
+      "extension": "md",
+      "made_by": "u_f5af21d6369f4fba",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_c33r",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 2": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.247Z",
+     "extension": "md",
+     "id": "a_88157605c5f04da4a9567ad702c86381",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-bob-3de4d3",
+     "session_id": "s_20261230_061519_c33r",
+     "size": 6,
+     "starred": true,
+     "title": "Page of bob",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.251Z",
+     "version": 2
+    },
+    "text": "# Two\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.247Z",
+      "extension": "md",
+      "made_by": "u_f5af21d6369f4fba",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_c33r",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.251Z",
+      "extension": "md",
+      "made_by": "u_f5af21d6369f4fba",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_c33r",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifacts.list": {
+    "artifacts": [
+     {
+      "created": "2026-12-30T06:15:19.258Z",
+      "extension": "png",
+      "id": "a_78788cc71598463aac5c709d61bd1bd0",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-bob-3de4d3",
+      "session_id": "s_20261230_061519_c33r",
+      "size": 70,
+      "starred": false,
+      "title": "Picture of bob",
+      "type": "picture",
+      "updated": "2026-12-30T06:15:19.258Z",
+      "version": 1
+     },
+     {
+      "created": "2026-12-30T06:15:19.247Z",
+      "extension": "md",
+      "id": "a_88157605c5f04da4a9567ad702c86381",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-bob-3de4d3",
+      "session_id": "s_20261230_061519_c33r",
+      "size": 6,
+      "starred": true,
+      "title": "Page of bob",
+      "type": "document",
+      "updated": "2026-12-30T06:15:19.251Z",
+      "version": 2
+     }
+    ],
+    "next": null,
+    "total": 2
+   },
+   "automations project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-bob-3de4d3": {
+    "automations": []
+   },
+   "automations project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "automations.list": {
+    "refused": "project_not_found"
+   },
+   "automations.runs": {
+    "next": null,
+    "runs": []
+   },
+   "events auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_c33r": {
+    "events": [
+     {
+      "author": {
+       "user": "u_f5af21d6369f4fba"
+      },
+      "id": "ev_019dd2e4089f4d11b7e8c1180992bcfd",
+      "key": "h:473d138f96103668",
+      "kind": "message",
+      "pos": 0,
+      "role": "user",
+      "seq": 1,
+      "session": "s_20261230_061519_c33r",
+      "source": "client",
+      "text": "The code of bob is HARBOUR-3.",
+      "ts": "2026-12-30T06:15:19.235Z",
+      "v": 1,
+      "workspace": "<home>/workspace/project-of-bob"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_892c8b2916c145ad83d00a4583634066",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 2,
+      "session": "s_20261230_061519_c33r",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.238Z",
+      "v": 1
+     },
+     {
+      "id": "ev_ef9ad7f644fd4b0bb77708a064f1772e",
+      "kind": "document",
+      "ref": "handbook.txt",
+      "seq": 3,
+      "session": "s_20261230_061519_c33r",
+      "text": "Twenty days of leave a year.",
+      "ts": "2026-12-30T06:15:19.263Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_c33r",
+    "skipped_lines": 0,
+    "total": 3
+   },
+   "events s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "files auto_6d881454_personal-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri/agents/raman": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_c33r": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_pa1b": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_r8lg": {
+    "refused": "invalid_params"
+   },
+   "header auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_c33r": {
+    "created": "2026-12-30T06:15:19.232Z",
+    "id": "s_20261230_061519_c33r",
+    "kind": "chat",
+    "last_seq": 3,
+    "org_id": "org_u_f5af21d6369f4fba",
+    "owner": "u_f5af21d6369f4fba",
+    "project_id": "project-of-bob-3de4d3",
+    "title": "Chat of bob",
+    "updated": "2026-12-30T06:15:19.264Z"
+   },
+   "header s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "messages auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_c33r": {
+    "messages": [
+     {
+      "author": {
+       "user": "u_f5af21d6369f4fba"
+      },
+      "date": 1798611319235,
+      "id": "engine-message:0",
+      "sender": "user",
+      "text": "The code of bob is HARBOUR-3.",
+      "time": ""
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "date": 1798611319238,
+      "id": "engine-message:1",
+      "model": "mock/writer",
+      "sender": "assistant",
+      "text": "Noted.",
+      "time": ""
+     }
+    ],
+    "session_id": "s_20261230_061519_c33r",
+    "total": 2
+   },
+   "messages s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "notes.list": {
+    "notes": [
+     {
+      "by": "user",
+      "id": "n:5",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_f5af21d6369f4fba",
+      "owner": null,
+      "pinned": false,
+      "scope": "global",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "bob drinks tea, global",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     },
+     {
+      "by": "user",
+      "id": "n:6",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_f5af21d6369f4fba",
+      "owner": "s_20261230_061519_c33r",
+      "pinned": false,
+      "scope": "chat",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "bob drinks tea, chat",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     }
+    ],
+    "workspace": "<home>/workspace"
+   },
+   "orgs.list": {
+    "orgs": [
+     {
+      "created": "2026-12-30T06:15:19.124Z",
+      "id": "org_u_f5af21d6369f4fba",
+      "members": [],
+      "name": "bob (personal)",
+      "owner": "u_f5af21d6369f4fba",
+      "personal": true,
+      "settings": {}
+     }
+    ]
+   },
+   "project project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "project project-of-bob-3de4d3": {
+    "created": "2026-12-30T06:15:19.230Z",
+    "folder": "<home>/workspace/project-of-bob",
+    "id": "project-of-bob-3de4d3",
+    "kind": "dedicated",
+    "name": "Project of bob",
+    "org_id": "org_u_f5af21d6369f4fba",
+    "owner": "u_f5af21d6369f4fba",
+    "revision": 1,
+    "updated": "2026-12-30T06:15:19.230Z",
+    "work_dir": "<home>/workspace/project-of-bob"
+   },
+   "project project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "projects.list": {
+    "projects": [
+     {
+      "created": "2026-12-30T06:15:19.230Z",
+      "folder": "<home>/workspace/project-of-bob",
+      "id": "project-of-bob-3de4d3",
+      "kind": "dedicated",
+      "name": "Project of bob",
+      "org_id": "org_u_f5af21d6369f4fba",
+      "owner": "u_f5af21d6369f4fba",
+      "revision": 1,
+      "updated": "2026-12-30T06:15:19.230Z",
+      "work_dir": "<home>/workspace/project-of-bob"
+     }
+    ],
+    "root": "<home>/workspace"
+   },
+   "sessions.list": {
+    "sessions": [
+     {
+      "created": "2026-12-30T06:15:19.232Z",
+      "id": "s_20261230_061519_c33r",
+      "kind": "chat",
+      "last_seq": 3,
+      "org_id": "org_u_f5af21d6369f4fba",
+      "owner": "u_f5af21d6369f4fba",
+      "project_id": "project-of-bob-3de4d3",
+      "title": "Chat of bob",
+      "updated": "2026-12-30T06:15:19.264Z"
+     }
+    ],
+    "total": 1
+   },
+   "users.me": {
+    "orgs": [
+     {
+      "deleting_after": null,
+      "id": "org_u_f5af21d6369f4fba",
+      "name": "bob (personal)",
+      "personal": true,
+      "role": "owner"
+     }
+    ],
+    "user": {
+     "created": "2026-12-30T06:15:19.118Z",
+     "id": "u_f5af21d6369f4fba",
+     "name": "bob"
+    },
+    "working_org": "org_u_f5af21d6369f4fba"
+   }
+  },
+  "owner": {
+   "agents": {
+    "agents": [
+     {
+      "description": "Helper",
+      "instructions": "Answer short.",
+      "name": "raman",
+      "session_id": "s_20261230_061519_afri/agents/raman"
+     }
+    ]
+   },
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.185Z",
+     "extension": "png",
+     "id": "a_15c47d6236294bfdb96949f9ebfdbab5",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-owner-9a2fbd",
+     "session_id": "s_20261230_061519_afri",
+     "size": 70,
+     "starred": false,
+     "title": "Picture of owner",
+     "type": "picture",
+     "updated": "2026-12-30T06:15:19.185Z",
+     "version": 1
+    },
+    "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "path": "<home>/workspace/.artifact/a_15c47d6236294bfdb96949f9ebfdbab5/Picture of owner.png",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.185Z",
+      "extension": "png",
+      "made_by": "u_owner",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_afri",
+      "size": 70
+     }
+    ]
+   },
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 1": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.174Z",
+     "extension": "md",
+     "id": "a_b2f09bfa8e12476d9319ec88458bcc6c",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-owner-9a2fbd",
+     "session_id": "s_20261230_061519_afri",
+     "size": 6,
+     "starred": true,
+     "title": "Page of owner",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.177Z",
+     "version": 2
+    },
+    "path": "<home>/workspace/.artifact/a_b2f09bfa8e12476d9319ec88458bcc6c/versions/1.md",
+    "text": "# One\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.174Z",
+      "extension": "md",
+      "made_by": "u_owner",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_afri",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.177Z",
+      "extension": "md",
+      "made_by": "u_owner",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_afri",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 2": {
+    "artifact": {
+     "created": "2026-12-30T06:15:19.174Z",
+     "extension": "md",
+     "id": "a_b2f09bfa8e12476d9319ec88458bcc6c",
+     "message_id": null,
+     "pinned": false,
+     "project_id": "project-of-owner-9a2fbd",
+     "session_id": "s_20261230_061519_afri",
+     "size": 6,
+     "starred": true,
+     "title": "Page of owner",
+     "type": "document",
+     "updated": "2026-12-30T06:15:19.177Z",
+     "version": 2
+    },
+    "path": "<home>/workspace/.artifact/a_b2f09bfa8e12476d9319ec88458bcc6c/Page of owner.md",
+    "text": "# Two\n",
+    "versions": [
+     {
+      "created": "2026-12-30T06:15:19.174Z",
+      "extension": "md",
+      "made_by": "u_owner",
+      "message_id": null,
+      "number": 1,
+      "session_id": "s_20261230_061519_afri",
+      "size": 6
+     },
+     {
+      "created": "2026-12-30T06:15:19.177Z",
+      "extension": "md",
+      "made_by": "u_owner",
+      "message_id": null,
+      "number": 2,
+      "session_id": "s_20261230_061519_afri",
+      "size": 6
+     }
+    ]
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifacts.list": {
+    "artifacts": [
+     {
+      "created": "2026-12-30T06:15:19.185Z",
+      "extension": "png",
+      "id": "a_15c47d6236294bfdb96949f9ebfdbab5",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-owner-9a2fbd",
+      "session_id": "s_20261230_061519_afri",
+      "size": 70,
+      "starred": false,
+      "title": "Picture of owner",
+      "type": "picture",
+      "updated": "2026-12-30T06:15:19.185Z",
+      "version": 1
+     },
+     {
+      "created": "2026-12-30T06:15:19.174Z",
+      "extension": "md",
+      "id": "a_b2f09bfa8e12476d9319ec88458bcc6c",
+      "message_id": null,
+      "pinned": false,
+      "project_id": "project-of-owner-9a2fbd",
+      "session_id": "s_20261230_061519_afri",
+      "size": 6,
+      "starred": true,
+      "title": "Page of owner",
+      "type": "document",
+      "updated": "2026-12-30T06:15:19.177Z",
+      "version": 2
+     }
+    ],
+    "next": null,
+    "total": 2
+   },
+   "automations project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-owner-9a2fbd": {
+    "automations": [
+     {
+      "description": null,
+      "enabled": true,
+      "format": "yaml",
+      "hash": "sha256:e3df4dd2628f1e423a629c15d0b76aa9cf9a613b29df12f1cec38af0e310b0d9",
+      "last_run": {
+       "finished_at": "2026-12-30T06:15:19.593Z",
+       "run_id": "run_f46cd4fb46d9",
+       "status": "succeeded"
+      },
+      "made_by": "u_owner",
+      "name": "project-check",
+      "path": "<home>/workspace/project-of-owner/.agents/automations/project-check.yaml",
+      "project": "<home>/workspace/project-of-owner",
+      "tags": [],
+      "triggers": [],
+      "updated_at": "2026-12-30T06:15:19Z",
+      "warnings": null
+     }
+    ]
+   },
+   "automations.list": {
+    "automations": [
+     {
+      "description": null,
+      "enabled": true,
+      "format": "yaml",
+      "hash": "sha256:38e87e84145ade59cbac9ba71369b77f82aff035fba67c25483597c673a219f0",
+      "last_run": {
+       "finished_at": "2026-12-30T06:15:19.321Z",
+       "run_id": "run_69dc6a4fc7bc",
+       "status": "succeeded"
+      },
+      "made_by": "u_owner",
+      "name": "personal-check",
+      "path": "<home>/workspace/.agents/automations/personal-check.yaml",
+      "project": "<home>/workspace",
+      "tags": [],
+      "triggers": [],
+      "updated_at": "2026-12-30T06:15:19Z",
+      "warnings": null
+     }
+    ]
+   },
+   "automations.runs": {
+    "next": null,
+    "runs": [
+     {
+      "attempt": 0,
+      "automation": "project-check",
+      "created_at": "2026-12-30T06:15:19.573Z",
+      "dry_run": false,
+      "error": null,
+      "finished_at": "2026-12-30T06:15:19.593Z",
+      "folder": "<home>/workspace/project-of-owner/.agents/automations",
+      "hash": "sha256:e3df4dd2628f1e423a629c15d0b76aa9cf9a613b29df12f1cec38af0e310b0d9",
+      "inputs": {},
+      "made_by": "u_owner",
+      "outputs": null,
+      "owner": "u_owner",
+      "parent": null,
+      "project": "<home>/workspace/project-of-owner",
+      "rerun_of": null,
+      "run_id": "run_f46cd4fb46d9",
+      "running_ms": 10,
+      "started_at": "2026-12-30T06:15:19.582Z",
+      "status": "succeeded",
+      "steps_done": 1,
+      "task_id": "t_e41564ade0e64ebaab4eefae268e70a0",
+      "trigger": {
+       "at": "2026-12-30T06:15:19.573Z",
+       "id": null,
+       "kind": "manual"
+      },
+      "waiting_for": null
+     },
+     {
+      "attempt": 0,
+      "automation": "personal-check",
+      "created_at": "2026-12-30T06:15:19.301Z",
+      "dry_run": false,
+      "error": null,
+      "finished_at": "2026-12-30T06:15:19.321Z",
+      "folder": "<home>/workspace/.agents/automations",
+      "hash": "sha256:38e87e84145ade59cbac9ba71369b77f82aff035fba67c25483597c673a219f0",
+      "inputs": {},
+      "made_by": "u_owner",
+      "outputs": null,
+      "owner": "u_owner",
+      "parent": null,
+      "project": "<home>/workspace",
+      "rerun_of": null,
+      "run_id": "run_69dc6a4fc7bc",
+      "running_ms": 10,
+      "started_at": "2026-12-30T06:15:19.310Z",
+      "status": "succeeded",
+      "steps_done": 1,
+      "task_id": "t_c495bb17514249e8a4b1a1a61f9d3dbf",
+      "trigger": {
+       "at": "2026-12-30T06:15:19.301Z",
+       "id": null,
+       "kind": "manual"
+      },
+      "waiting_for": null
+     }
+    ]
+   },
+   "config agents": {
+    "refused": "invalid_params"
+   },
+   "config context": {
+    "context": {
+     "auto_load": "off",
+     "compact_at_pct": 85,
+     "compact_to_pct": 60,
+     "cross_chat": "ask",
+     "evidence_cap_pct": 15,
+     "indexer": "auto",
+     "margin_pct": 2,
+     "mcp_prewarm": "on",
+     "notes": "ask",
+     "notes_change": "ask",
+     "notes_history_days": 0,
+     "notes_max": 3,
+     "notes_recall_pct": 50,
+     "notes_similar_pct": 50,
+     "project_files": "on",
+     "recent_turns_min": 2,
+     "small_model_tools": "lean",
+     "suggestions_cap_pct": 5,
+     "tool_format": "native"
+    }
+   },
+   "config delete": {
+    "delete": {
+     "mode": "bin"
+    }
+   },
+   "config kv": {
+    "kv": {
+     "enabled": true,
+     "max_age_days": 30,
+     "max_disk_gb": 5.0
+    }
+   },
+   "config serving": {
+    "serving": {
+     "crash_limit": 3,
+     "crash_pause_seconds": 60,
+     "ctx_per_slot": 0,
+     "isolate_models": false,
+     "max_queued": 64,
+     "max_unread_bytes": 1048576,
+     "per_org_max_queued": 16,
+     "queue_timeout_seconds": 60,
+     "slots": 3
+    }
+   },
+   "events auto_6d881454_personal-check": {
+    "events": [],
+    "next_from_seq": null,
+    "session_id": "auto_6d881454_personal-check",
+    "skipped_lines": 0,
+    "total": 0
+   },
+   "events auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "events": [
+     {
+      "automation": {
+       "automation": "cluaiz.automation/1",
+       "name": "personal-check",
+       "permissions": {},
+       "steps": [
+        {
+         "set": {
+          "greeting": "hi"
+         }
+        }
+       ]
+      },
+      "id": "ev_b74deea21e72428592f0de3c003759c8",
+      "kind": "run_created",
+      "run_id": "run_69dc6a4fc7bc",
+      "seq": 1,
+      "session": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+      "trigger": {
+       "at": "2026-12-30T06:15:19.301Z",
+       "by": "cep",
+       "kind": "manual"
+      },
+      "ts": "2026-12-30T06:15:19.305Z",
+      "v": 1
+     },
+     {
+      "id": "ev_20b1e7fe85a149edb3b3dd46dff7f89c",
+      "item": null,
+      "kind": "step_started",
+      "place": "steps[0]",
+      "seq": 2,
+      "session": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+      "step_id": "_0",
+      "step_kind": "set",
+      "ts": "2026-12-30T06:15:19.314Z",
+      "v": 1
+     },
+     {
+      "attempts": [
+       {
+        "error": null,
+        "ms": 0,
+        "started_at": "2026-12-30T06:15:19.317Z"
+       }
+      ],
+      "detail": null,
+      "error": null,
+      "id": "ev_3812542f9cdf414b8944e79c771da72c",
+      "input": {
+       "greeting": "hi"
+      },
+      "item": null,
+      "kind": "step_finished",
+      "model": null,
+      "output": {
+       "greeting": "hi"
+      },
+      "place": "steps[0]",
+      "seq": 3,
+      "session": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+      "status": "succeeded",
+      "step_id": "_0",
+      "step_kind": "set",
+      "tokens": null,
+      "ts": "2026-12-30T06:15:19.317Z",
+      "v": 1
+     },
+     {
+      "error": null,
+      "id": "ev_c4f5d6fedbd846e68aaffd2ae2d40ba8",
+      "kind": "run_ended",
+      "seq": 4,
+      "session": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+      "status": "succeeded",
+      "ts": "2026-12-30T06:15:19.323Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+    "skipped_lines": 0,
+    "total": 4
+   },
+   "events auto_770aa19e_project-check": {
+    "events": [],
+    "next_from_seq": null,
+    "session_id": "auto_770aa19e_project-check",
+    "skipped_lines": 0,
+    "total": 0
+   },
+   "events auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "events": [
+     {
+      "automation": {
+       "automation": "cluaiz.automation/1",
+       "name": "project-check",
+       "permissions": {},
+       "steps": [
+        {
+         "set": {
+          "greeting": "hi"
+         }
+        }
+       ]
+      },
+      "id": "ev_d014392dc5464787b6eca2acb1462a0e",
+      "kind": "run_created",
+      "run_id": "run_f46cd4fb46d9",
+      "seq": 1,
+      "session": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+      "trigger": {
+       "at": "2026-12-30T06:15:19.573Z",
+       "by": "cep",
+       "kind": "manual"
+      },
+      "ts": "2026-12-30T06:15:19.578Z",
+      "v": 1
+     },
+     {
+      "id": "ev_0e496b5842014add917034daaa6cd320",
+      "item": null,
+      "kind": "step_started",
+      "place": "steps[0]",
+      "seq": 2,
+      "session": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+      "step_id": "_0",
+      "step_kind": "set",
+      "ts": "2026-12-30T06:15:19.586Z",
+      "v": 1
+     },
+     {
+      "attempts": [
+       {
+        "error": null,
+        "ms": 0,
+        "started_at": "2026-12-30T06:15:19.589Z"
+       }
+      ],
+      "detail": null,
+      "error": null,
+      "id": "ev_b1c0e6bc10774cebb66637c3f6795819",
+      "input": {
+       "greeting": "hi"
+      },
+      "item": null,
+      "kind": "step_finished",
+      "model": null,
+      "output": {
+       "greeting": "hi"
+      },
+      "place": "steps[0]",
+      "seq": 3,
+      "session": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+      "status": "succeeded",
+      "step_id": "_0",
+      "step_kind": "set",
+      "tokens": null,
+      "ts": "2026-12-30T06:15:19.589Z",
+      "v": 1
+     },
+     {
+      "error": null,
+      "id": "ev_ebf96f3345b140fa9a90645ed56f9a67",
+      "kind": "run_ended",
+      "seq": 4,
+      "session": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+      "status": "succeeded",
+      "ts": "2026-12-30T06:15:19.595Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+    "skipped_lines": 0,
+    "total": 4
+   },
+   "events s_20261230_061519_afri": {
+    "events": [
+     {
+      "author": {
+       "user": "u_owner"
+      },
+      "id": "ev_8d3960efcd7e4db399e94804231d6bfb",
+      "key": "h:8eebef9a8f924791",
+      "kind": "message",
+      "pos": 0,
+      "role": "user",
+      "seq": 1,
+      "session": "s_20261230_061519_afri",
+      "source": "client",
+      "text": "The code of owner is HARBOUR-5.",
+      "ts": "2026-12-30T06:15:19.159Z",
+      "v": 1,
+      "workspace": "<home>/workspace/project-of-owner"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_36ad7b2f03bd42f0a88598d60879ae3c",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 2,
+      "session": "s_20261230_061519_afri",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.165Z",
+      "v": 1
+     },
+     {
+      "id": "ev_418c2aa52616407f8e68a77a16f77288",
+      "kind": "document",
+      "ref": "handbook.txt",
+      "seq": 3,
+      "session": "s_20261230_061519_afri",
+      "text": "Twenty days of leave a year.",
+      "ts": "2026-12-30T06:15:19.189Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_afri",
+    "skipped_lines": 0,
+    "total": 3
+   },
+   "events s_20261230_061519_afri/agents/raman": {
+    "events": [],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_afri/agents/raman",
+    "skipped_lines": 0,
+    "total": 0
+   },
+   "events s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_r8lg": {
+    "events": [
+     {
+      "author": {
+       "user": "u_owner"
+      },
+      "id": "ev_ad99544936fd4942b88e9db3b1b0fa82",
+      "key": "h:532a314b56e75615",
+      "kind": "message",
+      "pos": 0,
+      "role": "user",
+      "seq": 1,
+      "session": "s_20261230_061519_r8lg",
+      "source": "client",
+      "text": "The meeting is at nine.",
+      "ts": "2026-12-30T06:15:19.273Z",
+      "v": 1,
+      "workspace": "<home>/workspace"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_a06b12ea371e4eeda9c4aa368b74c19c",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 2,
+      "session": "s_20261230_061519_r8lg",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.276Z",
+      "v": 1
+     },
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "id": "ev_78221aa99f1342d587c73057f12a67e6",
+      "key": "h:cb84894f1b0c9c6f",
+      "kind": "message.edited",
+      "pos": 0,
+      "role": "user",
+      "seq": 3,
+      "session": "s_20261230_061519_r8lg",
+      "source": "client",
+      "supersedes": "ev_ad99544936fd4942b88e9db3b1b0fa82",
+      "text": "I bring the plan.",
+      "ts": "2026-12-30T06:15:19.280Z",
+      "v": 1,
+      "workspace": "<home>/workspace"
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_399889cbca4344a0950b1c868ff48a36",
+      "kind": "message.retracted",
+      "pos": 1,
+      "retracts": "ev_a06b12ea371e4eeda9c4aa368b74c19c",
+      "seq": 4,
+      "session": "s_20261230_061519_r8lg",
+      "ts": "2026-12-30T06:15:19.280Z",
+      "v": 1
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "id": "ev_5dc4e144edb64e9d816440a4c48a307e",
+      "key": "h:a64143f23ba3abcd",
+      "kind": "message",
+      "pos": 1,
+      "role": "assistant",
+      "seq": 5,
+      "session": "s_20261230_061519_r8lg",
+      "source": "engine",
+      "text": "Noted.",
+      "ts": "2026-12-30T06:15:19.284Z",
+      "v": 1
+     }
+    ],
+    "next_from_seq": null,
+    "session_id": "s_20261230_061519_r8lg",
+    "skipped_lines": 0,
+    "total": 5
+   },
+   "files auto_6d881454_personal-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri/agents/raman": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_c33r": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_pa1b": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_r8lg": {
+    "refused": "invalid_params"
+   },
+   "header auto_6d881454_personal-check": {
+    "automation": "personal-check",
+    "created": "2026-12-30T06:15:19.302Z",
+    "id": "auto_6d881454_personal-check",
+    "kind": "automation",
+    "last_seq": 0,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "project_id": "folder_session-2e83c6049e93215e",
+    "title": "personal-check",
+    "updated": "2026-12-30T06:15:19.302Z"
+   },
+   "header auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "automation": "personal-check",
+    "created": "2026-12-30T06:15:19.304Z",
+    "id": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+    "kind": "run",
+    "last_seq": 4,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "parent": "auto_6d881454_personal-check",
+    "project_id": "folder_session-2e83c6049e93215e",
+    "run": {
+     "attempt": 0,
+     "automation": "personal-check",
+     "created_at": "2026-12-30T06:15:19.301Z",
+     "dry_run": false,
+     "error": null,
+     "finished_at": "2026-12-30T06:15:19.321Z",
+     "folder": "<home>/workspace/.agents/automations",
+     "hash": "sha256:38e87e84145ade59cbac9ba71369b77f82aff035fba67c25483597c673a219f0",
+     "inputs": {},
+     "made_by": "u_owner",
+     "outputs": null,
+     "owner": "u_owner",
+     "parent": null,
+     "project": "<home>/workspace",
+     "rerun_of": null,
+     "run_id": "run_69dc6a4fc7bc",
+     "running_ms": 10,
+     "started_at": "2026-12-30T06:15:19.310Z",
+     "status": "succeeded",
+     "steps_done": 1,
+     "task_id": "t_c495bb17514249e8a4b1a1a61f9d3dbf",
+     "trigger": {
+      "at": "2026-12-30T06:15:19.301Z",
+      "id": null,
+      "kind": "manual"
+     },
+     "waiting_for": null
+    },
+    "title": "personal-check run",
+    "updated": "2026-12-30T06:15:19.324Z"
+   },
+   "header auto_770aa19e_project-check": {
+    "automation": "project-check",
+    "created": "2026-12-30T06:15:19.574Z",
+    "id": "auto_770aa19e_project-check",
+    "kind": "automation",
+    "last_seq": 0,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "project_id": "project-of-owner-9a2fbd",
+    "title": "project-check",
+    "updated": "2026-12-30T06:15:19.574Z"
+   },
+   "header auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "automation": "project-check",
+    "created": "2026-12-30T06:15:19.576Z",
+    "id": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+    "kind": "run",
+    "last_seq": 4,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "parent": "auto_770aa19e_project-check",
+    "project_id": "project-of-owner-9a2fbd",
+    "run": {
+     "attempt": 0,
+     "automation": "project-check",
+     "created_at": "2026-12-30T06:15:19.573Z",
+     "dry_run": false,
+     "error": null,
+     "finished_at": "2026-12-30T06:15:19.593Z",
+     "folder": "<home>/workspace/project-of-owner/.agents/automations",
+     "hash": "sha256:e3df4dd2628f1e423a629c15d0b76aa9cf9a613b29df12f1cec38af0e310b0d9",
+     "inputs": {},
+     "made_by": "u_owner",
+     "outputs": null,
+     "owner": "u_owner",
+     "parent": null,
+     "project": "<home>/workspace/project-of-owner",
+     "rerun_of": null,
+     "run_id": "run_f46cd4fb46d9",
+     "running_ms": 10,
+     "started_at": "2026-12-30T06:15:19.582Z",
+     "status": "succeeded",
+     "steps_done": 1,
+     "task_id": "t_e41564ade0e64ebaab4eefae268e70a0",
+     "trigger": {
+      "at": "2026-12-30T06:15:19.573Z",
+      "id": null,
+      "kind": "manual"
+     },
+     "waiting_for": null
+    },
+    "title": "project-check run",
+    "updated": "2026-12-30T06:15:19.596Z"
+   },
+   "header s_20261230_061519_afri": {
+    "created": "2026-12-30T06:15:19.156Z",
+    "id": "s_20261230_061519_afri",
+    "kind": "chat",
+    "last_seq": 3,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "project_id": "project-of-owner-9a2fbd",
+    "title": "Chat of owner",
+    "updated": "2026-12-30T06:15:19.191Z"
+   },
+   "header s_20261230_061519_afri/agents/raman": {
+    "created": "2026-12-30T06:15:19.267Z",
+    "id": "s_20261230_061519_afri/agents/raman",
+    "kind": "agent",
+    "last_seq": 0,
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "parent": "s_20261230_061519_afri",
+    "title": "raman",
+    "updated": "2026-12-30T06:15:19.267Z"
+   },
+   "header s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_r8lg": {
+    "created": "2026-12-30T06:15:19.269Z",
+    "id": "s_20261230_061519_r8lg",
+    "kind": "chat",
+    "last_seq": 5,
+    "org_id": "org_harbour-team",
+    "owner": "u_owner",
+    "share": "org",
+    "title": "Shared chat",
+    "updated": "2026-12-30T06:15:19.285Z"
+   },
+   "messages auto_6d881454_personal-check": {
+    "messages": [],
+    "session_id": "auto_6d881454_personal-check",
+    "total": 0
+   },
+   "messages auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "messages": [],
+    "session_id": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+    "total": 0
+   },
+   "messages auto_770aa19e_project-check": {
+    "messages": [],
+    "session_id": "auto_770aa19e_project-check",
+    "total": 0
+   },
+   "messages auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "messages": [],
+    "session_id": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+    "total": 0
+   },
+   "messages s_20261230_061519_afri": {
+    "messages": [
+     {
+      "author": {
+       "user": "u_owner"
+      },
+      "date": 1798611319159,
+      "id": "engine-message:0",
+      "sender": "user",
+      "text": "The code of owner is HARBOUR-5.",
+      "time": ""
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "date": 1798611319165,
+      "id": "engine-message:1",
+      "model": "mock/writer",
+      "sender": "assistant",
+      "text": "Noted.",
+      "time": ""
+     }
+    ],
+    "session_id": "s_20261230_061519_afri",
+    "total": 2
+   },
+   "messages s_20261230_061519_afri/agents/raman": {
+    "messages": [],
+    "session_id": "s_20261230_061519_afri/agents/raman",
+    "total": 0
+   },
+   "messages s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_r8lg": {
+    "messages": [
+     {
+      "author": {
+       "user": "u_8d8d17a952e045c0"
+      },
+      "date": 1798611319280,
+      "id": "engine-message:0",
+      "sender": "user",
+      "text": "I bring the plan.",
+      "time": ""
+     },
+     {
+      "author": {
+       "agent": "main",
+       "model": "mock/writer"
+      },
+      "date": 1798611319284,
+      "id": "engine-message:1",
+      "model": "mock/writer",
+      "sender": "assistant",
+      "text": "Noted.",
+      "time": ""
+     }
+    ],
+    "session_id": "s_20261230_061519_r8lg",
+    "total": 2
+   },
+   "notes.list": {
+    "notes": [
+     {
+      "by": "user",
+      "id": "n:1",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_owner",
+      "owner": null,
+      "pinned": false,
+      "scope": "global",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "owner drinks tea, global",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     },
+     {
+      "by": "user",
+      "id": "n:2",
+      "invalid_at": null,
+      "kind": "fact",
+      "made_by": "u_owner",
+      "owner": "s_20261230_061519_afri",
+      "pinned": false,
+      "scope": "chat",
+      "sources": [],
+      "status": "confirmed",
+      "supersedes": null,
+      "text": "owner drinks tea, chat",
+      "updated_at": "2026-12-30T06:15:19Z",
+      "valid_from": "2026-12-30T06:15:19Z"
+     }
+    ],
+    "workspace": "<home>/workspace"
+   },
+   "orgs.list": {
+    "orgs": [
+     {
+      "created": "2026-12-30T06:15:19.146Z",
+      "id": "org_harbour-team",
+      "members": [
+       {
+        "role": "member",
+        "user": "u_8d8d17a952e045c0"
+       }
+      ],
+      "name": "Harbour team",
+      "owner": "u_owner",
+      "personal": false,
+      "settings": {}
+     },
+     {
+      "created": "2026-12-30T06:15:19.143Z",
+      "id": "org_u_owner",
+      "members": [],
+      "name": "Owner (personal)",
+      "owner": "u_owner",
+      "personal": true,
+      "settings": {}
+     }
+    ]
+   },
+   "project project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "project project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "project project-of-owner-9a2fbd": {
+    "created": "2026-12-30T06:15:19.153Z",
+    "folder": "<home>/workspace/project-of-owner",
+    "id": "project-of-owner-9a2fbd",
+    "kind": "dedicated",
+    "name": "Project of owner",
+    "org_id": "org_u_owner",
+    "owner": "u_owner",
+    "revision": 1,
+    "updated": "2026-12-30T06:15:19.153Z",
+    "work_dir": "<home>/workspace/project-of-owner"
+   },
+   "projects.groups": {
+    "groups": []
+   },
+   "projects.list": {
+    "projects": [
+     {
+      "created": "2026-12-30T06:15:19.153Z",
+      "folder": "<home>/workspace/project-of-owner",
+      "id": "project-of-owner-9a2fbd",
+      "kind": "dedicated",
+      "name": "Project of owner",
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "revision": 1,
+      "updated": "2026-12-30T06:15:19.153Z",
+      "work_dir": "<home>/workspace/project-of-owner"
+     }
+    ],
+    "root": "<home>/workspace"
+   },
+   "prompt": {
+    "prompt": {
+     "description": "Tells a chat model with tools which folder they run in.",
+     "id": "tools.workspace",
+     "overridden": true,
+     "text": "Work only inside {{folder}}. Made up.",
+     "variables": [
+      "folder"
+     ]
+    }
+   },
+   "providers.list": {
+    "providers": [
+     {
+      "base_url": "http://127.0.0.1:8019/v1",
+      "key": "file \u2026up",
+      "models": [
+       {
+        "api": null,
+        "context": null,
+        "id": "writer",
+        "kind": null,
+        "metadata": {},
+        "model": "mock/writer"
+       }
+      ],
+      "name": "mock",
+      "type": "openai"
+     }
+    ],
+    "warning": "API authentication is off: anyone who can reach this server can use your provider keys. That is fine on your own computer; on a shared network or a server, turn it on with `cluaiz token create`."
+   },
+   "sessions.list": {
+    "sessions": [
+     {
+      "automation": "project-check",
+      "created": "2026-12-30T06:15:19.576Z",
+      "id": "auto_770aa19e_project-check/runs/run_f46cd4fb46d9",
+      "kind": "run",
+      "last_seq": 4,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "parent": "auto_770aa19e_project-check",
+      "project_id": "project-of-owner-9a2fbd",
+      "run": {
+       "attempt": 0,
+       "automation": "project-check",
+       "created_at": "2026-12-30T06:15:19.573Z",
+       "dry_run": false,
+       "error": null,
+       "finished_at": "2026-12-30T06:15:19.593Z",
+       "folder": "<home>/workspace/project-of-owner/.agents/automations",
+       "hash": "sha256:e3df4dd2628f1e423a629c15d0b76aa9cf9a613b29df12f1cec38af0e310b0d9",
+       "inputs": {},
+       "made_by": "u_owner",
+       "outputs": null,
+       "owner": "u_owner",
+       "parent": null,
+       "project": "<home>/workspace/project-of-owner",
+       "rerun_of": null,
+       "run_id": "run_f46cd4fb46d9",
+       "running_ms": 10,
+       "started_at": "2026-12-30T06:15:19.582Z",
+       "status": "succeeded",
+       "steps_done": 1,
+       "task_id": "t_e41564ade0e64ebaab4eefae268e70a0",
+       "trigger": {
+        "at": "2026-12-30T06:15:19.573Z",
+        "id": null,
+        "kind": "manual"
+       },
+       "waiting_for": null
+      },
+      "title": "project-check run",
+      "updated": "2026-12-30T06:15:19.596Z"
+     },
+     {
+      "automation": "project-check",
+      "created": "2026-12-30T06:15:19.574Z",
+      "id": "auto_770aa19e_project-check",
+      "kind": "automation",
+      "last_seq": 0,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "project_id": "project-of-owner-9a2fbd",
+      "title": "project-check",
+      "updated": "2026-12-30T06:15:19.574Z"
+     },
+     {
+      "automation": "personal-check",
+      "created": "2026-12-30T06:15:19.304Z",
+      "id": "auto_6d881454_personal-check/runs/run_69dc6a4fc7bc",
+      "kind": "run",
+      "last_seq": 4,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "parent": "auto_6d881454_personal-check",
+      "project_id": "folder_session-2e83c6049e93215e",
+      "run": {
+       "attempt": 0,
+       "automation": "personal-check",
+       "created_at": "2026-12-30T06:15:19.301Z",
+       "dry_run": false,
+       "error": null,
+       "finished_at": "2026-12-30T06:15:19.321Z",
+       "folder": "<home>/workspace/.agents/automations",
+       "hash": "sha256:38e87e84145ade59cbac9ba71369b77f82aff035fba67c25483597c673a219f0",
+       "inputs": {},
+       "made_by": "u_owner",
+       "outputs": null,
+       "owner": "u_owner",
+       "parent": null,
+       "project": "<home>/workspace",
+       "rerun_of": null,
+       "run_id": "run_69dc6a4fc7bc",
+       "running_ms": 10,
+       "started_at": "2026-12-30T06:15:19.310Z",
+       "status": "succeeded",
+       "steps_done": 1,
+       "task_id": "t_c495bb17514249e8a4b1a1a61f9d3dbf",
+       "trigger": {
+        "at": "2026-12-30T06:15:19.301Z",
+        "id": null,
+        "kind": "manual"
+       },
+       "waiting_for": null
+      },
+      "title": "personal-check run",
+      "updated": "2026-12-30T06:15:19.324Z"
+     },
+     {
+      "automation": "personal-check",
+      "created": "2026-12-30T06:15:19.302Z",
+      "id": "auto_6d881454_personal-check",
+      "kind": "automation",
+      "last_seq": 0,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "project_id": "folder_session-2e83c6049e93215e",
+      "title": "personal-check",
+      "updated": "2026-12-30T06:15:19.302Z"
+     },
+     {
+      "created": "2026-12-30T06:15:19.269Z",
+      "id": "s_20261230_061519_r8lg",
+      "kind": "chat",
+      "last_seq": 5,
+      "org_id": "org_harbour-team",
+      "owner": "u_owner",
+      "share": "org",
+      "title": "Shared chat",
+      "updated": "2026-12-30T06:15:19.285Z"
+     },
+     {
+      "created": "2026-12-30T06:15:19.267Z",
+      "id": "s_20261230_061519_afri/agents/raman",
+      "kind": "agent",
+      "last_seq": 0,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "parent": "s_20261230_061519_afri",
+      "title": "raman",
+      "updated": "2026-12-30T06:15:19.267Z"
+     },
+     {
+      "created": "2026-12-30T06:15:19.156Z",
+      "id": "s_20261230_061519_afri",
+      "kind": "chat",
+      "last_seq": 3,
+      "org_id": "org_u_owner",
+      "owner": "u_owner",
+      "project_id": "project-of-owner-9a2fbd",
+      "title": "Chat of owner",
+      "updated": "2026-12-30T06:15:19.191Z"
+     }
+    ],
+    "total": 7
+   },
+   "tokens.list": {
+    "api_auth_required": false,
+    "key_storage": "plain",
+    "tokens": [
+     {
+      "created_at": "2026-12-30T06:15:19.108288230+00:00",
+      "expired": false,
+      "expires_at": null,
+      "groups": [],
+      "hint": "sk-cluaiz-\u2026cca7",
+      "last_used_at": "2026-12-30T06:15:23.420133350+00:00",
+      "limits": [],
+      "name": "ann",
+      "rate_limits": null,
+      "scopes": [
+       "read",
+       "write",
+       "exec"
+      ],
+      "sources": "any",
+      "stored": "plain",
+      "user": "u_8d8d17a952e045c0"
+     },
+     {
+      "created_at": "2026-12-30T06:15:19.118733589+00:00",
+      "expired": false,
+      "expires_at": null,
+      "groups": [],
+      "hint": "sk-cluaiz-\u2026e443",
+      "last_used_at": "2026-12-30T06:15:23.444461217+00:00",
+      "limits": [],
+      "name": "bob",
+      "rate_limits": null,
+      "scopes": [
+       "read",
+       "write",
+       "exec"
+      ],
+      "sources": "any",
+      "stored": "plain",
+      "user": "u_f5af21d6369f4fba"
+     },
+     {
+      "created_at": "2026-12-30T06:15:19.128364638+00:00",
+      "expired": false,
+      "expires_at": null,
+      "groups": [],
+      "hint": "sk-cluaiz-\u20269197",
+      "last_used_at": "2026-12-30T06:15:23.467583815+00:00",
+      "limits": [],
+      "name": "reader",
+      "rate_limits": null,
+      "scopes": [
+       "read"
+      ],
+      "sources": "any",
+      "stored": "plain",
+      "user": "u_a91307c18e9542c3"
+     }
+    ]
+   },
+   "unreadable": null,
+   "usage": {
+    "from": "2026-12-30",
+    "rows": [
+     {
+      "input_tokens": 7,
+      "model": "mock/writer",
+      "ms": 1,
+      "output_tokens": 2,
+      "requests": 1,
+      "user": "u_8d8d17a952e045c0"
+     },
+     {
+      "input_tokens": 7,
+      "model": "mock/writer",
+      "ms": 1,
+      "output_tokens": 2,
+      "requests": 1,
+      "user": "u_f5af21d6369f4fba"
+     },
+     {
+      "input_tokens": 21,
+      "model": "mock/writer",
+      "ms": 7,
+      "output_tokens": 6,
+      "requests": 3,
+      "user": "u_owner"
+     }
+    ],
+    "to": "2026-12-30"
+   },
+   "users.list": {
+    "users": [
+     {
+      "created": "2026-12-30T06:15:19.108Z",
+      "id": "u_8d8d17a952e045c0",
+      "name": "ann"
+     },
+     {
+      "created": "2026-12-30T06:15:19.128Z",
+      "id": "u_a91307c18e9542c3",
+      "name": "reader"
+     },
+     {
+      "created": "2026-12-30T06:15:19.118Z",
+      "id": "u_f5af21d6369f4fba",
+      "name": "bob"
+     },
+     {
+      "created": "2026-12-30T06:15:19.140Z",
+      "id": "u_owner",
+      "name": "Owner"
+     }
+    ]
+   },
+   "users.me": {
+    "orgs": [
+     {
+      "deleting_after": null,
+      "id": "org_harbour-team",
+      "name": "Harbour team",
+      "personal": false,
+      "role": "owner"
+     },
+     {
+      "deleting_after": null,
+      "id": "org_u_owner",
+      "name": "Owner (personal)",
+      "personal": true,
+      "role": "owner"
+     }
+    ],
+    "user": {
+     "created": "2026-12-30T06:15:19.140Z",
+     "id": "u_owner",
+     "name": "Owner"
+    },
+    "working_org": "org_u_owner"
+   },
+   "workspace.memory": {
+    "facts": [
+     {
+      "description": "The tests run with npm run check.",
+      "found_in": ".agents/memory",
+      "kind": "memory",
+      "name": "test-command",
+      "path": "<home>/workspace/.agents/memory/test-command.md",
+      "status": "confirmed",
+      "superseded_by": null,
+      "text": "The tests run with npm run check."
+     }
+    ]
+   }
+  },
+  "reader": {
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_15c47d6236294bfdb96949f9ebfdbab5 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_3b64c84f12274cf8bafccbb2096a731e 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_78788cc71598463aac5c709d61bd1bd0 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_88157605c5f04da4a9567ad702c86381 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_b2f09bfa8e12476d9319ec88458bcc6c 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 1": {
+    "refused": "artifact_not_found"
+   },
+   "artifact a_e0c0589c790745149565c3de4e1f56bb 2": {
+    "refused": "artifact_not_found"
+   },
+   "artifacts.list": {
+    "artifacts": [],
+    "next": null,
+    "total": 0
+   },
+   "automations project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "automations project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "automations.list": {
+    "refused": "project_not_found"
+   },
+   "automations.runs": {
+    "next": null,
+    "runs": []
+   },
+   "events auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "events auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "events s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "files auto_6d881454_personal-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check": {
+    "refused": "invalid_params"
+   },
+   "files auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_afri/agents/raman": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_c33r": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_pa1b": {
+    "refused": "invalid_params"
+   },
+   "files s_20261230_061519_r8lg": {
+    "refused": "invalid_params"
+   },
+   "header auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "header auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "header s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "messages auto_6d881454_personal-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_6d881454_personal-check/runs/run_69dc6a4fc7bc": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check": {
+    "refused": "session_not_found"
+   },
+   "messages auto_770aa19e_project-check/runs/run_f46cd4fb46d9": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_afri/agents/raman": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_c33r": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_pa1b": {
+    "refused": "session_not_found"
+   },
+   "messages s_20261230_061519_r8lg": {
+    "refused": "session_not_found"
+   },
+   "notes.list": {
+    "notes": [],
+    "workspace": "<home>/workspace"
+   },
+   "orgs.list": {
+    "orgs": [
+     {
+      "created": "2026-12-30T06:15:19.134Z",
+      "id": "org_u_a91307c18e9542c3",
+      "members": [],
+      "name": "reader (personal)",
+      "owner": "u_a91307c18e9542c3",
+      "personal": true,
+      "settings": {}
+     }
+    ]
+   },
+   "project project-of-ann-443f0f": {
+    "refused": "project_not_found"
+   },
+   "project project-of-bob-3de4d3": {
+    "refused": "project_not_found"
+   },
+   "project project-of-owner-9a2fbd": {
+    "refused": "project_not_found"
+   },
+   "projects.list": {
+    "projects": [],
+    "root": "<home>/workspace"
+   },
+   "sessions.list": {
+    "sessions": [],
+    "total": 0
+   },
+   "users.me": {
+    "orgs": [
+     {
+      "deleting_after": null,
+      "id": "org_u_a91307c18e9542c3",
+      "name": "reader (personal)",
+      "personal": true,
+      "role": "owner"
+     }
+    ],
+    "user": {
+     "created": "2026-12-30T06:15:19.128Z",
+     "id": "u_a91307c18e9542c3",
+     "name": "reader"
+    },
+    "working_org": "org_u_a91307c18e9542c3"
+   }
+  }
+ }
+}
