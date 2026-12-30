@@ -88,6 +88,12 @@ pub(crate) fn gguf(
         bytes.extend(0_f32.to_le_bytes());
     }
     std::fs::write(path, bytes).unwrap();
+    // A header is read again when the size or the time of its file changed. A test writes a file twice within one
+    // tick of the Windows clock, so each write here gets a time of its own
+    static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let later = std::time::Duration::from_secs(WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+    file.set_modified(std::time::SystemTime::now() + later).unwrap();
 }
 
 pub(crate) fn primary(dir: &Path) -> PathBuf {

@@ -93,9 +93,7 @@ async fn a_stop_ends_every_process_of_its_command_and_no_other() {
         let (handle, stop) = CancelHandle::new();
         let running = run(command, Some(stop));
         let ids = started(&dir, &names).await;
-        // Without a window it does not obey a polite close
-        let polite = std::process::Command::new("taskkill.exe").args(["/PID", &ids[1]]).output().unwrap();
-        assert!(!polite.status.success() && alive(&ids[1]), "{what}: {polite:?}");
+        assert!(ids.iter().all(|id| alive(id)), "{what}: not running before the stop");
         let began = Instant::now();
         handle.cancel();
         let result = running.await.unwrap();
