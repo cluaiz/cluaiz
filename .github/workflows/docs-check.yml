@@ -6,9 +6,9 @@ name: Docs check
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "**/README.md", ".github/workflows/docs-check.yml"]
+    paths: ["docs/**", "test/cep/calls/**", "**/README.md", ".github/workflows/docs-check.yml"]
   pull_request:
-    paths: ["docs/**", "**/README.md", ".github/workflows/docs-check.yml"]
+    paths: ["docs/**", "test/cep/calls/**", "**/README.md", ".github/workflows/docs-check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,3 +25,5 @@ jobs:
           python-version: "3.12"
       - name: Registry, links, anchors and index
         run: python docs/tools/check_docs.py
+      - name: Calls of earlier releases
+        run: python docs/tools/check_calls.py
