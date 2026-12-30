@@ -12,16 +12,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: engine-tests-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   CARGO_TERM_COLOR: always
   # Link time optimisation is for the released program (release.yml); here it would link every test file for minutes
   CARGO_PROFILE_RELEASE_LTO: "off"
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
   CLUAIZ_NONINTERACTIVE: "1"
+  MACOSX_DEPLOYMENT_TARGET: "14.0" # as in release.yml
   SMOKE_MODEL: unsloth/Qwen3-0.6B-GGUF:Q4_K_M
 
 jobs:
@@ -32,7 +29,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        include:
+          - { os: ubuntu-24.04, features: "" }
+          - { os: windows-2022, features: "" }
+          # As the release builds it: on macOS the Engine always links ggml-metal (engine/llama/build.rs)
+          - { os: macos-15, features: "--features metal" }
     defaults:
       run:
         shell: bash
@@ -75,35 +76,38 @@ jobs:
 
       - name: Build the program
         id: build
-        run: cargo build --release --locked --no-default-features -p cmd
+        run: cargo build --release --locked --no-default-features ${{ matrix.features }} -p cmd 2>&1 | tee "$RUNNER_TEMP/checks.log"
 
       # cluaiz-ffi turns the CUDA feature on through cluaiz-api, plugin_testing needs a running server. cep and cmd
       # share state in one process, so they follow with one thread
       - name: Tests of every crate
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >
-          cargo test --release --locked --no-default-features --no-fail-fast --workspace
+          cargo test --release --locked --no-default-features ${{ matrix.features }} --no-fail-fast --workspace
           --exclude cluaiz-ffi --exclude plugin_testing --exclude cluaiz-cep --exclude cmd
+          2>&1 | tee -a "$RUNNER_TEMP/checks.log"
       - name: Tests of cep and cmd
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: cargo test --release --locked --no-default-features --no-fail-fast -p cluaiz-cep -p cmd -- --test-threads=1
+        run: >
+          cargo test --release --locked --no-default-features ${{ matrix.features }} --no-fail-fast
+          -p cluaiz-cep -p cmd -- --test-threads=1 2>&1 | tee -a "$RUNNER_TEMP/checks.log"
 
       # From here on the built program runs, each check in a home of its own
       - name: The program answers over HTTP
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/journeys"
-          python test/cep/journeys.py --exe target/release/cluaiz --home "$RUNNER_TEMP/journeys"
+          python test/cep/journeys.py --exe target/release/cluaiz --home "$RUNNER_TEMP/journeys" 2>&1 | tee -a "$RUNNER_TEMP/checks.log"
       - name: The program answers over MCP
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/mcp"
-          python test/cep/mcp_journey.py --exe target/release/cluaiz --home "$RUNNER_TEMP/mcp"
+          python test/cep/mcp_journey.py --exe target/release/cluaiz --home "$RUNNER_TEMP/mcp" 2>&1 | tee -a "$RUNNER_TEMP/checks.log"
 
       # The fixed folder of the saved homes is a Linux path
       - name: Homes of earlier releases open as they were
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
-        run: python test/cep/saved_home/saved_home.py check target/release/cluaiz
+        run: python test/cep/saved_home/saved_home.py check target/release/cluaiz 2>&1 | tee -a "$RUNNER_TEMP/checks.log"
 
       # Their helper stops the program with taskkill
       - name: File, system and tool calls
@@ -113,7 +117,7 @@ jobs:
           for group in fs system tools; do
             echo "== $group"
             python "test/cep/wave_b/${group}_http_journey.py" --exe target/release/cluaiz.exe --seed-home "$RUNNER_TEMP/seed" \
-              --home "$RUNNER_TEMP/$group" --port 8012 || { failed=1; cat "$RUNNER_TEMP/$group/$group-http-report.json" || true; }
+              --home "$RUNNER_TEMP/$group" --port 8012 2>&1 | tee -a "$RUNNER_TEMP/checks.log" || { failed=1; cat "$RUNNER_TEMP/$group/$group-http-report.json" || true; }
           done
           exit $failed
 
@@ -122,3 +126,11 @@ jobs:
         run: |
           bash .github/scripts/package_core.sh target/release engine-under-test
           bash .github/scripts/smoke_test.sh dist/engine-under-test "$SMOKE_MODEL"
+
+      # The run's page then names the failures, without opening the log
+      - name: What failed
+        if: failure()
+        run: |
+          grep -aE '^error|^test .*FAILED|panicked at|^FAIL |^AssertionError|undefined|not found|differences|did not start' "$RUNNER_TEMP/checks.log" \
+            | grep -av '\.\.\. ok$' | cut -c1-300 | sort -u | head -60 > "$RUNNER_TEMP/failed.txt" || true
+          echo "::error title=What failed::$(sed 's/%/%25/g' "$RUNNER_TEMP/failed.txt" | awk '{printf "%s%%0A", $0}')"
