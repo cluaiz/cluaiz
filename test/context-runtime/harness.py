@@ -47,7 +47,10 @@ class Engine:
     def stop(self):
         if self.proc:
             # The whole tree: MCP servers are children of the Engine
-            subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            else:
+                self.proc.terminate()
             self.proc.wait(timeout=30)
             self.proc = None
 

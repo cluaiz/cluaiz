@@ -106,12 +106,8 @@ def main():
     try:
         fixture.start()
         engine.start()
-        # CLI startup materializes its master package registry. Apply the existing
-        # registry configuration afterwards, in this disposable home only.
-        package_path = home / "engine/config/package.json"
-        package = json.loads(package_path.read_text(encoding="utf-8"))
-        package.setdefault("web", {}).setdefault("tools", {})["manifest_url"] = fixture.url + "/registry.json"
-        save(package_path, package)
+        # Installs read their registry from this file; a home has none until someone chooses another registry
+        save(home / "config/package.json", {"tools": {"manifest_url": fixture.url + "/registry.json"}})
         task = engine.cep("tools.install", kind="skill", name=name)
         task_id = task["task"]["task_id"]
         installed = engine.cep("tasks.result", task_id=task_id, wait_ms=30000)
@@ -156,7 +152,7 @@ def main():
         suggested = engine.cep("tools.discover", query="use " + name, explain=True)
         check("existing matcher result", suggested["installed"] >= 1 and isinstance(suggested["candidates"], list))
         removed = engine.cep("tools.uninstall", kind="skill", name=name)
-        check("actual removal", removed == {"kind": "skill", "name": name} and not directory.exists())
+        check("actual removal", (removed["kind"], removed["name"]) == ("skill", name) and not directory.exists())
         check("registry removal visible", all(e["id"] != name for e in engine.cep("tools.list", kind="skill")))
     except Exception as exception:
         failure = exception

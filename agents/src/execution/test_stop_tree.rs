@@ -56,11 +56,22 @@ async fn ended_by_force(names: &[&'static str], ids: &[String]) -> Vec<&'static 
     late.into_iter().map(|(name, _)| *name).collect()
 }
 
+/// Lets every process end, also when a check fails. They hold the output pipes of their commands: the test would
+/// wait for them for ever and never say which check failed
+struct Go<'a>(&'a Path);
+
+impl Drop for Go<'_> {
+    fn drop(&mut self) {
+        let _ = std::fs::write(self.0.join("go"), "");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_ends_every_process_of_its_command_and_no_other() {
     let dir = std::env::temp_dir().join(format!("cluaiz-stop-tree-{}", uuid::Uuid::new_v4().simple()));
     std::fs::create_dir(&dir).unwrap();
     std::fs::write(dir.join("process.ps1"), PROCESS).unwrap();
+    let go = Go(&dir);
     let run = |command: String, stop| {
         let dir = dir.clone();
         tokio::spawn(async move { SandboxTerminalRunner::execute(&command, &dir, SecurityMode::AlwaysAllow, stop).await.unwrap() })
@@ -97,7 +108,7 @@ async fn a_stop_ends_every_process_of_its_command_and_no_other() {
         }
     }
     let untouched = others.iter().all(|id| alive(id));
-    std::fs::write(dir.join("go"), "").unwrap();
+    drop(go);
     let ended = goes_on.await.unwrap();
     // Each looks for `go` from time to time, so the folder stays until all have seen it
     let late = ended_by_force(&other_names, &others).await;

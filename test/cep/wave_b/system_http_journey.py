@@ -78,13 +78,14 @@ def main():
         check("initial ps empty", engine.cep("system.ps")["active_processes"] == [])
         result = cli("ps")
         check("CLI ps uses CEP", result.returncode == 0 and "No model loaded" in result.stdout)
+        # The Engine writes this file with the first setting that is saved
         settings_path = config / "settings.json"
-        saved_hash = digest(settings_path)
+        saved_hash = digest(settings_path) if settings_path.exists() else None
         plan = engine.cep("system.plan", model=selected["id"], n_ctx=512, batch_tokens=16)
         check("real installed model plan", all(k in plan for k in
               ("model_info", "execution_plan", "hardware_info")) and "status" not in plan)
         check("plan does not load weights", engine.cep("system.ps")["active_processes"] == [])
-        check("plan does not change settings", digest(settings_path) == saved_hash)
+        check("plan does not change settings", (digest(settings_path) if settings_path.exists() else None) == saved_hash)
         rpc_error("system.plan", {"model": selected["id"], "batch_tokens": 0}, -32602)
         rpc_error("system.plan", {"model": selected["id"], "unexpected": True}, -32602)
         missing = rpc_error("system.plan", {"model": str(uuid.uuid4())}, -32004)
