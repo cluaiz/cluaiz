@@ -31,6 +31,9 @@
 - **Storage:** queued messages and session headers stay complete when several writers work at once.
 - **Damaged records:** a saved record that cannot be read no longer stops a list; it stays as it is, and `system.info` names it.
 
+### Removed
+- **Workflow files:** `.agents/workflows/` and its `/<name>` commands; a written procedure is a skill now (`.agents/skills/<name>/SKILL.md`). `workspace.index` has no `workflows` list any more.
+
 ### Upgrading from 0.3.0
 - **Files of the Cluaiz home:** API keys, company sign-ins, MCP clients and automations open `workspace` and `models`, and read `tools` and `CLUAIZ.md`. Chats, users, settings and storage are reached with their own methods (`sessions.*`, `users.*`, `config.*`, `storage.*`). The owner's access is unchanged.
 - **Owner only:** the sign-in settings, the approval mode, the sandbox, `ops.backup_dir`, the permissions of a tool and `tools.write_file`.
