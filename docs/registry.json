@@ -1440,6 +1440,11 @@
             "slug": "cep-system-backup",
             "title": "system.backup",
             "file_path": "docs/api/cep/system/system/system.backup.md"
+          },
+          {
+            "slug": "cep-system-terminal-input",
+            "title": "system.terminal_input",
+            "file_path": "docs/api/cep/system/system/system.terminal_input.md"
           }
         ]
       }

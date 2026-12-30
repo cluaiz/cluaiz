@@ -10,6 +10,10 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 
+mod interactive_pty;
+mod keyboard;
+mod terminal;
+
 /// The longest command (program, arguments or shell line together) accepted
 const MAX_COMMAND_CHARS: usize = 8192;
 
@@ -23,9 +27,14 @@ struct Exec {
     args: Vec<String>,
     /// One shell line instead of `program`; only when permission.json `exec.allow_shell` is on
     command: Option<String>,
+    /// Answer at once with a task: its events carry the output as it comes, `tasks.cancel` ends the program and all it started
+    background: Option<bool>,
+    /// The shell line runs in a terminal and takes keys from `system.terminal_input`; only with `background` and `command`
+    interactive: Option<bool>,
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
+    keyboard::register(registry);
     registry.add(
         "system.exec",
         Meta::new(Scope::Admin, "Runs a program on the host and returns its output; the owner approves each call")
@@ -33,7 +42,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             .no_mcp()
             .idempotent(false)
             .error(-32003, "approval_required", "Every call, until the owner approves it (`data.approval_id`); send it again with `_meta.approval`")
-            .error(-32602, "invalid_params", "Both or neither of `program` / `command`, `args` with `command`, or a shell line while `exec.allow_shell` is off")
+            .error(-32602, "invalid_params", "Both or neither of `program` / `command`, `args` with `command`, a shell line while `exec.allow_shell` is off, or `interactive` without `background` and `command`")
             .error(-32006, "too_large", "The command is over 8192 characters")
             .error(-32010, "process_failed", "The program could not be started (not found, not executable)")
             .example(
@@ -58,9 +67,27 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 _ => return Err(invalid("program", "Send `program` (with optional `args`), or `command` alone")),
             };
+            let interactive = p.interactive == Some(true);
+            if interactive && (p.background != Some(true) || p.command.is_none()) {
+                return Err(invalid("interactive", "Requires a background shell command"));
+            }
             if !policy.without_approval {
                 let target = p.program.as_deref().map(|program| [program].into_iter().chain(p.args.iter().map(String::as_str)).collect::<Vec<_>>().join(" "));
-                call.require_approval(&target.or(p.command).unwrap_or_default())?;
+                let target = target.or(p.command).unwrap_or_default();
+                if interactive {
+                    call.require_approval(&format!("Interactive terminal: {target}"))?;
+                } else {
+                    call.require_approval(&target)?;
+                }
+            }
+            if p.background == Some(true) {
+                return call.start_task(move |handle| async move {
+                    tokio::task::spawn_blocking(move || {
+                        if interactive { interactive_pty::run(process, handle) }
+                        else { terminal::run(process, handle) }
+                    })
+                        .await.map_err(|_| CepError::unavailable("process_failed", "Terminal worker failed"))?
+                });
             }
             // On its own thread: tokio's child pipes can end the whole program on Windows
             let output = tokio::task::spawn_blocking(move || process.output())

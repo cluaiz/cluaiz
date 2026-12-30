@@ -3,7 +3,7 @@
 
 pub mod execution;
 pub mod installer;
-mod job;
+pub mod job;
 pub mod lifecycle;
 pub mod mcp;
 pub mod permissions;

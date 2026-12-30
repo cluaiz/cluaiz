@@ -17,10 +17,20 @@ params:
     req: false
     desc: "Its arguments, each passed as it is"
     example: ["--version"]
+  - name: "background"
+    type: "boolean | null"
+    req: false
+    desc: "Answer at once with a task: its events carry the output as it comes, `tasks.cancel` ends the program and all it started"
+    example: null
   - name: "command"
     type: "string | null"
     req: false
     desc: "One shell line instead of `program`; only when permission.json `exec.allow_shell` is on"
+    example: null
+  - name: "interactive"
+    type: "boolean | null"
+    req: false
+    desc: "The shell line runs in a terminal and takes keys from `system.terminal_input`; only with `background` and `command`"
     example: null
   - name: "program"
     type: "string | null"
@@ -55,7 +65,7 @@ errors:
     when: "Every call, until the owner approves it (`data.approval_id`); send it again with `_meta.approval`"
   - code: -32602
     type: "invalid_params"
-    when: "Both or neither of `program` / `command`, `args` with `command`, or a shell line while `exec.allow_shell` is off"
+    when: "Both or neither of `program` / `command`, `args` with `command`, a shell line while `exec.allow_shell` is off, or `interactive` without `background` and `command`"
   - code: -32006
     type: "too_large"
     when: "The command is over 8192 characters"
@@ -84,7 +94,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Validate one execution mode and the combined input length
 2. Enforce shell/approval policy; return approval_required when consent is still needed
-3. Start the process, wait for output and return exit status/stdout/stderr
+3. Start the process, wait for output and return exit status/stdout/stderr. With `background` the answer is a task at once
 
 ```mermaid
 flowchart TD
@@ -142,6 +152,23 @@ Spaces and metacharacters inside an argument are literal in program mode. Initia
       "status",
       "--short"
     ]
+  }
+}
+```
+
+### 3. A shell line in a terminal
+
+`background` answers with `{"task": {"task_id": "...", "method": "system.exec"}}`. Read the output with [`tasks.get`](../tasks/tasks.get.md) and the `next` of the last answer as `after`, send keys with [`system.terminal_input`](system.terminal_input.md), and end the program and all it started with [`tasks.cancel`](../tasks/tasks.cancel.md). The approval of an interactive command is its own: its target starts with `Interactive terminal:`. A command that still runs after one hour is ended.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "system.exec",
+  "params": {
+    "command": "npm run dev",
+    "background": true,
+    "interactive": true
   }
 }
 ```
@@ -270,10 +297,11 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Admin scope and not an MCP tool. Owner policy normally requires approval on each call; exec.without_approval can deliberately disable that check. The length bound uses String.len and is8192 UTF-8 bytes in this implementation. There is no method timeout, output-size cap, working-directory override or task-cancellation contract here. Approval does not make a destructive program reversible.
+Admin scope and not an MCP tool. Owner policy normally requires approval on each call; exec.without_approval can deliberately disable that check. The length bound uses String.len and is8192 UTF-8 bytes in this implementation. Without `background` there is no method timeout, output-size cap or cancellation; there is no working-directory override, so a shell line starts with `cd`. A background command ends after 1 hour, and its task keeps the newest 1,000 pieces of output. On Windows the variables a line names go in once, before it runs, as on the command line of cmd; `call echo %CD%` reads what only cmd knows. Approval does not make a destructive program reversible.
 
 - [`approvals.list`](../../agents-tools/approvals/approvals.list.md): use its separate documented contract.
 - [`approvals.approve`](../../agents-tools/approvals/approvals.approve.md): use its separate documented contract.
+- [`system.terminal_input`](system.terminal_input.md): keys for an interactive command.
 - [`system.audit`](system.audit.md): use its separate documented contract.
 
 ## Implementation reference

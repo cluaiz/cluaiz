@@ -1000,6 +1000,7 @@ dependencies = [
  "icu_locale_core",
  "image 0.24.9",
  "libc",
+ "portable-pty",
  "reqwest 0.12.28",
  "rfd",
  "ring",

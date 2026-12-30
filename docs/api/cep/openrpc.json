@@ -13776,7 +13776,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "Both or neither of `program` / `command`, `args` with `command`, or a shell line while `exec.allow_shell` is off"
+          "message": "Both or neither of `program` / `command`, `args` with `command`, a shell line while `exec.allow_shell` is off, or `interactive` without `background` and `command`"
         },
         {
           "code": -32006,
@@ -13834,12 +13834,34 @@
           }
         },
         {
+          "name": "background",
+          "required": false,
+          "schema": {
+            "description": "Answer at once with a task: its events carry the output as it comes, `tasks.cancel` ends the program and all it started",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "command",
           "required": false,
           "schema": {
             "description": "One shell line instead of `program`; only when permission.json `exec.allow_shell` is on",
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "interactive",
+          "required": false,
+          "schema": {
+            "description": "The shell line runs in a terminal and takes keys from `system.terminal_input`; only with `background` and `command`",
+            "type": [
+              "boolean",
               "null"
             ]
           }
@@ -14231,6 +14253,92 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "`exec.allow_shell` was switched off since the command started"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "task_not_found"
+          },
+          "message": "No such task of this caller"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Empty input or over 8192 bytes, or the command has ended or takes no keys"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "input_busy"
+          },
+          "message": "The program does not read its input; nothing was sent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "task_id",
+              "value": "task-example"
+            },
+            {
+              "name": "data",
+              "value": "y\r"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "accepted": true
+            }
+          }
+        }
+      ],
+      "name": "system.terminal_input",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "data",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Sends keys to a command the caller started with `system.exec` and `interactive`",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "admin"
       }
     },
     {
