@@ -133,6 +133,38 @@ async fn a_run_is_of_who_saved_the_automation_and_names_who_started_it() -> Resu
     Ok(())
 }
 
+/// The default workspace is no project: what lies in it is the machine's own user's
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_project_only_the_own_user_reaches_the_default_workspace() -> Result<()> {
+    if !alone("without_a_project_only_the_own_user_reaches_the_default_workspace")? { return Ok(()); }
+    ensure!(extensions::install(vec![Arc::new(Automation)]));
+    let state = Arc::new(cluaiz_api::boot::boot());
+    for user in [directory::LOCAL_USER, "u_ann"] {
+        directory::ensure_user(user)?;
+    }
+    let call = |user: &'static str, method: &'static str, params: Value| {
+        let ctx = CallCtx { state: state.clone(), remote: false };
+        let answer = state.cep.invoke(ctx, person(user), method, params.as_object().cloned().unwrap_or_default(), envelope::Meta::default());
+        async move { answer.await.map_err(|e| anyhow!("{method}: {e:?}")) }
+    };
+    let automation = json!({ "automation": "cluaiz.automation/1", "name": "mine", "on": [{ "tool": { "description": "Mine" } }], "steps": [{ "set": { "value": 2 } }] });
+    let save = json!({ "automation": automation, "permissions_confirmed": true });
+    call(directory::LOCAL_USER, "automations.save", save.clone()).await?;
+    let ask = [("automations.list", json!({})), ("automations.get", json!({ "name": "mine" })), ("automations.run", json!({ "name": "mine" })), ("automations.delete", json!({ "name": "mine" })),
+        ("automations.runs", json!({ "personal": true })), ("automations.save", save)];
+    for (method, params) in ask {
+        let refused = call("u_ann", method, params).await.unwrap_err().to_string();
+        assert!(refused.contains("project_not_found"), "{method}: {refused}");
+    }
+    let offered = |user: Option<&'static str>| { let state = state.clone(); async move { extensions::tools(&state, user).await.len() } };
+    assert_eq!((offered(Some(directory::LOCAL_USER)).await, offered(None).await, offered(Some("u_ann")).await), (1, 1, 0), "own chats, MCP clients, another user's chats");
+    let as_tool = |user: &str| extensions::call_tool(&state, "automation.mine", Default::default(), extensions::Caller { kind: "chat", chat_id: None, user: Some(user.into()), confirmed: true }).context("no such tool");
+    assert!(as_tool("u_ann")?.await.is_err());
+    assert!(as_tool(directory::LOCAL_USER)?.await.is_ok());
+    assert_eq!(call(directory::LOCAL_USER, "automations.list", json!({})).await?["automations"][0]["name"], "mine", "still there");
+    Ok(())
+}
+
 /// A copy of records names the organisation of each one; the project the automation lies in decides
 /// whether that is true, both for its definition and for what it kept between runs
 #[test]

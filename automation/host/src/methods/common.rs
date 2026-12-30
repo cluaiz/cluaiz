@@ -46,10 +46,18 @@ pub fn invalid_automation(problems: &[Problem]) -> CepError {
 }
 
 /// The automations of `project`, a project id from `projects.list`; without it, the current folder
-/// (the default workspace when none is chosen). A project `user` may not open is not there for them,
-/// and a viewer of its organisation changes and starts nothing in it (`write`).
+/// (the default workspace when none is chosen), which is the machine's own user's unless it is a project.
+/// What `user` may not open is not there for them, and a viewer of its organisation changes and starts
+/// nothing in it (`write`).
 pub async fn store(service: &Service, user: &str, project: Option<&str>, write: bool) -> Result<Store, CepError> {
-    let Some(project) = project else { return service.store().await.map_err(|error| io("cannot open automation project", error)) };
+    let Some(project) = project else {
+        let store = service.store().await.map_err(|error| io("cannot open automation project", error))?;
+        return match folder_role(user, &store.project_text())?.as_deref() {
+            None => Err(typed(code::NOT_FOUND, "project_not_found", "there is no current project for this user; send `project`", json!({}))),
+            Some("viewer") if write => Err(CepError::forbidden("write")),
+            _ => Ok(store),
+        };
+    };
     let unavailable = |error: anyhow::Error| CepError::unavailable("automation_storage", error.to_string());
     let found = if std::path::Path::new(project).is_absolute() { None } else { cluaiz_agents::workspace::projects::Projects::shared().get(project).map_err(unavailable)? };
     let role = found.map(|found| found.project.role(user)).transpose().map_err(unavailable)?.flatten();
@@ -59,6 +67,12 @@ pub async fn store(service: &Service, user: &str, project: Option<&str>, write: 
         _ => {}
     }
     service.store_at(project).map_err(|error| io("cannot open automation project", error))
+}
+
+/// The role of `user` towards the project or folder `scope`; a folder that is no project is the machine's own user's
+pub(crate) fn folder_role(user: &str, scope: &str) -> Result<Option<String>, CepError> {
+    let id = crate::records::record_project_id(scope).map_err(|error| io("cannot read the project of a folder", error))?;
+    cluaiz_agents::workspace::project_role(user, &id).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))
 }
 
 /// The runs `user` may know of: those of projects it may open. A folder that is no project is the
@@ -71,8 +85,7 @@ pub fn seen_by(user: &str, runs: Vec<RunRecord>) -> Result<Vec<RunRecord>, CepEr
         let open = match opens.get(&scope) {
             Some(open) => *open,
             None => {
-                let id = crate::records::record_project_id(&scope).map_err(|error| io("cannot read the run's project", error))?;
-                let role = cluaiz_agents::workspace::project_role(user, &id).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+                let role = folder_role(user, &scope)?;
                 *opens.entry(scope).or_insert(role.is_some())
             }
         };

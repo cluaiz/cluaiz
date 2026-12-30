@@ -43,11 +43,12 @@ pub fn function_name(tool: &str) -> String {
 /// names for the hint
 pub async fn offer(
     state: &Arc<AppState>,
+    user: Option<&str>,
     message: &str,
     previous: Option<&str>,
     earlier: &[String],
 ) -> (Vec<OfferedTool>, Vec<Value>) {
-    let tools = extensions::tools(state).await;
+    let tools = extensions::tools(state, Some(user.unwrap_or_default())).await;
     if tools.is_empty() {
         return (Vec::new(), Vec::new());
     }

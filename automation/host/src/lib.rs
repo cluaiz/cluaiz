@@ -66,8 +66,8 @@ impl Extension for Automation {
         record_copy::rows(kind, projects)
     }
 
-    fn tools(&self, state: Arc<AppState>) -> Option<ToolList> {
-        Some(Box::pin(tools::list(state)))
+    fn tools(&self, state: Arc<AppState>, user: Option<String>) -> Option<ToolList> {
+        Some(Box::pin(tools::list(state, user)))
     }
 
     fn call_tool(&self, state: Arc<AppState>, name: &str, arguments: Map<String, Value>, caller: Caller) -> Option<ToolCall> {

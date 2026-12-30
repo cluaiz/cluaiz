@@ -79,7 +79,7 @@ fn tools(state: &AppState) -> Vec<Value> {
 /// The Engine's methods and the extensions' tools
 async fn all_tools(state: &Arc<AppState>) -> Vec<Value> {
     let mut list = tools(state);
-    list.extend(super::extensions::tools(state).await);
+    list.extend(super::extensions::tools(state, None).await);
     list
 }
 

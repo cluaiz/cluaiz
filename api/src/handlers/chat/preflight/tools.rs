@@ -30,7 +30,7 @@ pub(super) struct ChooseToolsStep {
     pub(super) after_tools: std::time::Instant,
 }
 
-pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRequest, request_id: &str, tool_ids_to_compile: &mut Vec<String>, inline_tool_ids: &Vec<String>, dynamic_context_limit: usize, dyn_think_start: &Option<String>, augmented_messages: &Vec<super::super::types::ExternalMessage>, history_mode: context_plan::HistoryMode, ledger: &Option<cluaiz_agents::ChatLedger>, ledger_chat: &Option<String>, policy: &cluaiz_context::Policy, provider: &Option<Arc<crate::providers::ProviderRun>>, is_gguf: bool, project: &Option<super::super::project::Project>, native_tools: bool) -> Result<ChooseToolsStep, axum::response::Response> {
+pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRequest, request_id: &str, tool_ids_to_compile: &mut Vec<String>, inline_tool_ids: &Vec<String>, dynamic_context_limit: usize, dyn_think_start: &Option<String>, augmented_messages: &Vec<super::super::types::ExternalMessage>, history_mode: context_plan::HistoryMode, ledger: &Option<cluaiz_agents::ChatLedger>, ledger_chat: &Option<String>, policy: &cluaiz_context::Policy, provider: &Option<Arc<crate::providers::ProviderRun>>, is_gguf: bool, project: &Option<super::super::project::Project>, native_tools: bool, asked_by: &Option<String>) -> Result<ChooseToolsStep, axum::response::Response> {
     if let Some(ref tools_vec) = request.tools {
         for tool_val in tools_vec {
             let tid_opt = tool_val
@@ -359,7 +359,7 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
     let mut extension_tools = Vec::new();
     if tools_allowed && !lean_tools {
         let earlier = ledger.as_ref().map(|saved| saved.offered_automations.clone()).unwrap_or_default();
-        let (offered, schemas) = super::super::automations::offer(state, &initial_user_query, previous_user_query.as_deref(), &earlier).await;
+        let (offered, schemas) = super::super::automations::offer(state, asked_by.as_deref(), &initial_user_query, previous_user_query.as_deref(), &earlier).await;
         if !offered.is_empty() {
             tracing::info!("🧩 [Automations] offered for this message: {:?}", offered.iter().map(|o| o.tool.as_str()).collect::<Vec<_>>());
             if let Some(line) = super::super::automations::hint(&offered) {

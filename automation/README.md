@@ -269,7 +269,9 @@ an automation was saved in (the `project` of each automation's settings, `runs::
 the current workspace. The methods work on the project named by `project` (a project id from
 `projects.list`, `methods::common::store`), else on the current project. A chat in a project is offered
 that project's `tool` automations (`tools.rs` `offered`, from `ToolsEngine::current_project`); MCP clients
-and chats outside a project are offered the current folder's. When no project is chosen, the default workspace (`<Cluaiz home>/workspace`) holds
+and chats outside a project are offered the current folder's (a chat only if its user may open that folder). A
+folder that is no project, such as the default workspace, is the machine's own user's: for everybody else a method
+without `project` finds nothing there (`methods::common::folder_role`). When no project is chosen, the default workspace (`<Cluaiz home>/workspace`) holds
 the automations (`Service::store`). A linked project's files are in its workspace folder
 (`ProjectFolder::agents`, `Store::agents`), never in the user's folder.
 

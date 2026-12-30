@@ -53,7 +53,8 @@ pub trait Extension: Send + Sync {
 
     /// Tools the extension offers to MCP clients (`POST /mcp`, next to the Engine's methods) and
     /// to chats, such as Automation's automations. Their names must not be CEP method names.
-    fn tools(&self, _state: Arc<AppState>) -> Option<ToolList> {
+    /// `user`: whose chat asks; none for an MCP client.
+    fn tools(&self, _state: Arc<AppState>, _user: Option<String>) -> Option<ToolList> {
         None
     }
 
@@ -105,11 +106,11 @@ pub(crate) fn routes(own_origins: bool) -> axum::Router<Arc<AppState>> {
         .fold(axum::Router::new(), axum::Router::merge)
 }
 
-/// The tools of every installed extension
-pub async fn tools(state: &Arc<AppState>) -> Vec<Value> {
+/// The tools of every installed extension, for the chat of `user` or, without one, an MCP client
+pub async fn tools(state: &Arc<AppState>, user: Option<&str>) -> Vec<Value> {
     let mut list = Vec::new();
     for extension in installed() {
-        if let Some(more) = extension.tools(state.clone()) {
+        if let Some(more) = extension.tools(state.clone(), user.map(String::from)) {
             list.extend(more.await);
         }
     }

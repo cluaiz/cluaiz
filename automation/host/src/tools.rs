@@ -5,6 +5,7 @@
 
 use crate::catalog::Snapshot;
 use crate::engine::EngineDoor;
+use crate::methods::folder_role;
 use crate::service::{self, Service};
 use crate::triggers::{self, Fired};
 use cluaiz_api::cep::extensions::{Caller, CONFIRM_META};
@@ -36,16 +37,23 @@ struct Offered {
 }
 
 /// Enabled automations with an enabled `tool` trigger, valid, with their permissions confirmed. A
-/// chat in a project is offered that project's automations; MCP clients and chats outside a project,
-/// the current folder's. The catalog snapshot (every method and
+/// chat in a project is offered that project's automations; MCP clients (`user` is none) and the chats
+/// outside a project of a user who may open it, the current folder's. The catalog snapshot (every method and
 /// tool) is read only when some automation has such a trigger: a chat request asks for this list each
 /// time, and on a 1 vCPU server the snapshot cost about 60 ms of every request (measured 2026-11-20).
-async fn offered(service: &Service) -> Result<Option<(Vec<Offered>, Snapshot)>, CepError> {
-    let store = match cluaiz_agents::ToolsEngine::current_project() {
+async fn offered(service: &Service, user: Option<&str>) -> Result<Option<(Vec<Offered>, Snapshot)>, CepError> {
+    let project = cluaiz_agents::ToolsEngine::current_project();
+    let outside = project.is_none();
+    let store = match project {
         Some(project) => service.store_at(&project.id),
         None => service.store().await,
     };
     let store = store.map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+    if let Some(user) = user.filter(|_| outside) {
+        if folder_role(user, &store.project_text())?.is_none() {
+            return Ok(None);
+        }
+    }
     let mut candidates = Vec::new();
     for file in store.list().map_err(|error| CepError::unavailable("automation_storage", error.to_string()))? {
         let Ok(automation) = file.automation.clone() else { continue };
@@ -92,10 +100,10 @@ fn parameters(automation: &Value) -> Value {
     json!({ "type": "object", "properties": inputs, "required": required, "additionalProperties": false })
 }
 
-/// `tools/list` items for MCP clients
-pub async fn list(state: Arc<AppState>) -> Vec<Value> {
+/// `tools/list` items for MCP clients (`user` is none), and what the chat of `user` may be offered
+pub async fn list(state: Arc<AppState>, user: Option<String>) -> Vec<Value> {
     let service = service::get(&state);
-    let Some((offered, catalog)) = offered(&service).await.map_err(|error| tracing::error!("Automation tool list unavailable: {error:?}")).ok().flatten() else {
+    let Some((offered, catalog)) = offered(&service, user.as_deref()).await.map_err(|error| tracing::error!("Automation tool list unavailable: {error:?}")).ok().flatten() else {
         return Vec::new();
     };
     offered
@@ -145,7 +153,8 @@ fn failed(kind: &str, message: impl Into<String>, data: Value) -> CepError {
 pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Value>, caller: Caller) -> Result<Value, CepError> {
     let name = tool.strip_prefix(PREFIX).unwrap_or(&tool).to_string();
     let service = service::get(&state);
-    let found = offered(&service).await?.and_then(|(all, catalog)| Some((all.into_iter().find(|o| o.file.name == name)?, catalog)));
+    let user = (caller.kind != "mcp").then(|| caller.user.clone().unwrap_or_default());
+    let found = offered(&service, user.as_deref()).await?.and_then(|(all, catalog)| Some((all.into_iter().find(|o| o.file.name == name)?, catalog)));
     let Some((offered, catalog)) = found else {
         return Err(CepError::invalid_params(format!("Unknown tool: {tool} (no enabled automation {name} with a tool trigger)"), Vec::new(), None));
     };

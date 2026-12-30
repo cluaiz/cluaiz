@@ -3,6 +3,7 @@
 //! rerun_from, runs, run_get, nodes, explain, draft and fix.
 
 mod common;
+pub(crate) use common::folder_role;
 mod drafting;
 mod ease;
 mod files;
