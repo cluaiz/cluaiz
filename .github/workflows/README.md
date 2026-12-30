@@ -49,7 +49,7 @@ The release page text comes from `.github/release-body.md`: the version's change
 |---|---|---|
 | File names and matrix structure stay fixed once released | the installers find packs by name (for example `cluaiz-0.1.0-linux-x64-llama-cuda12.tar.gz`) | rename freely |
 | Each GPU driver builds in its own job; the release job collects what built | a failing driver must not block the core release | one job for everything |
-| `rust-tests.yml` runs only the crates that build without native backends | minutes instead of a llama.cpp build per push; still catches most logic changes | every crate on every push |
+| `rust-tests.yml` runs only the crates that build without native backends | an answer in minutes; `engine-tests.yml` runs beside it with every crate | one workflow that answers only after the llama.cpp build |
 | CEP tests run with one test thread | the event bus is shared by the process, so parallel tests could see each other's events (the flaky events test) | a bus per test |
 | Windows CUDA drivers keep the pinned toolkit action (12.4, 13.4) and add the NVML headers of the same toolkit release in their own step | llama.cpp b13004 includes `nvml.h` in `ggml-cuda` (upstream 2cbfc3cf); the 0.3.0 release run 49710092865 failed in Build for both Windows CUDA jobs while Linux (full CUDA images) and Vulkan built. `install.ps1` checks packs against 12.4 and 13.4 | move the action pin to the submodule commit, which replaces 13.4 with 13.5 and needs installer changes |
 | Release page from `.github/release-body.md` (full commit list in `.github/release-notes.md`), Release Drafter removed | Release Drafter builds its changelog from pull requests, which this repository does not use | Release Drafter |
@@ -64,11 +64,13 @@ The release page text comes from `.github/release-body.md`: the version's change
 | `docs-check.yml` | `docs/tools/check_docs.py` (registry, links, anchors) and `docs/tools/check_calls.py` (the calls of earlier releases still work) |
 | `pr-check.yml` | on every pull request from outside the maintainers: every section of `.github/pull_request_template.md` filled, an issue linked, the status says "tested and working" or "partly tested", at most 800 changed lines, and one open pull request until a first one is merged (`CONTRIBUTING.md`). It reads only the pull request's data, never its code. Tested 2026-12-01 against four sample pull requests (empty template, filled, 900 lines, owner): failed, passed, failed, skipped |
 | `rust-tests.yml` | `cargo test` for the crates that build without llama.cpp or ONNX Runtime (core, hardware, models, plan, context, CEP, security, media, automation, builder) and the CEP file-method contracts; on every push to `main` and pull request. Added 2026-11-21; its first three runs failed in the CEP contracts step (`rfd` needed libwayland-client), fixed by turning on `wayland-sys`'s `dlopen` feature in `test/cep/wave_b/Cargo.toml` |
+| `engine-tests.yml` | on every push to `main` that changes more than documents, and by hand: the whole Engine on `ubuntu-24.04`, `windows-2022` and `macos-15`, CPU only. Every crate's tests except `ffi` and `plugin_testing` (llama, onnx, runtime, api, agents, automation and cmd included), then the built program: HTTP (`test/cep/journeys.py`), MCP (`mcp_journey.py`), a small model downloaded and answering (`smoke_test.sh`), on Linux the homes of earlier releases (`test/cep/saved_home/`), on Windows the file, system and tool calls (`test/cep/wave_b/`). Link time optimisation is off here, because it would run for every test file |
 | `os-sandbox.yml` | `agents/tests/os_sandbox_real.rs` (the real OS sandbox checks: workspace writable, home and secrets hidden, network on and off) on `macos-15` (sandbox-exec) and `ubuntu-24.04` (bubblewrap with the AppArmor profile from run 28); on pushes that change `agents/src/execution/` and by hand. Windows (AppContainer) needs the cluaiz binary as helper and is tested by hand (run 27). Added 2026-11-22, not run on GitHub yet |
 
 ## 6. Pending
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| `rust-tests.yml` leaves out llama, onnx, runtime, api and cmd | their tests build llama.cpp; they run only on developer machines and cloud runs | a CPU-only llama.cpp build job with a cache |
+| `engine-tests.yml` leaves out `ffi` | it turns the CUDA feature on through `cluaiz-api`, and the runners have no CUDA | a build of `ffi` without the default features |
+| No GPU test on GitHub | GitHub's runners have none; GPU runs are made on cloud machines | a runner with a GPU |
 | `test/workflows/` installer tests fail against the current installers and are not in any workflow | they protect nothing today | see `test/workflows/README.md` |

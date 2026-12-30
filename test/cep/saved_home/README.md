@@ -47,6 +47,5 @@ taken out of the zip, the check named both.
 
 | What | Why |
 |---|---|
-| Run in CI | it needs a built Engine; today it is run by hand before a release |
 | Windows and macOS | the folder is a Linux path |
 | Speech, model files and connected servers | not in the homes |

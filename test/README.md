@@ -25,8 +25,8 @@ build without llama.cpp or ONNX Runtime (core, hw, models, plan, context, securi
 and the CEP file-method contracts. It passed on GitHub on every push on 2026-11-22 (the last at 09:53 UTC,
 8 min 38 s; `gh run list --workflow rust-tests.yml`). `cluaiz-agents` is not in it; its OS sandbox tests run
 in `.github/workflows/os-sandbox.yml`.
-The llama, onnx, runtime, api and cmd tests run on developer machines and inside cloud runs
-(`test/cloud/remote/linux_tests.sh`).
+The llama, onnx, runtime, api, agents and cmd tests run in `.github/workflows/engine-tests.yml` on Linux, Windows and
+macOS, with checks of the built program after them, and inside cloud runs (`test/cloud/remote/linux_tests.sh`).
 
 ### Test functions next to the code (`#[test]` / `#[tokio::test]`, counted 2026-11-21)
 

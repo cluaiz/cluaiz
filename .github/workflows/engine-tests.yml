@@ -1,0 +1,124 @@
+# The whole Engine on Linux, Windows and macOS (CPU only): every crate's tests, llama.cpp and ONNX Runtime included,
+# then the built program itself: started, asked over HTTP and MCP, a small model downloaded and answering, homes of
+# earlier releases opened. rust-tests.yml stays the quick answer (crates without llama.cpp, about 12 minutes).
+name: Engine tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "test/cloud/**", "test/benchmarks/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Link time optimisation is for the released program (release.yml); here it would link every test file for minutes
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+  CLUAIZ_NONINTERACTIVE: "1"
+  SMOKE_MODEL: unsloth/Qwen3-0.6B-GGUF:Q4_K_M
+
+jobs:
+  engine:
+    name: engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Build dependencies
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update -y
+              sudo apt-get install -y build-essential cmake pkg-config clang libclang-dev libssl-dev autoconf automake libtool ccache ;;
+            macOS) brew install ccache autoconf automake libtool ;;
+            Windows)
+              # The same LLVM and the same Cargo switch as release.yml, which says why
+              choco install llvm --version=22.1.8 --allow-downgrade --force -y --no-progress
+              command -v ninja >/dev/null || choco install ninja -y --no-progress
+              echo "__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1" >> "$GITHUB_ENV" ;;
+          esac
+          if [ "$RUNNER_OS" != Windows ]; then
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: ccache
+        if: runner.os != 'Windows'
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: engine-tests-${{ matrix.os }}
+          max-size: 1G
+
+      - name: Build the program
+        id: build
+        run: cargo build --release --locked --no-default-features -p cmd
+
+      # cluaiz-ffi turns the CUDA feature on through cluaiz-api, plugin_testing needs a running server. cep and cmd
+      # share state in one process, so they follow with one thread
+      - name: Tests of every crate
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: >
+          cargo test --release --locked --no-default-features --no-fail-fast --workspace
+          --exclude cluaiz-ffi --exclude plugin_testing --exclude cluaiz-cep --exclude cmd
+      - name: Tests of cep and cmd
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cargo test --release --locked --no-default-features --no-fail-fast -p cluaiz-cep -p cmd -- --test-threads=1
+
+      # From here on the built program runs, each check in a home of its own
+      - name: The program answers over HTTP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/journeys"
+          python test/cep/journeys.py --exe target/release/cluaiz --home "$RUNNER_TEMP/journeys"
+      - name: The program answers over MCP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mcp"
+          python test/cep/mcp_journey.py --exe target/release/cluaiz --home "$RUNNER_TEMP/mcp"
+
+      # The fixed folder of the saved homes is a Linux path
+      - name: Homes of earlier releases open as they were
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: python test/cep/saved_home/saved_home.py check target/release/cluaiz
+
+      # Their helper stops the program with taskkill
+      - name: File, system and tool calls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/seed/config"; failed=0
+          for group in fs system tools; do
+            echo "== $group"
+            python "test/cep/wave_b/${group}_http_journey.py" --exe target/release/cluaiz.exe --seed-home "$RUNNER_TEMP/seed" \
+              --home "$RUNNER_TEMP/$group" --port 8012 || { failed=1; cat "$RUNNER_TEMP/$group/$group-http-report.json" || true; }
+          done
+          exit $failed
+
+      - name: A small model downloads and answers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          bash .github/scripts/package_core.sh target/release engine-under-test
+          bash .github/scripts/smoke_test.sh dist/engine-under-test "$SMOKE_MODEL"
