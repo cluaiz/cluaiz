@@ -2,11 +2,11 @@
 
 Every Cluaiz Engine release, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.0] - 2026-12-28
+## [0.4.0] - 2026-12-30
 
-271 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
+334 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
-Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`6d790439`](https://github.com/cluaiz/cluaiz/commit/6d790439) (2026-12-28)
+Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`1c776e1e`](https://github.com/cluaiz/cluaiz/commit/1c776e1e) (2026-12-30)
 
 ### New
 - **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
@@ -23,6 +23,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Many users:** a long prompt is read in pieces between the answers of the others, and a short request leaves the saved context of a chat in place.
 - **Speech:** transcripts continue while the audio grows, and spoken words come with their times.
 - **Cloud providers:** rate limits and full contexts are told apart, and the wait a provider names is followed.
+- **Several people on one Engine:** notes, projects and automations answer only for those who may open them; a note, a chat message, an artifact version and an automation run name who made or started them.
 - **Automations:** `automations.*` works on the project it names, and a project's tool automations are offered to its own chats.
 - **Stop:** ends the wait for an approval, a tool or a provider at once, and on Windows every process a command started.
 
@@ -40,6 +41,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Files of the Cluaiz home:** API keys, company sign-ins, MCP clients and automations open `workspace` and `models`, and read `tools` and `CLUAIZ.md`. Chats, users, settings and storage are reached with their own methods (`sessions.*`, `users.*`, `config.*`, `storage.*`). The owner's access is unchanged.
 - **Owner only:** the sign-in settings, the approval mode, the sandbox, `ops.backup_dir`, the permissions of a tool and `tools.write_file`.
 - **Automations and project records:** with an API key, change them with `automations.*` and `projects.*`, not as files.
+- **Notes and projects:** `notes.*` and `projects.*` answer with what the user of the key may open. Those saved without a name belong to the owner of the Engine.
 - **Folders of an automation:** one that was allowed the whole Cluaiz home needs the inner folders it works in named in its permissions.
 
 ### Upgrading from 0.2.0
