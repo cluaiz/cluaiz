@@ -54,7 +54,7 @@ flowchart TD
     FLOW --> IO["inputs, outputs"]
     FLOW --> ON["on: triggers"]
     FLOW --> PERM["permissions, secrets"]
-    FLOW --> LIM["limits, concurrency, retention"]
+    FLOW --> LIM["limits, concurrency"]
     FLOW --> ST["steps"]
     FLOW --> ERR["on_error"]
     FLOW --> APP["ui, meta: for applications"]
@@ -74,7 +74,6 @@ flowchart TD
 | `secrets` | list of strings | No | `[]` | Names of the secrets the automation reads (`env:NAME` in fields that take secrets) |
 | `limits` | object | No | See [Limits](limits.md) | `timeout`, `max_steps`, `max_parallel`, `result_in_memory` |
 | `concurrency` | string | No | `queue` | `queue`, `skip`, `replace`, `parallel`. See [Limits](limits.md#concurrency) |
-| `retention` | object | No | Settings | `{ days, runs }`: how long this automation's runs are kept |
 | `steps` | list | Yes | - | At least one step. See [Steps](steps/README.md) |
 | `on_error` | list | No | `[]` | Steps run when the run fails. `error` holds the failure |
 | `ui` | any | No | - | The application's own data. Kept exactly as given; never read or changed by Automation |

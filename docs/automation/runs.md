@@ -49,7 +49,7 @@ description: The shape of an automation run record returned by automations.runs,
 | `steps_done` | Steps finished (all kinds) |
 | `task_id` | The CEP task of the run, for `tasks.get` and `tasks.cancel` |
 | `parent` | `{ run_id, step }` when started by a `run` step |
-| `rerun_of` | `{ run_id, from_step }` for `automations.rerun_from` |
+| `rerun_of` | The id of the earlier run, for `automations.rerun_from` |
 | `dry_run` | `true` for test runs |
 | `attempt` | How many times the run was resumed after a restart |
 | `owner` | The user who saved the automation; the run acts as this user. Left out when it is not known |

@@ -266,7 +266,7 @@ its own way. An automation is a fixed set of steps Automation runs.
 
 Each run has a record: its trigger, inputs, every step's input, output, time and tokens, and how it
 ended. `cluaiz automation logs <name>`, `automations.runs` and `automations.run_get` show them. Large results are
-files in the run's folder. Old runs are removed after the retention period in settings.
+files in the run's folder. An automation keeps its newest 200 runs, for at most 30 days.
 
 ## What Automation does and what it leaves to applications
 

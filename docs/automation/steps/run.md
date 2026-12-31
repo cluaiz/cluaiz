@@ -40,8 +40,8 @@ sequenceDiagram
 - Output: its outputs (its `return`, or its `outputs`).
 - A failed sub-run fails this step with the sub-run's error kind; `error.details.run_id` points to it.
 - Cancelling this run cancels a sub-run it waits for.
-- An automation cannot run itself, directly or through others (`cycle`, checked at validation and when it
-  runs). Nesting is limited to 8 levels.
+- An automation cannot run itself, directly or through others (checked when it runs; the step fails with
+  `permission`). Nesting is limited to 8 levels.
 
 For a different project, the source needs the exact destination id in
 `permissions.projects`. The destination needs the source id in

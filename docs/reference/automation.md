@@ -59,7 +59,6 @@ steps:
 | `secrets` | No | Names of secrets read as `env:NAME` |
 | `limits` | No | `timeout`, `max_wait`, `max_steps`, `max_parallel`, `result_in_memory` |
 | `concurrency` | No | `queue` (default), `skip`, `replace`, `parallel` |
-| `retention` | No | `{ days, runs }` |
 | `steps` | Yes | At least one step |
 | `on_error` | No | Steps run when the run fails |
 | `ui` | No | The application's own data; never read by Automation |
@@ -199,8 +198,7 @@ warning `untrusted_with_tools` and needs approval. [Permissions](../automation/p
 | `max_parallel` | `4` | `64` |
 | `result_in_memory` | `1MB` | `16MB` |
 
-Settings for all automations: `max_running_runs` 16, `max_model_steps` 1, `run_retention_days` 30,
-`run_retention_count` 200, `max_run_bytes` 1GB. Durations: `500ms`, `30s`, `10m`, `2h`, `7d`,
+Each automation keeps its newest 200 runs, for at most 30 days. Durations: `500ms`, `30s`, `10m`, `2h`, `7d`,
 `1h30m`. Sizes: `512KB`, `4MB`. [Limits](../automation/limits.md)
 
 ## Runs
@@ -218,11 +216,10 @@ Errors stop a save; warnings do not. [Validation](../automation/validation.md)
   `invalid_value`, `name_mismatch`, `no_kind`, `many_kinds`, `duplicate_id`, `invalid_id`,
   `unknown_step`, `not_reachable`, `cycle`, `unknown_node`, `not_callable`, `invalid_input`,
   `unknown_operator`, `bad_arguments`, `bad_pattern`, `bad_duration`, `bad_time`, `bad_cron`,
-  `bad_timezone`, `unknown_flow`, `unknown_secret`, `secret_in_text`, `bad_inputs_schema`,
+  `bad_timezone`, `unknown_secret`, `secret_in_text`, `bad_inputs_schema`,
   `repeat_without_max`, `webhook_without_secret`, `too_large`.
-- Warnings: `permission_needed`, `untrusted_with_tools`, `reference_in_code`, `large_each`,
-  `large_repeat`, `no_retry_network`, `no_idempotency`, `unused_output`, `model_not_installed`,
-  `deprecated`.
+- Warnings: `permission_needed`, `untrusted_with_tools`, `reference_in_code`,
+  `large_repeat`, `no_retry_network`, `no_idempotency`, `unused_output`, `model_not_installed`.
 
 ## Events
 

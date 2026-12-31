@@ -25,15 +25,7 @@ limits: { timeout: 30m, max_wait: 3d, max_steps: 5000, max_parallel: 8, result_i
 | `max_parallel` | `4` | `64` | Steps of this run doing work (`tool`, `call`, `ask`, `agent`, `code`) at the same time, across all its branches and items |
 | `result_in_memory` | `1MB` | `16MB` | A value larger than this is kept as a file reference |
 
-Automation's settings (`settings.json` → `automation`) cap these for every automation, and set:
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `max_running_runs` | `16` | Runs of all automations at the same time; more wait in `queued` |
-| `max_model_steps` | `1` | `ask`/`agent` steps on installed models at the same time (one model in memory serves them in turn); provider models are not counted |
-| `run_retention_days` | `30` | Runs older than this are removed |
-| `run_retention_count` | `200` | Per automation, at most this many runs are kept |
-| `max_run_bytes` | `1GB` | Per run, files in its folder; more fails the run with kind `limit` |
+A value above the "Most" column is lowered to it.
 
 ## Concurrency
 
@@ -45,7 +37,7 @@ flowchart TD
     M -- queue --> Q["new run queued,<br/>starts when the earlier ends"]
     M -- skip --> D["event dropped, counted"]
     M -- replace --> R["earlier run cancelled,<br/>new run starts"]
-    M -- parallel --> P["both run,<br/>up to max_running_runs"]
+    M -- parallel --> P["both run"]
 ```
 
 What happens when a trigger fires while a run of the same automation is still going (`running` or
@@ -56,16 +48,9 @@ What happens when a trigger fires while a run of the same automation is still go
 | `queue` (default) | The new run waits (`queued`) and starts when the earlier one ends. At most 100 queued, then new events are dropped and counted |
 | `skip` | The new event is dropped; the trigger's record counts it |
 | `replace` | The running one is cancelled; the new one starts |
-| `parallel` | Both run, up to `max_running_runs` |
+| `parallel` | Both run |
 
-`concurrency` can also be an object for a finer rule:
-
-```yaml
-concurrency: { mode: queue, key: "${{ trigger.body.customer }}", max: 2 }
-```
-
-`key` makes the rule apply per value: runs for different customers run in parallel; runs for the
-same customer queue. `max` is how many may run together for the same key.
+The object form `concurrency: { mode: queue }` means the same as `concurrency: queue`.
 
 Manual runs (`automations.run`) follow the same rule unless `concurrency: parallel` is passed in the call.
 
@@ -79,7 +64,6 @@ Manual runs (`automations.run`) follow the same rule unless `concurrency: parall
 
 ## Retention
 
-Runs are removed after `run_retention_days`, or when an automation has more than `run_retention_count`
-runs (oldest first). An automation's own `retention: { days, runs }` may keep fewer or more, within those
-caps. Runs that are `running` or `waiting` are never removed. The values kept for
+Each automation keeps its newest 200 runs, for at most 30 days. Older ones are removed when a run of that
+automation ends. Runs that are `running` or `waiting` are never removed. The values kept for
 `changed`/`previous` and `idempotency_key` are kept apart and are not removed with runs.

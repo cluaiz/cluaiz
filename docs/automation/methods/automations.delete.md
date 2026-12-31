@@ -22,6 +22,11 @@ params:
     req: false
     desc: "Keep the run records (default false)"
     example: false
+  - name: "mode"
+    type: "\"bin\" | \"permanent\" | null"
+    req: false
+    desc: "`bin` or `permanent`: how the file goes; without it the setting `delete.mode` counts. The runs always go permanently"
+    example: null
   - name: "name"
     type: "string"
     req: true
@@ -269,7 +274,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Owner only. Other automations that `run` this one fail with `unknown_flow` from then on; `automations.list` shows their problem.
+Owner only. From then on, a `run` step of another automation that names this one fails with `not_found`.
 
 A file that the user puts back from the bin is the automation again; it is off until it is enabled.
 

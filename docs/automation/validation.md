@@ -50,7 +50,7 @@ flowchart LR
 | `invalid_id` | An id with characters that are not allowed |
 | `unknown_step` | A reference or `needs` names a step that does not exist |
 | `not_reachable` | A reference names a step that cannot have run before this one (later in the list, inside another branch) |
-| `cycle` | `needs` form a loop, or an automation runs itself through `run` steps |
+| `cycle` | `needs` form a loop |
 | `unknown_node` | A `tool` or `call` names something not installed or not a method; `fix` suggests a close name, and `details.registry` where to get it |
 | `not_callable` | A `call` to a method automations may not use |
 | `invalid_input` | A step's `with` does not match the node's input schema |
@@ -58,7 +58,6 @@ flowchart LR
 | `bad_arguments` | An operator has the wrong number or kind of arguments |
 | `bad_pattern` | A regular expression does not compile, or is over 1,000 characters |
 | `bad_duration`, `bad_time`, `bad_cron`, `bad_timezone` | A duration, time, cron line or timezone does not parse |
-| `unknown_flow` | A `run` step names an automation that does not exist |
 | `unknown_secret` | `env:NAME` where `NAME` is not in `secrets` |
 | `secret_in_text` | A secret reference inside text, or a value that looks like a key (long random text in a key-like field) |
 | `bad_inputs_schema` | An `inputs` entry is not a valid JSON Schema |
@@ -73,13 +72,11 @@ flowchart LR
 | `permission_needed` | The automation uses something its `permissions` do not list (the save asks for confirmation) |
 | `untrusted_with_tools` | An `ask` or `agent` step receives outside content, can read private data, and can send data out (see [Outside content](permissions.md#outside-content-and-ai-steps)) |
 | `reference_in_code` | A reference inside a tool input marked as code or a command |
-| `large_each` | `each` over data that may be large, without `batch` |
 | `large_repeat` | A `repeat` with `max` over 1,000 |
 | `no_retry_network` | A `tool` step on a network service without `retry` |
 | `no_idempotency` | A step that sends (mail, post, payment, by the tool's schema `x-cluaiz-sends: true`) after a wait or in a webhook automation, without `idempotency_key` |
 | `unused_output` | A step's `output` is never read and the step has no side effect |
 | `model_not_installed` | `model` names a model that is not installed now (it may be installed later) |
-| `deprecated` | A field that still works but will go in a later format version |
 
 ## Normalized form
 

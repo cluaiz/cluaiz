@@ -125,7 +125,7 @@ Use `respond: accepted` for them, and `dedupe` on the event's id.
 | `400` | `bad_body` | The body says `application/json` and is not JSON |
 | `415` | `unsupported_media_type` | A body type the trigger does not accept (in this release: multipart and binary bodies) |
 | `429` | `skipped` | `concurrency: skip` and a run is going, or the queue is full; `Retry-After` is set |
-| `500` | `flow_not_started` | The automation cannot run now: it has errors, its permissions are not confirmed, or the trigger's inputs do not fit; the trigger's `last_error` says which |
+| `500` | `automation_not_started` | The automation cannot run now: it has errors, its permissions are not confirmed, or the trigger's inputs do not fit; the trigger's `last_error` says which |
 | `503` | `automation_starting` | Automation is still loading automations |
 
 Error bodies are `{ "error": { "type", "message" } }`.

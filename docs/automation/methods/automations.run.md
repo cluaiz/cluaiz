@@ -364,7 +364,7 @@ A task: poll `tasks.get` (with `after` for events) every `poll_ms`, or call `tas
 
 ## Limits, state and related operations
 
-Needs `exec`. Not available to MCP clients directly; an automation with a `tool` trigger is offered to them as a tool instead. A run started here counts toward `max_running_runs`.
+Needs `exec`. Not available to MCP clients directly; an automation with a `tool` trigger is offered to them as a tool instead.
 
 - [`automations.run_get`](automations.run_get.md): the run's steps
 - [`tasks.get`](../../api/cep/system/tasks/tasks.get.md): progress events

@@ -30,7 +30,7 @@ params:
   - name: "run_id"
     type: "string"
     req: true
-    desc: "The earlier run (any status but running or waiting)"
+    desc: "The earlier run (any status but queued, running or waiting)"
     example: "run_8f2c51d0"
 request_payload: |
   {
@@ -57,7 +57,8 @@ response: |
         "poll_ms": 500
       },
       "run_id": "run_c0a91e3f",
-      "status": "running"
+      "rerun_of": "run_8f2c51d0",
+      "from": "report"
     }
   }
 errors:
@@ -68,11 +69,11 @@ errors:
     type: "step_not_found"
     when: "`from` is not a step of the chosen automation version"
   - code: -32005
-    type: "run_running"
-    when: "The earlier run is still running or waiting"
+    type: "run_not_finished"
+    when: "The earlier run is still queued, running or waiting"
   - code: -32005
-    type: "steps_changed"
-    when: "With `current`, steps before `from` were removed or renamed in the file"
+    type: "permissions_unconfirmed"
+    when: "The automation asks for permissions the owner has not confirmed"
 ---
 
 # automations.rerun_from
@@ -113,7 +114,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `run_id` | string | Yes | The earlier run (any status but running or waiting) |
+| `run_id` | string | Yes | The earlier run (any status but queued, running or waiting) |
 | `from` | string | Yes | The step id to start from |
 | `automation_version` | "original" \| "current" \| null | No | Which automation to run (default `current`) |
 | `inputs` | object \| null | No | Replace the run's inputs |
@@ -174,15 +175,17 @@ The call answers at once with a task handle:
       "poll_ms": 500
     },
     "run_id": "run_c0a91e3f",
-    "status": "running"
+    "rerun_of": "run_8f2c51d0",
+    "from": "report"
   }
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `task`, `run_id`, `status` | As `automations.run` |
-| `tasks.result` | The new run object, with `rerun_of: { run_id, from_step }` |
+| `task`, `run_id` | As `automations.run` |
+| `rerun_of`, `from` | The earlier run and the step it starts from |
+| `tasks.result` | The new run object, with `rerun_of` set to the id of the earlier run |
 
 ## Errors and recovery
 
@@ -192,9 +195,9 @@ The call answers at once with a task handle:
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
 | `-32004` / `run_not_found` | No run with this id (it may have been removed by retention) | List runs with `automations.runs` |
-| `-32004` / `step_not_found` | `from` is not a step of the chosen automation version | Pick an id from `automations.run_get` |
-| `-32005` / `run_running` | The earlier run is still running or waiting | Cancel it or wait |
-| `-32005` / `steps_changed` | With `current`, steps before `from` were removed or renamed in the file | Use `automation_version: original`, or start a new run |
+| `-32004` / `step_not_found` | `from` is not a step of the chosen automation version, or the earlier run never reached it | Pick an id from `automations.run_get` |
+| `-32005` / `run_not_finished` | The earlier run is still queued, running or waiting | Cancel it or wait |
+| `-32005` / `permissions_unconfirmed` | The automation asks for permissions the owner has not confirmed; `data.permissions_needed` lists them | Save it again with `automations.save` |
 
 ### Invalid-field example
 
