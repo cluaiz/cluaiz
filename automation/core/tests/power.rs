@@ -289,11 +289,19 @@ async fn a_wait_goes_on_after_a_restart_with_the_time_that_was_left() {
     assert!(stopped.is_err());
     let dir = journal::find_run(&b.paths, &run_id).unwrap().unwrap();
     assert_eq!(dir.status, RunStatus::Waiting);
+    // The end of the wait is saved once, as a time of the clock: a wait that began again would save a second one.
+    // How long the rest takes says nothing on a slow machine
+    let key = dir.key();
+    let ends = || -> Vec<i64> {
+        b.paths.0.events(&key).unwrap().into_iter().filter(|(event, _)| event == "step_waiting").map(|(_, data)| data["until_ms"].as_i64().unwrap()).collect()
+    };
+    let saved = ends();
+    assert_eq!(saved.len(), 1);
     let reopened = runner.reopen(dir, serde_json::from_str(ALL).unwrap()).unwrap().unwrap();
-    let started = Instant::now();
     let done = runner.execute(reopened, Arc::new(AtomicBool::new(false)), no_events()).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
-    assert!(started.elapsed() < Duration::from_millis(900), "the wait started again from zero: {:?}", started.elapsed());
+    assert_eq!(ends(), saved, "the wait started again from zero");
+    assert!(chrono::Utc::now().timestamp_millis() >= saved[0], "it waited to the end");
     assert_eq!(b.host.calls_to("echo"), 1);
     assert_eq!(done.steps_done, 3, "each step counted once across the restart");
 }
