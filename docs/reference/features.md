@@ -9,7 +9,7 @@ the tools registry have their own docs.
 
 ## How to read this page
 
-- **Status**: `release` = in the release packages (v0.4.0, 2026-12-28). `source only` = in the code but not
+- **Status**: `release` = in the release packages (v0.4.0, 2026-12-31). `source only` = in the code but not
   in the release packages; you build it yourself.
 - **Source**: the file or folder where the feature lives.
 - **Proof**: the test run in [`test/cloud/runs/`](../../test/benchmarks/README.md) that checked it; each link opens

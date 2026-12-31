@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**346 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`343a9ca6`](https://github.com/cluaiz/cluaiz/commit/343a9ca6) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
+**360 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`99897cb2`](https://github.com/cluaiz/cluaiz/commit/99897cb2) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -9,30 +9,30 @@
 | Kind | Commits |
 |---|---:|
 | New features | 136 |
-| Fixes | 119 |
+| Fixes | 128 |
 | Refactors, build, CI and cleanup | 18 |
-| Docs | 23 |
-| Tests | 50 |
-| **Total** | **346** |
+| Docs | 25 |
+| Tests | 53 |
+| **Total** | **360** |
 
 ### Areas
 
 | Area | New | Fixed | Updated |
 |---|---:|---:|---:|
-| [Memory, sessions and storage](#memory-sessions-and-storage) | 25 | 17 | 1 |
+| [Memory, sessions and storage](#memory-sessions-and-storage) | 25 | 21 | 1 |
 | [OS sandbox and security](#os-sandbox-and-security) | 2 | 11 | 0 |
 | [Voice calls](#voice-calls) | 20 | 16 | 1 |
 | [Websites, HTTP and plugins](#websites-http-and-plugins) | 19 | 7 | 1 |
 | [MCP](#mcp) | 2 | 4 | 1 |
 | [Model loading and planner](#model-loading-and-planner) | 3 | 4 | 0 |
-| [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 14 | 1 |
-| [Agents and automation](#agents-and-automation) | 28 | 10 | 3 |
-| [API and CEP](#api-and-cep) | 19 | 6 | 0 |
-| [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 15 | 0 |
-| [CLI, logs and installer](#cli-logs-and-installer) | 6 | 13 | 8 |
+| [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 15 | 1 |
+| [Agents and automation](#agents-and-automation) | 28 | 11 | 3 |
+| [API and CEP](#api-and-cep) | 19 | 7 | 0 |
+| [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 16 | 0 |
+| [CLI, logs and installer](#cli-logs-and-installer) | 6 | 14 | 8 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 2 | 2 |
-| [Docs](#docs) | | | 23 |
-| [Tests](#tests) | | | 50 |
+| [Docs](#docs) | | | 25 |
+| [Tests](#tests) | | | 53 |
 
 ### Memory, sessions and storage
 
@@ -83,6 +83,10 @@
 - A file in a project goes the way of its owner · [`8790930a`](https://github.com/cluaiz/cluaiz/commit/8790930a) · 2026-12-30
 - Show the disk on Windows, and count a home in the backup folder once · [`1de5aaaf`](https://github.com/cluaiz/cluaiz/commit/1de5aaaf) · 2026-12-30
 - On another disk of Linux ask what can be written, before a bin is used · [`d316caf5`](https://github.com/cluaiz/cluaiz/commit/d316caf5) · 2026-12-30
+- Items saved within one millisecond keep their order in a list · [`67aad612`](https://github.com/cluaiz/cluaiz/commit/67aad612) · 2026-12-31
+- Two programs on one home lose no saved record · [`4b90942b`](https://github.com/cluaiz/cluaiz/commit/4b90942b) · 2026-12-31
+- Permissions, tool list, ledger and work groups have a temporary file of their own process · [`72e7343f`](https://github.com/cluaiz/cluaiz/commit/72e7343f) · 2026-12-31
+- Read_item is called only for an item that is listed and about the task · [`99897cb2`](https://github.com/cluaiz/cluaiz/commit/99897cb2) · 2026-12-31
 
 **Updated**
 
@@ -258,6 +262,7 @@
 - A stop ends only its own chat · [`46218911`](https://github.com/cluaiz/cluaiz/commit/46218911) · 2026-12-25
 - A stop ends the wait for an approval and for a tool at once · [`02774a2d`](https://github.com/cluaiz/cluaiz/commit/02774a2d) · 2026-12-25
 - An answer reports its own timings and thinking · [`24a9bb7f`](https://github.com/cluaiz/cluaiz/commit/24a9bb7f) · 2026-12-25
+- A request without tools is not told to call read_item · [`461e4abd`](https://github.com/cluaiz/cluaiz/commit/461e4abd) · 2026-12-31
 
 **Updated**
 
@@ -308,6 +313,7 @@
 - A stop on Windows ends every process of a command · [`72cdf7fb`](https://github.com/cluaiz/cluaiz/commit/72cdf7fb) · 2026-12-25
 - Settings that cannot be read stop only their own automation · [`341fc2d4`](https://github.com/cluaiz/cluaiz/commit/341fc2d4) · 2026-12-29
 - The default workspace is only for the machine's own user · [`4e8e0b1e`](https://github.com/cluaiz/cluaiz/commit/4e8e0b1e) · 2026-12-30
+- A script tool runs the function that was called and leaves no empty scratch folder · [`5e8c8391`](https://github.com/cluaiz/cluaiz/commit/5e8c8391) · 2026-12-31
 
 **Updated**
 
@@ -347,6 +353,7 @@
 - A stream packet that starts work is audited · [`0b137305`](https://github.com/cluaiz/cluaiz/commit/0b137305) · 2026-12-23
 - An expired task counts nowhere, and an approval keeps what it was asked for · [`e3108c29`](https://github.com/cluaiz/cluaiz/commit/e3108c29) · 2026-12-25
 - Personal organisation ids, chat search, given back logs and previews follow the caller · [`9b21a489`](https://github.com/cluaiz/cluaiz/commit/9b21a489) · 2026-12-29
+- OpenAI clients read every stream chunk and get a WAV body from speech · [`83662ee3`](https://github.com/cluaiz/cluaiz/commit/83662ee3) · 2026-12-31
 
 ### Speech, vision, documents and cloud providers
 
@@ -373,6 +380,7 @@
 - Accept every language tag requests could name before · [`c2b8a7ec`](https://github.com/cluaiz/cluaiz/commit/c2b8a7ec) · 2026-12-23
 - Stop a voice at the next part when the listener left and keep it loaded · [`fe1337b1`](https://github.com/cluaiz/cluaiz/commit/fe1337b1) · 2026-12-23
 - A stop does not wait for a provider to begin · [`fe27169c`](https://github.com/cluaiz/cluaiz/commit/fe27169c) · 2026-12-25
+- Say stressed vowels and joined English words in full · [`1d4345a1`](https://github.com/cluaiz/cluaiz/commit/1d4345a1) · 2026-12-31
 
 ### CLI, logs and installer
 
@@ -400,6 +408,7 @@
 - An exception while a state is saved or loaded is a failed call, not the end of the process · [`00588273`](https://github.com/cluaiz/cluaiz/commit/00588273) · 2026-12-27
 - An exception in any MTP call ends the guessing, not the process · [`2a31c2a2`](https://github.com/cluaiz/cluaiz/commit/2a31c2a2) · 2026-12-27
 - Unloading a model whose device failed leaves its memory instead of ending the process · [`4eab365a`](https://github.com/cluaiz/cluaiz/commit/4eab365a) · 2026-12-27
+- Cluaiz run shows no markup of a tool call the server ran · [`99d96e38`](https://github.com/cluaiz/cluaiz/commit/99d96e38) · 2026-12-31
 
 **Updated**
 
@@ -426,13 +435,14 @@
 
 ### Docs
 
-**release** (5)
+**release** (6)
 
 - Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 - The release notes and changelog count of 0.4.0 with its last fixes · [`69bd966d`](https://github.com/cluaiz/cluaiz/commit/69bd966d) · 2026-12-28
 - Upgrading from 0.2.0 names the settings to set again and the first start with a listen address · [`c57fab1f`](https://github.com/cluaiz/cluaiz/commit/c57fab1f) · 2026-12-28
 - Release notes and changelog of 0.4.0 up to its last commit · [`a20117fe`](https://github.com/cluaiz/cluaiz/commit/a20117fe) · 2026-12-30
 - 0.4.0 names what it removed · [`190f2cbe`](https://github.com/cluaiz/cluaiz/commit/190f2cbe) · 2026-12-30
+- Release notes and changelog of 0.4.0 with the terminal commands · [`9b1880f5`](https://github.com/cluaiz/cluaiz/commit/9b1880f5) · 2026-12-31
 
 **api** (3)
 
@@ -446,6 +456,12 @@
 - Describe jobs, take-over, refusals and the voice settings · [`9200b4d3`](https://github.com/cluaiz/cluaiz/commit/9200b4d3) · 2026-12-23
 - Describe the language match and the jobs' model · [`7fa80e1f`](https://github.com/cluaiz/cluaiz/commit/7fa80e1f) · 2026-12-23
 
+**readme** (3)
+
+- The newest version, voice calls, websites and artifacts in the feature tables · [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) · 2026-12-28
+- Artifacts have versions and no Trash of their own · [`f5f40afb`](https://github.com/cluaiz/cluaiz/commit/f5f40afb) · 2026-12-30
+- Name the files that are there, 206 CEP methods and the current test counts · [`5f4305ef`](https://github.com/cluaiz/cluaiz/commit/5f4305ef) · 2026-12-31
+
 **storage** (3)
 
 - Document storage.usage, delete config and models.delete mode · [`a255e9b1`](https://github.com/cluaiz/cluaiz/commit/a255e9b1) · 2026-12-29
@@ -456,11 +472,6 @@
 
 - Tokens.rotate says what expires_at takes, and rotate and show have diagrams · [`88842b63`](https://github.com/cluaiz/cluaiz/commit/88842b63) · 2026-12-27
 - Openrpc.json has the languages of voice.start and the new fields of a job · [`ffed1f88`](https://github.com/cluaiz/cluaiz/commit/ffed1f88) · 2026-12-27
-
-**readme** (2)
-
-- The newest version, voice calls, websites and artifacts in the feature tables · [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) · 2026-12-28
-- Artifacts have versions and no Trash of their own · [`f5f40afb`](https://github.com/cluaiz/cluaiz/commit/f5f40afb) · 2026-12-30
 
 **automation** (1)
 
@@ -521,18 +532,19 @@
 - The calls of 0.4.0 are kept, and a check names what a later version takes away · [`2b43537a`](https://github.com/cluaiz/cluaiz/commit/2b43537a) · 2026-12-30
 - Homes filled by 0.4.0 are kept, and a check opens them with the Engine of today · [`d85d9b4d`](https://github.com/cluaiz/cluaiz/commit/d85d9b4d) · 2026-12-30
 
+**automation** (4)
+
+- Verify scheduled page writes and unchanged files in run 148 · [`073baee5`](https://github.com/cluaiz/cluaiz/commit/073baee5) · 2026-12-20
+- Prepare project and native approval edge cases · [`9144720b`](https://github.com/cluaiz/cluaiz/commit/9144720b) · 2026-12-21
+- The keyword check compares the errors in a fixed order · [`1bc3f8e5`](https://github.com/cluaiz/cluaiz/commit/1bc3f8e5) · 2026-12-29
+- A wait after a restart is checked by its saved end, not by the speed of the machine · [`f64fa307`](https://github.com/cluaiz/cluaiz/commit/f64fa307) · 2026-12-31
+
 **engine** (4)
 
 - Record metadata checks and L4 capacity blocker · [`8ddb88bd`](https://github.com/cluaiz/cluaiz/commit/8ddb88bd) · 2026-12-22
 - Record query-key source checks and scope correction · [`6520c390`](https://github.com/cluaiz/cluaiz/commit/6520c390) · 2026-12-22
 - A failed stop check reports instead of waiting, and two journeys follow the files of 0.4.0 · [`29059390`](https://github.com/cluaiz/cluaiz/commit/29059390) · 2026-12-30
 - The tests fit a Windows with short folder names, a coarse clock and a console that obeys a close · [`a61f069f`](https://github.com/cluaiz/cluaiz/commit/a61f069f) · 2026-12-30
-
-**automation** (3)
-
-- Verify scheduled page writes and unchanged files in run 148 · [`073baee5`](https://github.com/cluaiz/cluaiz/commit/073baee5) · 2026-12-20
-- Prepare project and native approval edge cases · [`9144720b`](https://github.com/cluaiz/cluaiz/commit/9144720b) · 2026-12-21
-- The keyword check compares the errors in a fixed order · [`1bc3f8e5`](https://github.com/cluaiz/cluaiz/commit/1bc3f8e5) · 2026-12-29
 
 **mcp** (3)
 
@@ -565,6 +577,11 @@
 - Run 191, Engine 0.4.0 on Linux, Windows and an NVIDIA GPU, and the upgrade from 0.3.0 · [`67e22388`](https://github.com/cluaiz/cluaiz/commit/67e22388) · 2026-12-28
 - Run 191 on 69bd966d, Linux and Windows, with the upgrade from 0.2.0 and the stop test · [`738f18c2`](https://github.com/cluaiz/cluaiz/commit/738f18c2) · 2026-12-28
 
+**memory** (2)
+
+- A saved record is read through the queue that may hold it · [`cca2b42e`](https://github.com/cluaiz/cluaiz/commit/cca2b42e) · 2026-12-29
+- Wait for a queue's last pass before a test folder is removed · [`f89da52a`](https://github.com/cluaiz/cluaiz/commit/f89da52a) · 2026-12-31
+
 **http** (1)
 
 - Preserve success assertions in query credential checks · [`fcbe7686`](https://github.com/cluaiz/cluaiz/commit/fcbe7686) · 2026-12-22
@@ -577,10 +594,10 @@
 
 - Add live CEP contract test for storage.usage and delete config · [`ace933c5`](https://github.com/cluaiz/cluaiz/commit/ace933c5) · 2026-12-29
 
-**memory** (1)
-
-- A saved record is read through the queue that may hold it · [`cca2b42e`](https://github.com/cluaiz/cluaiz/commit/cca2b42e) · 2026-12-29
-
 **general** (1)
 
 - Five tests hold behind a linked temporary folder and on slow machines · [`8bf2bea4`](https://github.com/cluaiz/cluaiz/commit/8bf2bea4) · 2026-12-30
+
+**agents** (1)
+
+- Print the call file on Windows without a cmdlet · [`80a4e8a0`](https://github.com/cluaiz/cluaiz/commit/80a4e8a0) · 2026-12-31
