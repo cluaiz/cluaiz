@@ -35,7 +35,7 @@ Every response reports what happened (`cache_n`, `processed_tokens`, `cause`: `c
 `edit`, `history_drop`, `shift`, `restart`, `media`). See
 [chat_completions.md](../api/inference/chat_completions.md).
 
-A compressed KV (`Kv8`, `Kv4`) never moves positions: llama.cpp's K-shift has no quantized form and
+A compressed KV (`kv8`, `kv4`) never moves positions: llama.cpp's K-shift has no quantized form and
 would stop the whole process. Such a chat frees a quarter of the context when it is full, and shared
 chunks after an edit are processed again, as with a sliding-window model.
 

@@ -17,7 +17,7 @@ from the App settings screen.
 
 | Field | Default | What it does |
 |---|---|---|
-| `active_slots` | `{}` | The model chosen for each slot (`chat_slot`, `embed_slot`, `vision_slot`, `audio_slot`). A slot wins over `chat_models` / `vector_models` |
+| `active_slots` | `{}` | The model chosen for each slot (`chat_slot`, `embed_slot`, `audio_slot`). A slot wins over `chat_models` / `vector_models` |
 | `chat_models.text` | none | Default chat model (`model: "auto"` in a chat request) |
 | `vector_models.text` | none | Default embedding model for `/v1/embeddings` when the request names none |
 | `stream_telemetry` | `false` | Adds usage and timing details to chat responses |

@@ -42,9 +42,8 @@ On battery power or thermal limits, laptop CPU and GPU power states are capped, 
 
 * **Symptom:** Steady token throughput suddenly drops to 1-2 TPS after a few seconds of execution, or when battery level drops below 20%.
 * **Mitigation:**
-  * Enable `"force_memory_lock"` to prevent paging.
-  * Reduce CPU threads count to exactly match physical cores (`cpu_thread_limit`).
-  * Use a lower context shift strategy (`"standard"` or `"minimal"` instead of `"aggressive"`).
+  * Use fewer CPU threads: `cluaiz config set optimization.n_threads 4` (the default is the number of physical cores).
+  * Use a lower context shift strategy: `cluaiz config set optimization.context_shifting minimal` (or `standard` instead of `aggressive`).
 
 ---
 
@@ -53,5 +52,5 @@ On battery power or thermal limits, laptop CPU and GPU power states are capped, 
 If a model execution requests more memory than physical memory (RAM + swap / VRAM), the Operating System will kill the Engine process (`cluaiz serve`, `cluaiz run` or `cluaiz agent`).
 
 * **Mitigation:**
-  * Configure `vram_limit_gb` in your hardware profile to reserve at least 1.5GB for host OS display operations.
-  * Activate KV-Cache Quantization (`kv-quant: "kv8"` or `"kv4"`) to reduce active memory footprint during long-context tasks.
+  * Keep more VRAM free for the system and other programs: `cluaiz config set optimization.custom_vram_buffer_gb 1.5`.
+  * Use a smaller KV cache type (`cluaiz config set optimization.kv_cache_quantization kv8`, or `kv4`) to reduce active memory footprint during long-context tasks.

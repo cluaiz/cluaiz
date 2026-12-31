@@ -72,6 +72,13 @@ The schema is `ActiveUserSettings` in `engine/core/src/settings.rs`.
 | `media` | Size limits for images, audio, video and documents | [ingest](../api/inference/ingest.md) |
 | `kv` | Saving each session's KV cache to disk: `enabled`, `max_disk_gb`, `max_age_days` | [KV cache reuse](../engine/prefix_caching_architecture.md) |
 | `context` | How the prompt is shared between history, recall, notes and project files (for example `project_files`); a request's `context_policy` overrides single fields | [context](../api/cep/ai-inference/context/README.md) |
+| `embeddings` | What is embedded for search, with which model and limits | [embeddings](../engine/embeddings.md) |
+| `serving` | Requests answered at once (`slots`), the queue, and the chat model in its own process (`isolate_models`) | [many requests at once](../api/inference/chat_completions.md#many-requests-at-once) |
+| `voice` | Voice calls and their background jobs | [voice calls](../api/cep/ai-inference/voice/README.md) |
+| `auth` | API key storage and limits, access log, alerts, OpenID Connect sign-in; the owner only | [API key security](../engine/permission.md#api-key-security) |
+| `ops` | `metrics_enabled` (`false`): `GET /metrics` answers; `usage_max_days` (`366`): longest range of `usage.get`; `backup_dir` (empty: `<CLUAIZ_HOME>/backups`): where `system.backup` writes, the owner only | [metrics](../api/system/metrics.md), [backup](../api/cep/system/system/system.backup.md) |
+| `artifacts` | `keep_versions` (`20`): versions kept of one item, the newest included, `0` = all; `max_file_mb` (`25`): largest file | [artifacts](../api/cep/filesystem/artifacts/artifacts.save.md) |
+| `delete` | `mode` (`bin`): what is deleted goes into the Recycle Bin or Trash; `permanent` removes it at once. A call can choose with its own `mode` | [fs.delete](../api/cep/filesystem/fs/fs.delete.md) |
 | `telemetry_enabled`, `hardware_preset`, `storage_cleanup_policy` | Top-level switches | `cluaiz config list` |
 
 Examples:

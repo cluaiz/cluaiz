@@ -60,9 +60,9 @@ the GPU) 18.2 t/s generation, 870 t/s prompt; CPU only 10.5 t/s and 48 t/s. The 
 | Field | Default | Meaning |
 |---|---|---|
 | `custom_context_window` | auto | Context size in tokens. Empty = sized by free memory, `0` = the model's native maximum, `N` = exactly N |
-| `kv_cache_quantization` | `Auto` | `Kv16` (F16), `Kv8` (Q8_0), `Kv4` (Q4_0). `Auto` = F16 |
-| `flash_attention` | `Auto` | `On`, `Off`, `Auto` |
-| `context_shifting` | `Auto` | When a chat outgrows the context: `Off` (llama.cpp default: an error, or the answer stops at the limit); `Minimal`, `Standard`, `Aggressive`, `Extreme` drop the oldest whole turns and shift the KV cache, freeing at least 5 / 10 / 25 / 50 % each time; `Auto` frees what is needed |
+| `kv_cache_quantization` | `auto` | `kv16` (F16), `kv8` (Q8_0), `kv4` (Q4_0). `auto` = F16 |
+| `flash_attention` | `auto` | `on`, `off`, `auto` |
+| `context_shifting` | `auto` | When a chat outgrows the context: `off` (llama.cpp default: an error, or the answer stops at the limit); `minimal`, `standard`, `aggressive`, `extreme` drop the oldest whole turns and shift the KV cache, freeing at least 5 / 10 / 25 / 50 % each time; `auto` frees what is needed |
 
 ## Batches and threads
 
@@ -77,7 +77,7 @@ the GPU) 18.2 t/s generation, 870 t/s prompt; CPU only 10.5 t/s and 48 t/s. The 
 
 | Field | Default | Meaning |
 |---|---|---|
-| `think_mode` | `Auto` | Thinking for reasoning models: `On`, `Off`, `Auto` |
+| `think_mode` | `auto` | Thinking for reasoning models: `on`, `off`, `auto` |
 | `reasoning_effort` | `auto` | Thinking budget for chats that send no `reasoning_effort`: `auto`, `low`, `medium`, `high`, `max` or a number of tokens. `auto` = 3 minutes of thinking at the model's measured speed, from 1,024 tokens up to `high` ([details](../api/inference/chat_completions.md#reasoning-budget-levels-think_mode--reasoning_effort)). Not a load setting: changing it does not reload the model |
 | `thinking_presets` | built in | Share of the room and maximum tokens for Low / Medium / High (High is also the upper limit of `auto`) |
 | `reasoning_budget_message` | built in | Text written before the end-of-thinking tag when the budget runs out. Unset = the managed prompt `chat.thinking_close` (Qwen's early-stopping sentence) |
