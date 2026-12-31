@@ -87,8 +87,8 @@ last line before it can be allowed.
 
 - The conversation on screen is a bounded view in memory. When old entries are dropped, a notice
   says so; the saved conversation (`--continue`, `--resume`) is not affected.
-- A command's output appears when it finishes, except for interactive commands (`!command`, or
-  `run_command` with `interactive: true`), which run in a real terminal and show output live.
+- A running command shows its last lines; the whole output is there when it finishes. Interactive commands
+  (`!command`, or `run_command` with `interactive: true`) run in a real terminal and show all of it live.
 - There is no syntax highlighting or side-by-side diff viewer; changes show as `-` and `+` lines.
 - Keyboard behaviour was tested on Windows (`cmd/tests/agent_keyboard.rs`); Linux and macOS
   terminals are not tested yet.

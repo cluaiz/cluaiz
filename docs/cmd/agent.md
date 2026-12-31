@@ -243,7 +243,7 @@ The interactive screen keeps model words, thinking (unless hidden), tool names, 
 and actual results in stable entries. Failed commands show their exit code as an error. You can
 type while generation runs; one further message can wait in the queue. Esc requests cancellation
 and clears that queued message. It does not roll back a completed file change or external command.
-Commands currently return stdout/stderr when they finish, rather than streaming each output line.
+While a command runs, its last lines show under its row.
 
 Cog, model and working-folder details appear once as a starting entry. They scroll upward with the
 conversation; PgUp returns to them. Input stays at the bottom. Loading appears alongside the active
@@ -725,11 +725,7 @@ The agent uses the same model loading, planner and settings as `cluaiz run`
   request first compacts the conversation (as `/compact` does) and says so. If a request still does
   not fit, the oldest earlier request is left out, then the oldest long tool result becomes a note.
 - A request stops after 40 tool calls; say how to go on and it continues.
-- No model switch inside the agent: start it again with another `-m`.
-- The API and CLI have not yet been moved to one shared agent controller. This terminal frontend
-  calls the existing CLI loop; it does not create a second CLI tool executor or load another host.
-- Shared App/CLI chat history, daemon attachment and task views remain later implementation
-  stages. Native keyboard/font behavior on macOS/Linux is unverified.
+- `/model` switches the model inside the agent and keeps the conversation.
 - `search` is a regular expression over file text; to find files by name the model runs a command
   such as `Get-ChildItem -Recurse -Filter *.py` or `find . -name '*.py'`.
 

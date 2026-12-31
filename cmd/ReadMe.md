@@ -17,7 +17,8 @@ The full references are [docs/cmd/commands_reference.md](../docs/cmd/commands_re
 | `provider` | Model providers in `providers.json` |
 | `status`, `calibrate`, `bench` | The hardware the planner sees, a new hardware scan, speed measurements |
 | `skill`, `plugin`, `mcp` | Installed tools |
-| `flow` | Automation flows, through the running server |
+| `security`, `restore` | Alerts about API keys; put a backup back into this home |
+| `automation` | Saved automations, through the running server |
 | `ingest`, `storage` | Document ingest; temporary storage of the running server |
 | `config`, `self`, `dev-sync` | `settings.json`; update or uninstall; copy development artifacts |
 
@@ -78,26 +79,25 @@ the build prints the error and goes on; the program works without its icon.
 
 ## Tests
 
-| Where | Count (2026-11-21) | Run |
+| Where | Count (2026-12-31) | Run |
 |---|---|---|
 | `src/agent/` unit tests | 37 | `cargo test --release -p cmd --lib -- agent:: --test-threads=1` |
-| `src/chat/`, `src/cli/` unit tests | 9, 8 | `cargo test --release -p cmd --lib` |
+| `src/chat/`, `src/cli/` unit tests | 9, 10 | `cargo test --release -p cmd --lib` |
 | `tests/agent/tools.rs` | 12 | see [`tests/agent/README.md`](tests/agent/README.md) |
 | `tests/agent_keyboard.rs` | 1, ignored | `CLUAIZ_KEYBOARD_HOME=<home> cargo test -p cmd --test agent_keyboard -- --ignored --nocapture` |
 
-`cmd` links every backend, so these tests build llama.cpp and ONNX Runtime; they were not run on
-2026-11-21. The CLI commands themselves are exercised in cloud runs (run 72: 26 commands,
+`cmd` links every backend, so these tests build llama.cpp and ONNX Runtime; the workflow
+`.github/workflows/engine-tests.yml` runs them. The CLI commands themselves are exercised in cloud runs (run 72: 26 commands,
 `test/benchmarks/release-and-platforms.md`).
 
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
 | One binary for the server, the CLI, the agent and the OS sandbox helper | one file to install and update; the Windows sandbox re-runs this same binary as its helper (`run_helper_if_requested` first in `main.rs`) | separate executables |
-| Commands that need a running server (`flow`, `storage`) call it over CEP | the server owns that state; a second process would see a stale copy | open the files directly |
+| Commands that need a running server (`automation`, `storage`) call it over CEP | the server owns that state; a second process would see a stale copy | open the files directly |
 
 ## Pending
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| `cmd` tests not in CI and not run on 2026-11-21 | they need the native build | a CI job with the CPU backend |
 | `cluaiz token create` and `permission ...` do not reach a running server | the server keeps its boot copy (run 29) | see `security/README.md` Pending |

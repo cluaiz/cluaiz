@@ -76,14 +76,15 @@ cluaiz model set-chat gemma4:e2b
 | `cluaiz permission telemetry on\|off` | Usage details in chat responses |
 | `cluaiz permission lazy-load on\|off` | Load the chat model on first use, or at server start |
 | `cluaiz token session` | The owner session token (from `session.token`, new on every Engine start) |
-| `cluaiz token show` (`--all`) | The active API token and whether auth is on |
-| `cluaiz token create` | New `sk-cluaiz-…` API key (at most 5) for a new user; `--user <id>` for one that has a key |
+| `cluaiz token show` (`--all`) | The first API key (`--all`: every key) and whether auth is on |
+| `cluaiz token create` | New `sk-cluaiz-…` API key (at most `auth.max_api_keys`, default 5) for a new user; `--name <name>` names it, `--user <id>` makes it for a user that has a key |
 | `cluaiz token list` (`ls`) | All API keys |
-| `cluaiz token remove <token>` (`rm`) | Remove a key by its full text or its suffix |
+| `cluaiz token remove <token>` (`rm`) | Remove a key by its name, its position, its hint or the key itself |
+| `cluaiz security alerts` (`--unread`, `--mark-read`) | What the Engine noticed about API keys: limits hit, wrong keys, new addresses, expiry |
 
 ```bash
-cluaiz token create
-cluaiz token remove 7898
+cluaiz token create --name ci-bot
+cluaiz token remove ci-bot
 ```
 
 ## Model providers
@@ -172,6 +173,7 @@ A tool's program starts with only the system variables a program needs and the v
 |---------|-------------|
 | `cluaiz ingest <file-path>` | Read a document (PDF, DOCX, DOC, text, code) or image and print its chunks; with an embedding model set, also make vectors. Nothing is stored |
 | `cluaiz storage temp-status\|temp-clean` | Temporary media of the running server: usage, or delete it all |
+| `cluaiz restore <file>` | Put a backup made by CEP `system.backup` back into this Cluaiz home (stop the server first) |
 | `cluaiz config list\|get\|set\|reset\|path` | `settings.json` ([engine configuration](../reference/engine-configuration.md)) |
 
 ```bash
@@ -221,14 +223,19 @@ These are not `cluaiz` commands. They run in the repository.
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/v1/ingest` | Direct document/image extraction with optional selected-model processing |
-| `POST` | `/v1/cep` | Engine control operations, as JSON-RPC 2.0 methods (`system.info`, `models.load`, `config.set`, `fs.*`, `memory.*`, …). See [docs/api/cep](../api/cep/README.md) |
+| `POST` | `/v1/cep` | Engine control operations, as JSON-RPC 2.0 methods (`system.info`, `models.load`, `config.set`, `fs.*`, `sessions.*`, …). See [docs/api/cep](../api/cep/README.md) |
 | `POST` | `/mcp` | The same methods for MCP clients (read-only) |
 | `POST` | `/v1/chat/completions`, `/api/chat`, `/api/generate` | Chat, streaming: OpenAI's shape, and Ollama's on the `/api/` routes ([Coming from Ollama](../get-started/coming-from-ollama.md)) |
 | `POST` | `/v1/embeddings` | Embeddings (OpenAI) |
 | `POST` | `/v1/audio/speech`, `/v1/audio/transcriptions` | Text-to-speech and speech-to-text (OpenAI) |
 | `GET` | `/v1/models`, `/api/tags` | Installed models (OpenAI / Ollama) |
 | `POST` | `/api/show` | One installed model's details and GGUF header in Ollama's shape (CEP: `models.inspect`) |
+| `POST` | `/api/embed` | Embeddings in Ollama's shape |
+| `GET` | `/api/ps`, `/api/version` | The loaded model, the version (Ollama) |
+| `DELETE` | `/api/delete` | Removes an installed model (Ollama; CEP: `models.delete`) |
 | `POST` | `/api/pull` | Ollama pull: downloads and registers a model, as `cluaiz pull` does (CEP: `models.download`) |
+| any | `/v1/hooks/{automation}` | Webhooks that start an automation; the trigger's secret is checked |
+| `GET` | `/metrics` | Prometheus counters, when `ops.metrics_enabled` is on |
 | `GET` | `/health` | Health check, always open |
 
 ```bash

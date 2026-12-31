@@ -18,7 +18,8 @@ command and subcommand at once; `cluaiz help <command> all` lists one command's.
 ### `cluaiz agent ["task"]`
 * Coding agent in this folder: reads, searches and edits files and runs commands, asking before
   changes. Reads the project's `AGENTS.md` and `.agents/` files. See [agent](../cmd/agent.md).
-* Loads the model in this process; no server is needed.
+* Uses a running `cluaiz serve`, so the model is loaded once; without one, or with `--local`, it loads the model in
+  this process.
 
 ### `cluaiz run [model] ["prompt"]`
 * Chat in the terminal, or answer one prompt and exit. See [chat](../cmd/chat.md).
@@ -83,8 +84,13 @@ command and subcommand at once; `cluaiz help <command> all` lists one command's.
   running server's `/mcp`. Read-only methods only.
 
 ### `cluaiz token session|show|create|list|remove`
-* `session` prints the owner session token (new on every Engine start); the others manage API keys (at most 5).
+* `session` prints the owner session token (new on every Engine start); the others manage API keys (at most `auth.max_api_keys`, default 5).
 * API: CEP `tokens.create`, `tokens.list`, `tokens.revoke`.
+
+### `cluaiz security alerts`
+* What the Engine noticed about API keys, newest first: a limit hit, a burst of wrong keys, a new address, a key
+  that expires soon. `--unread` shows only new ones, `--mark-read` marks them read.
+* API: CEP `security.alerts`, `security.alerts_read`.
 
 ### `cluaiz provider add|list|models|test|remove`
 * Model providers (services with an OpenAI-compatible API) in providers.json. Their models are used as
@@ -157,6 +163,9 @@ Skills, plugins and MCP servers share one command shape. Aliases: `i` (install),
 * Temporary media of the running server: how much is used, or delete it all.
 * API: CEP `storage.status`, `storage.clean`.
 
+### `cluaiz restore <file>`
+* Puts a backup zip made by CEP `system.backup` back into this Cluaiz home. The server must be stopped.
+
 ---
 
 ## Automation
@@ -189,7 +198,7 @@ hand. See the [Automation guide](../automation/guide.md) and the
 * `settings.json`. `set` accepts `auto` or `null` for the automatic value; `reset` backs the
   file up first. See [engine configuration](engine-configuration.md).
 * API: CEP `config.get` / `config.set` (sections `gguf`, `onnx`, `optimization`, `context`,
-  `storage`, `kv`, `engine`).
+  `storage`, `kv`, `engine`, `embeddings`, `serving`, `voice`, `auth`, `ops`, `artifacts`, `delete`, `agent_files`).
 
 ---
 

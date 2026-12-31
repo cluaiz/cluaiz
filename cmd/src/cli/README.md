@@ -30,7 +30,7 @@ flowchart LR
     DL["pull.rs → install.rs<br/>resolve, ask, download"]
     RUN["run.rs<br/>→ ../chat"]
     SRV["server.rs<br/>port + session token"]
-    REMOTE["Server commands<br/>ps · flow · mcp-server · storage"]
+    REMOTE["Server commands<br/>ps · automation · mcp-server · storage"]
     TOOLS["component.rs · component_config.rs<br/>skill / plugin / mcp"]
     PROV["provider.rs<br/>providers.json"]
     SELF["self_cmd.rs<br/>update · uninstall"]
@@ -52,7 +52,7 @@ flowchart LR
 - **Entry points** (called from `lib.rs`): `run::execute(RunArgs, verbose)`,
   `pull::execute`, `list::execute`, `show::execute`, `rm::execute`, `status::execute`,
   `bench::execute`, `config_cmd::execute`, `ingest::execute(path)`,
-  `component::execute(type, ComponentCommand)`, `provider::execute`, `flow::execute`,
+  `component::execute(type, ComponentCommand)`, `provider::execute`, `automation::execute`,
   `mcp_server::run`, `ps::execute`, `storage::handle_storage_command(StorageCli)`,
   `self_cmd::execute`, `help::print` / `help::print_all::<Cli>(path)`.
 - **Shared pieces:** `args.rs` (`LoadArgs`, `SampleArgs`, `ThinkArgs`, `GpuLayers`,
@@ -92,7 +92,7 @@ flowchart LR
 - `bench.rs`: llama-bench's test on the Engine: `pp N` and `tg N`, repeated, mean ± standard
   deviation; speeds are kept per placement (`cluaiz_plan::speed`), and `--placements` tests every
   placement so the planner then loads the fastest.
-- `bench_mtp.rs`: `cluaiz bench <model> --mtp-compare`: MTP off and on through the normal chat path on real prompts (`cmd/src/cli/data/bench_mtp_prompts.json`), greedy, same placement; generation and prompt speed per answer, the share of guesses kept, the VRAM of each load, and whether the text matches. Why not llama-bench `tg`: it generates from random tokens, where the model's guesses mean nothing. Results: runs 22-25 in `test/cloud/BENCHMARKS.md`.
+- `bench_mtp.rs`: `cluaiz bench <model> --mtp-compare`: MTP off and on through the normal chat path on real prompts (`cmd/src/cli/data/bench_mtp_prompts.json`), greedy, same placement; generation and prompt speed per answer, the share of guesses kept, the VRAM of each load, and whether the text matches. Why not llama-bench `tg`: it generates from random tokens, where the model's guesses mean nothing. Results: runs 22-25 in [`test/benchmarks/mtp.md`](../../../test/benchmarks/mtp.md).
 - `config_cmd.rs` + `keys.rs`: `config list|get|set|reset|path` on `settings.json` with the same
   merge rules as the API (`OptimizationControl::merged_with`); `set` takes `auto`/`null` for the
   automatic value; `reset` backs the file up first.
@@ -114,7 +114,7 @@ flowchart LR
   stdin or the file; `test` sends one short request of the model's kind
   (`cluaiz_api::providers::test`).
 - `automation.rs`: `cluaiz automation …` through the running server's `automations.*` methods (Automation runs in
-  the server). `save` and `enable` ask before allowing a flow's permissions; the answer drops a leading byte
+  the server). `save` and `enable` ask before allowing an automation's permissions; the answer drops a leading byte
   order mark, because Windows PowerShell 5.1 sends one before a piped `y` (run 88).
 - `server.rs`: requests to a running `cluaiz serve`: the server's port rule and the session token
   the server writes for local clients.
@@ -129,7 +129,7 @@ flowchart LR
   program folder and the PATH entry (`--keep-models`, `-y`).
 
 ## Failure and recovery
-- **No server running** for `ps`, `flow`, `mcp-server`, `storage`: the request fails with
+- **No server running** for `ps`, `automation`, `mcp-server`, `storage`: the request fails with
   `<method> at <url> failed: …` (`server.rs`); a CEP error comes back as
   `<method>: <message> (code N)`. Nothing is changed.
 - **Model not found:** `run` offers to download it; `show`/`rm` fail with the id.

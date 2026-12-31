@@ -144,8 +144,7 @@ cluaiz run qwen3                                              # chat
 | `core/` | `bootstrapper.rs` (start-up checks, dev-sync), `state.rs` (model list state) |
 | `ui/apps/registry/` | Model list with download / delete (unchanged) |
 
-Chat turns are sent with `cluaiz_core::ChatEnvelope` and the same context rules (`trim_history`,
-`answer_budget`) as the API's `/v1/chat/completions`, so the CLI and the API behave the same.
+Chat turns are sent with `cluaiz_core::ChatEnvelope` and the same context rules as the API's `/v1/chat/completions`, so the CLI and the API behave the same.
 
 ## More files
 
