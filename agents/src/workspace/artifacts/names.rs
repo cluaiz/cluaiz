@@ -25,8 +25,9 @@ pub(super) fn extension(text: &str) -> Option<String> {
     fits.then(|| text.to_ascii_lowercase())
 }
 
+/// Ids rise with time, also within one millisecond: a list orders items of the same time by their id
 pub(super) fn new_id() -> String {
-    format!("a_{}", uuid::Uuid::new_v4().simple())
+    format!("a_{}", uuid::Uuid::now_v7().simple())
 }
 
 /// Whether a folder has the name of an item. Another one is not the Engine's, and an id a client sends is
@@ -67,6 +68,12 @@ fn reserved(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ids_rise_in_the_order_they_are_made() {
+        let made: Vec<String> = (0..2000).map(|_| new_id()).collect();
+        assert!(made.is_sorted() && made.iter().all(|id| is_id(id)));
+    }
 
     #[test]
     fn a_name_is_one_plain_component() {
