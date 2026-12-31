@@ -158,7 +158,7 @@ impl StructuralDNA {
             if first_char == '<' {
                 if let Some(close_idx) = trimmed_start.find('>') {
                     let open_tag = &trimmed_start[..=close_idx];
-                    if !open_tag.starts_with("</") && !open_tag.contains(' ') && open_tag.len() > 2 {
+                    if !open_tag.starts_with("</") && !open_tag.contains(' ') && open_tag.len() > 2 && open_tag != cluaiz_core::tool_calls::OPEN {
                         let tag_content = &open_tag[1..open_tag.len() - 1];
                         let expected_close = format!("</{}>", tag_content);
                         let reasoning_start = leading_ws_len + open_tag.len();
@@ -371,7 +371,9 @@ impl StreamingReasoningFilter {
             };
             if let Some(close_idx) = delimiter_close {
                 let open_tag = &trimmed[..=close_idx];
-                if !open_tag.contains(' ') && open_tag.len() > 2 {
+                // A model with no known thinking marks may open its answer with any tag, but a tool call is never thinking:
+                // taken as such it was not run, and the answer came back empty
+                if !open_tag.contains(' ') && open_tag.len() > 2 && open_tag != cluaiz_core::tool_calls::OPEN {
                     let tag_content = &open_tag[1..open_tag.len() - 1];
                     let expected_close = if trimmed.starts_with('<') {
                         format!("</{}>", tag_content)
@@ -442,5 +444,29 @@ mod tests {
         let (c3, r3) = filter.process_token("!");
         assert_eq!(c3, Some("!".into()));
         assert_eq!(r3, None);
+    }
+
+    #[test]
+    fn a_tool_call_is_not_thinking_when_the_marks_are_not_known() {
+        let call = "<tool_call>\n{\"name\":\"read_item\",\"arguments\":{\"name\":\"math\"}}\n</tool_call>";
+        assert_eq!(StructuralDNA::separate_reasoning(call, None, None), (None, call.to_string(), 0));
+        // As one token, as the engine sends it, and cut into pieces
+        for pieces in [vec!["<tool_call>", &call[11..]], vec!["\n<tool", "_call", ">", &call[11..]]] {
+            let mut filter = StreamingReasoningFilter::new(None, None, false, false);
+            let (mut said, mut thought) = (String::new(), String::new());
+            for piece in &pieces {
+                let (content, reasoning) = filter.process_token(piece);
+                said += &content.unwrap_or_default();
+                thought += &reasoning.unwrap_or_default();
+            }
+            let (content, reasoning) = filter.flush_final();
+            said += &content.unwrap_or_default();
+            thought += &reasoning.unwrap_or_default();
+            assert_eq!((said.trim(), thought.as_str()), (call, ""), "{pieces:?}");
+        }
+        // Another tag is still read as thinking
+        let mut filter = StreamingReasoningFilter::new(None, None, false, false);
+        assert_eq!(filter.process_token("<plan>"), (None, None));
+        assert_eq!(filter.process_token("first the date</plan>4 May"), (Some("4 May".into()), Some("first the date".into())));
     }
 }

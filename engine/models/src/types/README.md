@@ -58,7 +58,8 @@ flowchart LR
     at the end.
   - **Flow:** `new(start_tag, end_tag, prompt_starts_in_think, disabled)`: with `disabled` it
     passes everything as answer (a model with no thinking tags); a prompt that already opened
-    the block starts inside it; without known tags it recognises a leading `<tag>` / `[tag]`.
+    the block starts inside it; without known tags it recognises a leading `<tag>` / `[tag]`,
+    but never `<tool_call>`: a tool call is not thinking.
 
 ## Failure and recovery
 - **Primary file missing:** `primary_path()` is `None`; the registry drops or refuses the entry.
@@ -71,6 +72,7 @@ flowchart LR
 | Decision | Why | Alternative not taken |
 |---|---|---|
 | `dna.rs`: `separate_reasoning(text, start, end)` splits a finished answer into thinking and answer with the model's own tags | One filter for every path, so thinking never leaks into the answer in one place and not in another. | not recorded |
+| `dna.rs`: a leading `<tool_call>` is answer text, also when the model has no known thinking tags | Qwen3-VL 8B answered a question about a picture with a call of `read_item`. Taken as thinking, the call was not run and the answer came back empty. | leaving the generic rule as it was and cutting the call out at each place that reads an answer |
 
 ## Tests
 
