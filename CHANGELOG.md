@@ -4,9 +4,9 @@ Every Cluaiz Engine release, newest first. The format is based on [Keep a Change
 
 ## [0.4.0] - 2026-12-31
 
-373 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
+375 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
-Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`10cd85fa`](https://github.com/cluaiz/cluaiz/commit/10cd85fa) (2026-12-31)
+Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`556e3e44`](https://github.com/cluaiz/cluaiz/commit/556e3e44) (2026-12-31)
 
 ### New
 - **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
@@ -37,6 +37,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Speech beside chat:** a loaded chat model and a speech model no longer wait for each other.
 - **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
 - **Remember:** "remember this" is kept as a note also when the message fits an installed tool.
+- **Questions about a picture:** the answer no longer comes back empty when the model calls a tool for it.
 - **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
 - **Storage:** queued messages and session headers stay complete when several writers work at once.
 - **OpenAI clients:** a stream loop that reads `choices[0]` of every chunk works unchanged, and `/v1/audio/speech` takes `response_format: "wav"` and answers with the WAV file.

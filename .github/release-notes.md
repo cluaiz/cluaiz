@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**373 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`10cd85fa`](https://github.com/cluaiz/cluaiz/commit/10cd85fa) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
+**375 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`556e3e44`](https://github.com/cluaiz/cluaiz/commit/556e3e44) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -9,11 +9,11 @@
 | Kind | Commits |
 |---|---:|
 | New features | 136 |
-| Fixes | 129 |
+| Fixes | 130 |
 | Refactors, build, CI and cleanup | 18 |
-| Docs | 37 |
+| Docs | 38 |
 | Tests | 53 |
-| **Total** | **373** |
+| **Total** | **375** |
 
 ### Areas
 
@@ -25,13 +25,13 @@
 | [Websites, HTTP and plugins](#websites-http-and-plugins) | 19 | 7 | 1 |
 | [MCP](#mcp) | 2 | 4 | 1 |
 | [Model loading and planner](#model-loading-and-planner) | 3 | 4 | 0 |
-| [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 16 | 1 |
+| [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 17 | 1 |
 | [Agents and automation](#agents-and-automation) | 28 | 11 | 3 |
 | [API and CEP](#api-and-cep) | 19 | 7 | 0 |
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 16 | 0 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 6 | 14 | 8 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 2 | 2 |
-| [Docs](#docs) | | | 37 |
+| [Docs](#docs) | | | 38 |
 | [Tests](#tests) | | | 53 |
 
 ### Memory, sessions and storage
@@ -264,6 +264,7 @@
 - An answer reports its own timings and thinking · [`24a9bb7f`](https://github.com/cluaiz/cluaiz/commit/24a9bb7f) · 2026-12-25
 - A request without tools is not told to call read_item · [`461e4abd`](https://github.com/cluaiz/cluaiz/commit/461e4abd) · 2026-12-31
 - A suggested tool no longer takes the place of the line about remember · [`2e18e5fd`](https://github.com/cluaiz/cluaiz/commit/2e18e5fd) · 2026-12-31
+- A tool call is run also when the model has no known thinking marks · [`556e3e44`](https://github.com/cluaiz/cluaiz/commit/556e3e44) · 2026-12-31
 
 **Updated**
 
@@ -436,7 +437,7 @@
 
 ### Docs
 
-**release** (8)
+**release** (9)
 
 - Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 - The release notes and changelog count of 0.4.0 with its last fixes · [`69bd966d`](https://github.com/cluaiz/cluaiz/commit/69bd966d) · 2026-12-28
@@ -446,6 +447,7 @@
 - Release notes and changelog of 0.4.0 with the terminal commands · [`9b1880f5`](https://github.com/cluaiz/cluaiz/commit/9b1880f5) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 99897cb2 · [`f3dccbc2`](https://github.com/cluaiz/cluaiz/commit/f3dccbc2) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 2e18e5fd · [`86ad93e7`](https://github.com/cluaiz/cluaiz/commit/86ad93e7) · 2026-12-31
+- Changelog and release notes of 0.4.0 up to 10cd85fa · [`54eea243`](https://github.com/cluaiz/cluaiz/commit/54eea243) · 2026-12-31
 
 **api** (4)
 

@@ -31,6 +31,7 @@
 - **Speech beside chat:** a loaded chat model and a speech model no longer wait for each other.
 - **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
 - **Remember:** "remember this" is kept as a note also when the message fits an installed tool.
+- **Questions about a picture:** the answer no longer comes back empty when the model calls a tool for it.
 - **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
 - **Storage:** queued messages and session headers stay complete when several writers work at once.
 - **OpenAI clients:** a stream loop that reads `choices[0]` of every chunk works unchanged, and `/v1/audio/speech` takes `response_format: "wav"` and answers with the WAV file.
