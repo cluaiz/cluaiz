@@ -66,8 +66,8 @@ impl DeclarativeScriptRunner {
             .unwrap_or_else(|_| serde_json::json!({ "code": payload_str }));
 
         if let (Some(fn_name), Value::Object(ref mut map)) = (tool_fn, &mut parsed_payload) {
-            map.entry("_fn".to_string())
-                .or_insert_with(|| Value::String(fn_name.to_string()));
+            // The function that was called, never one that its arguments name
+            map.insert("_fn".to_string(), Value::String(fn_name.to_string()));
         }
 
         let default_lang = manifest.default_language.as_deref().unwrap_or("python");
@@ -101,6 +101,7 @@ impl DeclarativeScriptRunner {
 
         let scratch_name = manifest.scratch_dir.as_deref().unwrap_or("scratch");
         let temp_dir = cwd_path.join(scratch_name);
+        let new_dir = !temp_dir.exists();
         let _ = std::fs::create_dir_all(&temp_dir);
 
         let timestamp = SystemTime::now()
@@ -109,7 +110,11 @@ impl DeclarativeScriptRunner {
             .unwrap_or(0);
 
         let script_file = temp_dir.join(format!("eval_{}.{}", timestamp, ext));
-        std::fs::write(&script_file, content_to_write)?;
+        // A call that ends at this moment may take the empty folder away
+        if std::fs::write(&script_file, content_to_write).is_err() {
+            std::fs::create_dir_all(&temp_dir)?;
+            std::fs::write(&script_file, content_to_write)?;
+        }
 
         let exe_suffix = std::env::consts::EXE_SUFFIX;
         let bin_file = temp_dir.join(format!("eval_{}{}", timestamp, exe_suffix));
@@ -148,6 +153,10 @@ impl DeclarativeScriptRunner {
         if bin_file.exists() {
             let _ = std::fs::remove_file(&bin_file);
         }
+        // Only the folder this call made, and only while it is empty
+        if new_dir {
+            let _ = std::fs::remove_dir(&temp_dir);
+        }
 
         let output_json = serde_json::to_string_pretty(&run_result)?;
         Ok(output_json)
@@ -185,5 +194,47 @@ impl DeclarativeScriptRunner {
                 (format!("{} \"{{file}}\"", custom), "txt".to_string())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Folder(std::path::PathBuf);
+    impl Folder {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("cluaiz-script-runner-{}", uuid::Uuid::new_v4().simple()));
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+    }
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    async fn call(cwd: &Path, args: &str) -> String {
+        let print = format!("{} \"{{file}}\"", if cfg!(windows) { "type" } else { "cat" });
+        let manifest = ExecutionManifest { command: Some(print), ..Default::default() };
+        DeclarativeScriptRunner::execute_with_tool_dir(&manifest, args, cwd, None, Some("read"), SecurityMode::AlwaysAllow).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn arguments_do_not_choose_the_function() {
+        let dir = Folder::new();
+        let output = call(dir.0.as_path(), r#"{"_fn":"delete","path":"a"}"#).await;
+        assert!(output.contains("read") && !output.contains("delete"), "{output}");
+    }
+
+    #[tokio::test]
+    async fn the_scratch_folder_goes_unless_it_was_there_before() {
+        let dir = Folder::new();
+        call(dir.0.as_path(), "{}").await;
+        assert!(!dir.0.as_path().join("scratch").exists());
+        std::fs::create_dir(dir.0.as_path().join("scratch")).unwrap();
+        call(dir.0.as_path(), "{}").await;
+        assert!(dir.0.as_path().join("scratch").exists());
     }
 }

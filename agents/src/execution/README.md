@@ -87,7 +87,9 @@ flowchart LR
   installers and prompts that ask questions. Only for a command the user typed or one the model
   marks as interactive.
 - `script_runner.rs`: runs a skill's script from its `package.json` `execution` block: the
-  language's command template and file extension, a scratch folder, in the tool's folder.
+  language's command template and file extension, a scratch folder in the working folder, taken away after the call
+  when the call made it and it is empty. The function that was called is written into the
+  arguments as `_fn`; a `_fn` in the arguments themselves is overwritten.
 - `environment.rs`:
   - **Logic:** `resolve` inherits the host environment, drops secrets when asked (names like
     `OPENAI_API_KEY`, `AWS_SECRET_ACCESS_KEY`, `GITHUB_TOKEN`, or containing `API_KEY`,
