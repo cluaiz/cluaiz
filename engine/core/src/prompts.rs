@@ -530,7 +530,7 @@ Reply with only one JSON object and nothing else: \
         assert!(r("workspace.remember_refused", &[]).starts_with("not saved: nobody can confirm a fact in this run."));
         assert_eq!(r("tools.hint_find", &[]), "Installed tools are not loaded. If one would help, search them with find_tools.");
         assert_eq!(r("chat.recall_hint", &[]), "Earlier messages of this chat are not all shown. To look something up, call recall with a query; open_memory gives one message in full.");
-        assert_eq!(r("chat.remember_hint", &[]), "To keep something the user wants remembered beyond this chat, call remember.");
+        assert_eq!(r("chat.remember_hint", &[]), "When the user asks you to remember something, call remember first and answer after it. Nothing is kept without that call, so never say that you remember or noted it before.");
         assert_eq!(r("chat.task_hint", &[]), "To keep track of the current task, call task_update with its goal, stage and checkpoint.");
         assert_eq!(r("chat.no_memory", &[]), "This chat keeps no memory (private chat or no session_id).");
         assert_eq!(r("tools.denied", &[]), "User denied permission to execute this tool.");

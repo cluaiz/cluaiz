@@ -341,9 +341,8 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
             meta_schemas.push(super::super::recall::forget_schema());
         }
         offer_meta_tools = true;
-        if hint_lines.is_empty() {
-            hint_lines = format!("{}\n", cluaiz_core::prompts::text("chat.remember_hint"));
-        }
+        // Also beside a suggested tool: without this line a model only says that it noted something
+        hint_lines.push_str(&format!("{}\n", cluaiz_core::prompts::text("chat.remember_hint")));
     }
     // task_update while a task is open
     if task_tool {

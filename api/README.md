@@ -302,7 +302,7 @@ flowchart LR
 
 ## Tests
 
-29 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
+37 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
 native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP methods 18, others 21):
 
 | File | Tests (ignored) |
@@ -318,6 +318,13 @@ native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP me
 | `ingest_http_contract.rs`, `ingest_models.rs` | 2, 1 (1) |
 | `reasoning_contract.rs`, `mtp_contract.rs` | 3 (1), 1 (1) |
 | `provider_call_fields_contract.rs`: a Gemini thought signature through `/v1/chat/completions` to the client and back to a fake provider on a local port, also after the history is compacted (no key, no model) | 1 |
+| `remember_line_contract.rs`: "remember this" beside a suggested tool still sends the model the line about `remember` and the tool, read from what a fake provider on a local port receives (no key, no model) | 1 |
+| `cep_artifacts_contract.rs`, `cep_files_contract.rs`: `artifacts.*` and `sessions.files`, each test with a home of its own | 22 (3), 6 (2) |
+| `cep_delete_contract.rs`, `cep_storage_usage_contract.rs`: the bin or for good, putting back, and the space in use | 5, 1 |
+| `cep_home_contract.rs`, `cep_login_contract.rs`: which files of the home a key reaches, and that only the owner changes who may call | 5, 4 |
+| `context_preview_contract.rs`: what the preview reports of a project is only for who may read it | 1 |
+| `skill_call_contract.rs`, `stop_tools_contract.rs`: a called skill is answered at once; a stop ends an open approval and a running command | 1, 1 |
+| `voice_overlap.rs`: a call goes on while a background job runs | 1 |
 
 `api` links the runtime and both backends, so these tests build llama.cpp and ONNX Runtime. The test names
 and counts above come from the files; they were not rerun for this README.

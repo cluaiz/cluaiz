@@ -11,6 +11,9 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 
 Note recall reads the configured primary. A note-store error stops preparation
 with `notes_unavailable`; remember/forget tools return their storage failure.
+The line that says to call `remember` first is sent also beside a suggested tool. Without it a
+30B model kept 6 of 24 "remember this" requests, and 0 of 16 when a tool was suggested; with it 22 of 24.
+Rerun the prompt part with `cargo test -p cluaiz-api --test remember_line_contract`.
 The existing application-user and scope filters still select visible notes.
 The `agent_run` schema reads direct agent definitions from their primary. Read
 failures stop preparation with `agents_unavailable`; a tool call reports its store
