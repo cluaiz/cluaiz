@@ -12,6 +12,8 @@
 - **Model in its own process:** with `serving.isolate_models`, a crash of the chat model or the graphics driver leaves the server running.
 - **Storage and deleting:** `storage.usage` shows what fills the disk; models, files, artifacts, chats, tools and automations go into the Recycle Bin or Trash, or permanently, as the setting `delete.mode` or the call says.
 - **Instructions:** `CLUAIZ.md` holds what every chat should know, and `agent_files.json` says which project files a chat gets.
+- **Automation model steps:** a model step can use a chat, attached files and tools.
+- **For developers:** `sessions.list` filters by parent and kind, `tools.call` takes setting values for one call, plugins sign in with HTTP Basic and upload project files that were approved, and an extension sets the CORS headers of its own routes.
 
 ### Updated
 - **API keys:** with login on, an API key can no longer change the sign-in settings; login can be switched alone without touching the keys, and `config.get` shows keys by name and hint only.

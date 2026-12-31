@@ -4,9 +4,9 @@ Every Cluaiz Engine release, newest first. The format is based on [Keep a Change
 
 ## [0.4.0] - 2026-12-31
 
-362 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
+373 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
-Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`2e18e5fd`](https://github.com/cluaiz/cluaiz/commit/2e18e5fd) (2026-12-31)
+Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`10cd85fa`](https://github.com/cluaiz/cluaiz/commit/10cd85fa) (2026-12-31)
 
 ### New
 - **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
@@ -18,6 +18,8 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Model in its own process:** with `serving.isolate_models`, a crash of the chat model or the graphics driver leaves the server running.
 - **Storage and deleting:** `storage.usage` shows what fills the disk; models, files, artifacts, chats, tools and automations go into the Recycle Bin or Trash, or permanently, as the setting `delete.mode` or the call says.
 - **Instructions:** `CLUAIZ.md` holds what every chat should know, and `agent_files.json` says which project files a chat gets.
+- **Automation model steps:** a model step can use a chat, attached files and tools.
+- **For developers:** `sessions.list` filters by parent and kind, `tools.call` takes setting values for one call, plugins sign in with HTTP Basic and upload project files that were approved, and an extension sets the CORS headers of its own routes.
 
 ### Updated
 - **API keys:** with login on, an API key can no longer change the sign-in settings; login can be switched alone without touching the keys, and `config.get` shows keys by name and hint only.

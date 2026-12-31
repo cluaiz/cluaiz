@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**362 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`2e18e5fd`](https://github.com/cluaiz/cluaiz/commit/2e18e5fd) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
+**373 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`10cd85fa`](https://github.com/cluaiz/cluaiz/commit/10cd85fa) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -11,9 +11,9 @@
 | New features | 136 |
 | Fixes | 129 |
 | Refactors, build, CI and cleanup | 18 |
-| Docs | 26 |
+| Docs | 37 |
 | Tests | 53 |
-| **Total** | **362** |
+| **Total** | **373** |
 
 ### Areas
 
@@ -31,7 +31,7 @@
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 16 | 0 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 6 | 14 | 8 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 2 | 2 |
-| [Docs](#docs) | | | 26 |
+| [Docs](#docs) | | | 37 |
 | [Tests](#tests) | | | 53 |
 
 ### Memory, sessions and storage
@@ -436,7 +436,7 @@
 
 ### Docs
 
-**release** (7)
+**release** (8)
 
 - Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 - The release notes and changelog count of 0.4.0 with its last fixes · [`69bd966d`](https://github.com/cluaiz/cluaiz/commit/69bd966d) · 2026-12-28
@@ -445,12 +445,21 @@
 - 0.4.0 names what it removed · [`190f2cbe`](https://github.com/cluaiz/cluaiz/commit/190f2cbe) · 2026-12-30
 - Release notes and changelog of 0.4.0 with the terminal commands · [`9b1880f5`](https://github.com/cluaiz/cluaiz/commit/9b1880f5) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 99897cb2 · [`f3dccbc2`](https://github.com/cluaiz/cluaiz/commit/f3dccbc2) · 2026-12-31
+- Changelog and release notes of 0.4.0 up to 2e18e5fd · [`86ad93e7`](https://github.com/cluaiz/cluaiz/commit/86ad93e7) · 2026-12-31
 
-**api** (3)
+**api** (4)
 
 - Refresh OpenRPC descriptions and examples from the registry · [`0e85ce57`](https://github.com/cluaiz/cluaiz/commit/0e85ce57) · 2026-12-22
 - Regenerate the tools.call page from the registry · [`4a94b7e9`](https://github.com/cluaiz/cluaiz/commit/4a94b7e9) · 2026-12-22
 - Complete the storage.usage reference · [`1c776e1e`](https://github.com/cluaiz/cluaiz/commit/1c776e1e) · 2026-12-30
+- Routes, method groups, task and approval lists of 0.4.0 · [`3b538718`](https://github.com/cluaiz/cluaiz/commit/3b538718) · 2026-12-31
+
+**readme** (4)
+
+- The newest version, voice calls, websites and artifacts in the feature tables · [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) · 2026-12-28
+- Artifacts have versions and no Trash of their own · [`f5f40afb`](https://github.com/cluaiz/cluaiz/commit/f5f40afb) · 2026-12-30
+- Name the files that are there, 206 CEP methods and the current test counts · [`5f4305ef`](https://github.com/cluaiz/cluaiz/commit/5f4305ef) · 2026-12-31
+- New files, current test counts and removed names in the folder READMEs · [`ad95d409`](https://github.com/cluaiz/cluaiz/commit/ad95d409) · 2026-12-31
 
 **voice** (3)
 
@@ -458,11 +467,11 @@
 - Describe jobs, take-over, refusals and the voice settings · [`9200b4d3`](https://github.com/cluaiz/cluaiz/commit/9200b4d3) · 2026-12-23
 - Describe the language match and the jobs' model · [`7fa80e1f`](https://github.com/cluaiz/cluaiz/commit/7fa80e1f) · 2026-12-23
 
-**readme** (3)
+**cep** (3)
 
-- The newest version, voice calls, websites and artifacts in the feature tables · [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) · 2026-12-28
-- Artifacts have versions and no Trash of their own · [`f5f40afb`](https://github.com/cluaiz/cluaiz/commit/f5f40afb) · 2026-12-30
-- Name the files that are there, 206 CEP methods and the current test counts · [`5f4305ef`](https://github.com/cluaiz/cluaiz/commit/5f4305ef) · 2026-12-31
+- Tokens.rotate says what expires_at takes, and rotate and show have diagrams · [`88842b63`](https://github.com/cluaiz/cluaiz/commit/88842b63) · 2026-12-27
+- Openrpc.json has the languages of voice.start and the new fields of a job · [`ffed1f88`](https://github.com/cluaiz/cluaiz/commit/ffed1f88) · 2026-12-27
+- Parameters of system.exec, terminal input, notes.list and providers in the tables · [`11968a6b`](https://github.com/cluaiz/cluaiz/commit/11968a6b) · 2026-12-31
 
 **storage** (3)
 
@@ -470,14 +479,20 @@
 - Join the pages of the storage usage · [`2d66a4d2`](https://github.com/cluaiz/cluaiz/commit/2d66a4d2) · 2026-12-29
 - The bin and the mode of every delete · [`fa7928db`](https://github.com/cluaiz/cluaiz/commit/fa7928db) · 2026-12-29
 
-**cep** (2)
-
-- Tokens.rotate says what expires_at takes, and rotate and show have diagrams · [`88842b63`](https://github.com/cluaiz/cluaiz/commit/88842b63) · 2026-12-27
-- Openrpc.json has the languages of voice.start and the new fields of a job · [`ffed1f88`](https://github.com/cluaiz/cluaiz/commit/ffed1f88) · 2026-12-27
-
-**automation** (1)
+**automation** (2)
 
 - Run records name their real fields · [`d339d40b`](https://github.com/cluaiz/cluaiz/commit/d339d40b) · 2026-12-23
+- Limits, run retention, rerun and validation codes as the code has them · [`4efdaa73`](https://github.com/cluaiz/cluaiz/commit/4efdaa73) · 2026-12-31
+
+**security** (2)
+
+- What a key opens as a file, and what stays the owner's · [`510c8ab5`](https://github.com/cluaiz/cluaiz/commit/510c8ab5) · 2026-12-28
+- The OS sandbox in the security policy · [`80c181f4`](https://github.com/cluaiz/cluaiz/commit/80c181f4) · 2026-12-31
+
+**architecture** (2)
+
+- Memory by meaning, slots, model process, CI and install folders · [`d9ca2fde`](https://github.com/cluaiz/cluaiz/commit/d9ca2fde) · 2026-12-31
+- What compaction removes · [`10cd85fa`](https://github.com/cluaiz/cluaiz/commit/10cd85fa) · 2026-12-31
 
 **chat** (1)
 
@@ -491,9 +506,17 @@
 
 - Name the test program that makes llama.cpp throw, which is in the repo · [`d707ff5d`](https://github.com/cluaiz/cluaiz/commit/d707ff5d) · 2026-12-27
 
-**security** (1)
+**settings** (1)
 
-- What a key opens as a file, and what stays the owner's · [`510c8ab5`](https://github.com/cluaiz/cluaiz/commit/510c8ab5) · 2026-12-28
+- Lowercase values, every section of settings.json and real field names · [`f94d5463`](https://github.com/cluaiz/cluaiz/commit/f94d5463) · 2026-12-31
+
+**features** (1)
+
+- 0.4.0 features on the feature page, no workflow files · [`db08016d`](https://github.com/cluaiz/cluaiz/commit/db08016d) · 2026-12-31
+
+**cli** (1)
+
+- Commands, API sections and agent behaviour as the program has them · [`119e1342`](https://github.com/cluaiz/cluaiz/commit/119e1342) · 2026-12-31
 
 ### Tests
 
