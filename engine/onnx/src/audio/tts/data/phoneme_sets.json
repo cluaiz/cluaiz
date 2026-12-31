@@ -1,5 +1,5 @@
 {
-  "_about": "Dictionary IPA (ipa-dict) differs from the phoneme symbols a TTS model was trained on. Each set says how to recognise such a model (its symbol table or its config's phoneme_type), which languages it applies to (empty = all), and the rewrites applied in order to every dictionary pronunciation. stress_before_vowel moves a stress mark from the start of the syllable to its vowel, as espeak-ng and misaki write it. missing_symbol_fallback rewrites a symbol only for a model whose symbol table lacks it (e.g. Kokoro has no ɦ or dental mark, nor the Polish/Serbian ʐ ʑ or the German ʏ, said with the nearest symbol it has). Chao tone letters (˥˥ ˧˥ ˨˩˦ ˥˩) become tone arrows for a model without them.",
+  "_about": "Dictionary IPA (ipa-dict) differs from the phoneme symbols a TTS model was trained on. Each set says how to recognise such a model (its symbol table or its config's phoneme_type), which languages it applies to (empty = all), and the rewrites applied in order to every dictionary pronunciation. stress_before_vowel moves a stress mark from the start of the syllable to its vowel, as espeak-ng and misaki write it. missing_symbol_fallback rewrites a symbol only for a model whose symbol table lacks it (e.g. Kokoro has no ɦ or dental mark, nor the Polish/Serbian ʐ ʑ or the German ʏ, said with the nearest symbol it has). stressed_vowels gives, per language, the vowel a dictionary writes with another symbol when it is stressed: ipa-dict has one symbol (ə) for the vowels of \"truck\" and \"about\", the models have two. A stressed ə at the end of a word (\"the\") stays. word_endings gives, per language, the sound of a written ending by the last sound before it. Chao tone letters (˥˥ ˧˥ ˨˩˦ ˥˩) become tone arrows for a model without them.",
   "vowels": "aeiouyæɐɑɒɔəɘɚɛɜɞɤɨɪɯɵɶʉʊʌʏøœAIOQWY",
   "missing_symbol_fallback": [
     ["˨˩˦", "↓"],
@@ -68,6 +68,14 @@
       "y"
     ]
   ],
+  "stressed_vowels": {
+    "en": [["ə", "ʌ"]]
+  },
+  "word_endings": {
+    "en": [
+      { "written": "'s", "sounds": [["szʃʒʧʤ", "ɪz"], ["ptkfθ", "s"], ["", "z"]] }
+    ]
+  },
   "fallback_examples": [
     ["n˨˩˦", "n↓"], ["n˨˩ʔ", "n↘ʔ"], ["n˧˧", "n→"],
     ["nʔ˧˥", "nʔ↗"], ["n˦˥", "n↗"], ["ɓɗ", "bd"]

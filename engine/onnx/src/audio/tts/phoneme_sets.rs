@@ -5,7 +5,7 @@
 //! `data/phoneme_sets.json` describes each symbol set and how to recognise a model that uses it.
 
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -16,7 +16,19 @@ struct PhonemeSets {
     vowels: String,
     #[serde(default)]
     missing_symbol_fallback: Vec<(String, String)>,
+    /// Language → (vowel in the dictionary, vowel said when it is stressed)
+    #[serde(default)]
+    stressed_vowels: HashMap<String, Vec<(char, char)>>,
+    #[serde(default)]
+    word_endings: HashMap<String, Vec<WordEnding>>,
     sets: Vec<PhonemeSet>,
+}
+
+#[derive(Deserialize)]
+struct WordEnding {
+    written: String,
+    /// (last sounds before the ending, its sound); an empty first part takes every other sound
+    sounds: Vec<(String, String)>,
 }
 
 #[derive(Deserialize)]
@@ -58,6 +70,7 @@ pub struct Converter {
     name: &'static str,
     replace: &'static [(String, String)],
     stress_before_vowel: bool,
+    stressed_vowels: &'static [(char, char)],
     vowels: HashSet<char>,
     /// Fallback rewrites for symbols this model has no token for
     missing: Vec<&'static (String, String)>,
@@ -69,10 +82,11 @@ impl Converter {
     }
 
     pub fn convert(&self, ipa: &str) -> String {
+        let ipa = say_stressed_vowels(ipa, self.stressed_vowels, &self.vowels);
         let replaced = self
             .replace
             .iter()
-            .fold(ipa.to_owned(), |text, (from, to)| text.replace(from.as_str(), to));
+            .fold(ipa, |text, (from, to)| text.replace(from.as_str(), to));
         let replaced = self
             .missing
             .iter()
@@ -115,6 +129,7 @@ pub fn converter_for(model_dir: &Path, lang: &str) -> Option<Converter> {
                 .collect()
         })
         .unwrap_or_default();
+    let stressed_vowels = sets.stressed_vowels.get(&base).map_or(&[][..], Vec::as_slice);
     if set.is_none() && missing.is_empty() {
         return None;
     }
@@ -122,6 +137,7 @@ pub fn converter_for(model_dir: &Path, lang: &str) -> Option<Converter> {
         name: set.map_or("plain IPA", |s| s.name.as_str()),
         replace: set.map_or(&[], |s| s.replace.as_slice()),
         stress_before_vowel: set.is_some_and(|s| s.stress_before_vowel),
+        stressed_vowels,
         vowels: sets.vowels.chars().collect(),
         missing,
     })
@@ -141,6 +157,31 @@ fn config_phoneme_type(model_dir: &Path) -> Option<String> {
             let json: serde_json::Value = serde_json::from_slice(&std::fs::read(p).ok()?).ok()?;
             json.get("phoneme_type")?.as_str().map(str::to_owned)
         })
+}
+
+/// "ˈtɹək" → "ˈtɹʌk": the first vowel after a stress mark, when another sound of the word follows it.
+fn say_stressed_vowels(ipa: &str, pairs: &[(char, char)], vowels: &HashSet<char>) -> String {
+    let mut stressed = false;
+    let mut chars = ipa.chars().peekable();
+    let mut out = String::with_capacity(ipa.len());
+    while let Some(c) = chars.next() {
+        let is_vowel = vowels.contains(&c);
+        // "əʊ" is one sound and no ə
+        let alone = chars.peek().is_some_and(|next| next.is_alphabetic() && !vowels.contains(next));
+        let said = pairs.iter().find(|(written, _)| stressed && alone && *written == c);
+        out.push(said.map_or(c, |(_, sound)| *sound));
+        stressed = STRESS_MARKS.contains(&c) || (stressed && !is_vowel && !c.is_whitespace());
+    }
+    out
+}
+
+/// The word before a written ending of `lang` and the ways to say that ending ("lamp's" → "lamp").
+pub(super) fn word_ending<'w>(word: &'w str, lang: &str) -> Option<(&'w str, &'static [(String, String)])> {
+    let base = lang.split(['-', '_']).next().unwrap_or(lang).to_lowercase();
+    sets()?.word_endings.get(&base)?.iter().find_map(|ending| {
+        let stem = word.strip_suffix(ending.written.as_str()).filter(|stem| !stem.is_empty())?;
+        Some((stem, ending.sounds.as_slice()))
+    })
 }
 
 /// "əˈdɛlfə" → "ədˈɛlfə": a stress mark waits until the next vowel of its syllable.
@@ -175,6 +216,7 @@ mod tests {
             name: &set.name,
             replace: &set.replace,
             stress_before_vowel: set.stress_before_vowel,
+            stressed_vowels: &sets.stressed_vowels["en"],
             vowels: sets.vowels.chars().collect(),
             missing: Vec::new(),
         }
@@ -186,6 +228,22 @@ mod tests {
         assert_eq!(misaki.convert("həˈɫoʊ"), "həlˈO");
         assert_eq!(misaki.convert("ˈbɝd"), "bˈɜɹd");
         assert_eq!(misaki.convert("ˈdʒʌdʒ"), "ʤˈʌʤ");
+    }
+
+    #[test]
+    fn a_stressed_vowel_is_not_the_weak_one() {
+        for set in ["misaki", "espeak"] {
+            let set = converter(set);
+            assert_eq!(set.convert("ˈtɹək"), "tɹˈʌk");
+            assert_eq!(set.convert("ˈwən"), "wˈʌn");
+            assert_eq!(set.convert("əˈbəv"), "əbˈʌv");
+            assert_eq!(set.convert("ˈkəstəm"), "kˈʌstəm");
+            assert_eq!(set.convert("ˈðə"), "ðˈə");
+        }
+        // Another language's stressed ə stays
+        let mut other = converter("espeak");
+        other.stressed_vowels = &[];
+        assert_eq!(other.convert("ˈtɹək"), "tɹˈək");
     }
 
     #[test]

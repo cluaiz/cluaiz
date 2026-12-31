@@ -204,7 +204,8 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
 - [`ipa_dictionary.rs`](./tts/ipa_dictionary.rs):
   - **Logic:** Word → IPA pronunciation dictionaries for phoneme models. Never shipped: the first time a language is needed, its file is downloaded from the source at the commit pinned in `data/lexicon_sources.json`, checked against size and SHA-256, and compiled to `<cluaiz home>/data/lexicons/<file>-<sha>.bin`; later loads need no network. A language whose license does not allow use is `enabled: false` and never fetched.
 - [`phoneme_sets.rs`](./tts/phoneme_sets.rs):
-  - **Logic:** Dictionary IPA → the symbols a model was trained on (Kokoro speaks misaki symbols, Piper espeak-ng IPA with stress on the vowel). `data/phoneme_sets.json` describes each set and how to recognise a model that uses it; `converter_for(model_dir, lang)` picks one.
+  - **Logic:** Dictionary IPA → the symbols a model was trained on (Kokoro speaks misaki symbols, Piper espeak-ng IPA with stress on the vowel). `data/phoneme_sets.json` describes each set and how to recognise a model that uses it; `converter_for(model_dir, lang)` picks one. `stressed_vowels` splits a vowel the dictionary writes with one symbol: the English file has ə in both "truck" and "about" (7,488 of its 125,927 words have it stressed), the models have ʌ and ə. `word_endings` gives the sound of "'s".
+  - **Joined words:** a word that is not in the dictionary is said from its pieces (`ipa_from_pieces` in `g2p.rs`); a hyphen, dot or slash inside it is silent, a long dash is a short pause. Without this "forty-two" and "p.m." reached the model as letters. Measured with Kokoro and a Whisper small transcript of 16 sentences (110 words): 30 wrong words before, 1 after.
 - [`flow_matching.rs`](./tts/flow_matching.rs):
   - **Logic:** `FlowMatchingSampler`: the ODE sampler that runs a flow-matching estimator graph step by step to produce mel features (used by the Matcha family).
 

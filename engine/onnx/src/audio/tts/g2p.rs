@@ -276,13 +276,16 @@ fn lexicon_text_to_ipa(text: &str, model_dir: &Path, voice_lang: &str, model_lan
         let trailing = &word[end..];
 
         // 1. Try lexicon lookup for the clean word
-        let mut lookup = voice_dict.get(clean_word).cloned();
+        // "don’t" is in the dictionaries as "don't"
+        let plain_word = clean_word.replace('\u{2019}', "'");
+        let find = |dict: &Lexicon| dict.get(clean_word).or_else(|| dict.get(&plain_word)).cloned();
+        let mut lookup = find(&voice_dict);
         if lookup.is_none()
             && !same_language
             && !super::rules_g2p::has_rules_for(clean_word, voice_lang)
         {
             let dict = model_dict.get_or_insert_with(|| lexicon(model_dir, model_lang, model_lang));
-            lookup = dict.get(clean_word).cloned();
+            lookup = find(dict);
         }
         let ipa = match lookup {
             Some(lookup_ipa) => {
@@ -294,11 +297,11 @@ fn lexicon_text_to_ipa(text: &str, model_dir: &Path, voice_lang: &str, model_lan
                 // Letter-to-sound rules for its script, else dictionary pieces, else as written
                 super::rules_g2p::word_to_ipa(clean_word, voice_lang)
                     .map(|(ipa, lang)| convert_for_model(model_dir, lang, &ipa))
-                    .or_else(|| ipa_from_pieces(clean_word, &voice_dict))
+                    .or_else(|| ipa_from_pieces(&plain_word, &voice_dict, voice_lang))
                     .or_else(|| {
                         let dict = model_dict
                             .get_or_insert_with(|| lexicon(model_dir, model_lang, model_lang));
-                        ipa_from_pieces(clean_word, dict)
+                        ipa_from_pieces(&plain_word, dict, model_lang)
                     })
                     .unwrap_or_else(|| clean_word.to_string())
             }
@@ -354,8 +357,27 @@ fn piece_cost(chars: usize) -> usize {
 
 /// A word missing from the dictionary, said as the cheapest split into words that are in it
 /// ("unbelievably" → "un" + "believably"; an unknown name falls back to letters). None when no
-/// split covers it (e.g. a script the dictionary has no letters for).
-fn ipa_from_pieces(word: &str, dict: &HashMap<String, String>) -> Option<String> {
+/// split covers it (e.g. a script the dictionary has no letters for). A sign inside the word is not
+/// said ("forty-two" → "forty" + "two"), a long dash is a short pause, and an ending has its own
+/// sound ("lamp's").
+fn ipa_from_pieces(word: &str, dict: &HashMap<String, String>, lang: &str) -> Option<String> {
+    if let Some((stem, sounds)) = super::phoneme_sets::word_ending(word, lang) {
+        let stem = dict.get(stem).cloned().or_else(|| ipa_from_pieces(stem, dict, lang))?;
+        let last = stem.chars().last()?;
+        let (_, sound) = sounds.iter().find(|(after, _)| after.is_empty() || after.contains(last))?;
+        return Some(stem + sound);
+    }
+    let piece = |part: &str| -> Option<(usize, &str)> {
+        if let Some(ipa) = dict.get(part) {
+            return Some((piece_cost(part.chars().count()), ipa.as_str()));
+        }
+        let mut chars = part.chars();
+        match (chars.next()?, chars.next()) {
+            ('\u{2013}' | '\u{2014}', None) => Some((0, ", ")),
+            (c, None) if c.is_ascii_punctuation() || ('\u{2000}'..='\u{206F}').contains(&c) => Some((0, "")),
+            _ => None,
+        }
+    };
     let bounds: Vec<usize> = word
         .char_indices()
         .map(|(i, _)| i)
@@ -367,10 +389,10 @@ fn ipa_from_pieces(word: &str, dict: &HashMap<String, String>) -> Option<String>
     best[0] = Some((0, 0));
     for j in 1..=n {
         for i in 0..j {
-            let (Some((cost, _)), Some(_)) = (best[i], dict.get(&word[bounds[i]..bounds[j]])) else {
+            let (Some((cost, _)), Some((more, _))) = (best[i], piece(&word[bounds[i]..bounds[j]])) else {
                 continue;
             };
-            let total = cost.saturating_add(piece_cost(j - i));
+            let total = cost.saturating_add(more);
             if best[j].map_or(true, |(c, _)| total < c) {
                 best[j] = Some((total, i));
             }
@@ -381,7 +403,7 @@ fn ipa_from_pieces(word: &str, dict: &HashMap<String, String>) -> Option<String>
     let mut j = n;
     while j > 0 {
         let (_, i) = best[j]?;
-        pieces.push(dict.get(&word[bounds[i]..bounds[j]])?.as_str());
+        pieces.push(piece(&word[bounds[i]..bounds[j]])?.1);
         j = i;
     }
     pieces.reverse();
@@ -420,4 +442,32 @@ pub fn text_to_token_ids_fallback(
     }
 
     ids
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(word: &str) -> Option<String> {
+        let dict = [("forty", "fˈɔɹti"), ("two", "tˈu"), ("lamp", "lˈæmp"), ("bus", "bˈʌs"), ("order", "ˈɔɹdɜɹ"), ("p", "pˈi"), ("m", "ˈɛm")]
+            .map(|(word, ipa)| (word.to_owned(), ipa.to_owned()));
+        ipa_from_pieces(word, &HashMap::from(dict), "en-us")
+    }
+
+    #[test]
+    fn a_joined_word_is_said_as_its_words() {
+        assert_eq!(said("forty-two").as_deref(), Some("fˈɔɹtitˈu"));
+        assert_eq!(said("p.m").as_deref(), Some("pˈiˈɛm"));
+        assert_eq!(said("lamp/order").as_deref(), Some("lˈæmpˈɔɹdɜɹ"));
+        assert_eq!(said("lamp\u{2014}order").as_deref(), Some("lˈæmp, ˈɔɹdɜɹ"));
+        assert_eq!(said("लैंप"), None);
+    }
+
+    #[test]
+    fn an_ending_takes_the_sound_of_the_word_before_it() {
+        assert_eq!(said("lamp's").as_deref(), Some("lˈæmps"));
+        assert_eq!(said("order's").as_deref(), Some("ˈɔɹdɜɹz"));
+        assert_eq!(said("bus's").as_deref(), Some("bˈʌsɪz"));
+        assert_eq!(said("forty-two's").as_deref(), Some("fˈɔɹtitˈuz"));
+    }
 }
