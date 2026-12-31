@@ -12,7 +12,7 @@ description: How the release workflow builds and publishes Cluaiz: a CPU core pl
 
 ## When it runs
 
-Only when started by hand. Pushes and pull requests never start a build.
+A release is only started by hand. Pushes and pull requests run checks and tests and publish nothing.
 
 | Event | What runs |
 |---|---|
@@ -20,6 +20,8 @@ Only when started by hand. Pushes and pull requests never start a build.
 | **Run workflow** on a driver workflow | Only those drivers, as run artifacts (no release). |
 | **Run workflow** on `Release` with **drivers_run** set to an earlier run's ID | The core and the release; the GPU drivers are taken from that run instead of being built again. |
 | A push to `main` or a pull request that changes `docs/` or `README.md` | Only `docs-check.yml`: `python docs/tools/check_docs.py` (registry pages exist, relative links and `#heading` anchors resolve, no local machine paths). No build. |
+| A push to `main` that changes more than documents | `engine-tests.yml`: the whole Engine built and tested on Linux, Windows and macOS. |
+| A push to `main` or a pull request | `rust-tests.yml`: the tests of the crates that build without llama.cpp and ONNX Runtime. |
 
 ## Jobs
 
@@ -71,5 +73,9 @@ The drivers change only with the llama.cpp fork commit or the ONNX Runtime versi
 | `release.yml` | Builds and tests the core, calls the driver workflows, publishes one release page. |
 | `cluaize-llama-driver.yml` | GGUF drivers (llama.cpp CUDA 12 / 13, Vulkan) and the NVIDIA CUDA runtime. |
 | `cluaize-onnx-driver.yml` | ONNX drivers (ONNX Runtime CUDA 12 / 13 providers). |
+| `engine-tests.yml`, `rust-tests.yml`, `os-sandbox.yml` | Tests of the Engine, of the crates without a model runtime, and of the OS sandbox. |
+| `docs-check.yml`, `pr-check.yml`, `installer-smoke.yml` | The docs, the form of a pull request, and `install.sh` on macOS. |
+
+What each one runs: [`.github/workflows/README.md`](../../.github/workflows/README.md).
 
 The earlier split workflows (`cluaize-cmd`, `-engine`, `-kernel-*`, `publish-registry`), their registry scripts and Release Drafter (it ran on every push but builds its changelog only from pull requests, which this repository does not use) were removed; they built package names that no longer exist and never produced a release.

@@ -37,7 +37,8 @@ flowchart TD
 ### CLI and terminal agent (`cmd/`)
 * `cluaiz run` chats in the terminal; `cluaiz agent` reads, searches and edits files in a folder
   and runs commands, asking before changes.
-* The CLI loads models in its own process; it does not need a running server.
+* `run` and `agent` use the model of a running `cluaiz serve`; without a server, or with `--local`, they load it
+  in their own process.
 
 ### HTTP server (`api/`)
 * Axum and Tokio. Chat streams with Server-Sent Events.

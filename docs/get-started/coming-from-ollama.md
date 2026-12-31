@@ -73,9 +73,8 @@ from the Engine's own counts.
 | `GET /api/tags` | the installed models; `modified_at` is the model file's change time (run 35) |
 | `POST /api/show` | an installed model's details, GGUF header (`model_info`) and chat template, without loading it; no tensor list and no `capabilities` yet ([Show a model](../api/models/show_model.md)) |
 | `POST /api/pull` | Ollama's request ([Pull a model](../api/models/pull_model.md)) |
-| `DELETE /api/delete` | removes an installed model ([Delete a model](../api/models/delete_model.md)) |
-| `DELETE /api/delete` | `{"model": "..."}` (or the older `"name"`): removes the model's folder and registry entry as `cluaiz rm` and CEP `models.delete` do, and unloads it first when it is the loaded model. 200 with an empty body; 404 when it is not installed |
-| `GET /api/version` | this Engine's version (`0.1.0`), not an Ollama version |
+| `DELETE /api/delete` | `{"model": "..."}` (or the older `"name"`): removes the model's folder and registry entry ([Delete a model](../api/models/delete_model.md)) as `cluaiz rm` and CEP `models.delete` do, and unloads it first when it is the loaded model. 200 with an empty body; 404 when it is not installed |
+| `GET /api/version` | this Engine's version, not an Ollama version |
 | `GET /api/ps` | the chat model the server has loaded; `size_vram` is the VRAM its plan was given (planned, not read from the driver), `context_length` the planned context (run 37) |
 | `/api/embeddings` (the old route), `/api/create`, `/api/copy`, `/api/push` | not there (HTTP 404). `/api/copy` needs a registry alias, which the Engine does not have |
 
@@ -121,6 +120,7 @@ speed settings](../engine/llm_optimization.md).
   context size and KV cache type for this machine ([how](../engine/llm_optimization.md)). `cluaiz
   show <model>` prints that plan without loading.
 - **One chat model at a time** is loaded for chat. Embedding and speech models load beside it when
-  memory allows; requests to one model wait in line.
+  memory allows. Requests to the chat model are answered as many at once as `serving.slots` says (default 1); the
+  others wait in line.
 - **Beyond chat:** the same server runs speech, transcription, embeddings, document reading, tools,
   memory and an agent loop ([API overview](../api/README.md)).

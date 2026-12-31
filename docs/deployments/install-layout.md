@@ -188,9 +188,18 @@ No GPU packs for ARM64.
 │   ├── permission.json          host, port, auth, execution policy (cluaiz permission)
 │   ├── hardware_profile.json    cached hardware scan (cluaiz calibrate)
 │   ├── vram_margins.json        VRAM each model really took, for the next plan
+│   ├── providers.json           model providers (cluaiz provider)
+│   ├── storage.json             stores and rules (storage.*)
+│   ├── agent_files.json         which agent files a chat reads
+│   ├── tool_permissions.json    what each installed tool may reach
+│   ├── tool_settings.json       values saved for installed tools
 │   ├── model_registry.json
 │   └── tools_registry.json
-├── session.token                API token
+├── memory/                      chats, notes, users, organisations, activity
+├── prompts/                     your own texts for the Engine's prompts
+├── workspace/                   the open folder until a project is opened
+├── backups/                     backup zips
+├── session.token                key of the local clients, new at every start
 ├── models/
 │   ├── chat/                    GGUF chat and vision models
 │   ├── embedding/

@@ -91,9 +91,9 @@ Test records: [run 48](../../test/benchmarks/ssd-streaming-moe.md#run-48),
   through the memory-mapped file and the operating system's page cache, as in llama.cpp.
 - The prefetch is not on by default on Windows, macOS or with a small cache.
 
-## Under development
+## Planned
 
-Planned for a later release, not in v0.1.0:
+Planned for a later release:
 
 - A measured rule for the prefetch with a small cache and on Windows (run 44 was slower with the prefetch).
 - Draft models such as DFlash for speculative decoding. MTP speculative decoding: see

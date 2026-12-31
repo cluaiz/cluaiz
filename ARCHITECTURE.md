@@ -8,7 +8,7 @@ work is marked as planned.
 | Entry | What it is | Code |
 |---|---|---|
 | `cluaiz` CLI | All commands: `run` (chat), `agent` (terminal coding agent), `pull`, `serve`, `config`, … | `cmd/` |
-| HTTP server | `cluaiz serve`: 11 routes. OpenAI- and Ollama-style chat, embeddings, audio, ingest, models, `/v1/cep`, `/mcp` | `api/src/routes.rs` |
+| HTTP server | `cluaiz serve`: OpenAI- and Ollama-style chat, embeddings, audio and models, `/v1/ingest`, `/v1/cep`, `/mcp`, `/health`, `/metrics` | `api/src/routes.rs` |
 | Local pipe or socket | `cluaiz serve --native-endpoint <pipe>`: no TCP port, session token required | `api/src/native/` |
 | C library | `cluaiz_cep.dll` / `libcluaiz_cep.so` with `cep_call(json)` and `cep_free` | `ffi/` |
 | MCP | `/mcp` over HTTP and `cluaiz mcp-server` over stdio; read-only CEP methods only | `api/src/cep/mcp.rs` |
@@ -36,7 +36,7 @@ routes. See [docs/api/cep/README.md](docs/api/cep/README.md).
 | `llama-engine` | `engine/llama/` | Rust bindings to llama.cpp (GGUF): chat, multimodal, speech, embeddings |
 | `onnx-engine` | `engine/onnx/` | ONNX Runtime: TTS, STT, text and image embeddings, CUDA/cuDNN setup |
 | `cluaiz-media` | `engine/media/` | Image, audio, video and document decoding |
-| `cluaiz-automation` | `automation/core/` | Automation, outside the Engine: the flow format, checks, expressions, runner and run records |
+| `cluaiz-automation` | `automation/core/` | Automation, outside the Engine: the automation format, checks, expressions, runner and run records |
 | `cluaiz-automation-host` | `automation/host/` | Runs Automation next to the server: the `automations.*` methods, and steps that reach the Engine only through CEP methods and the chat pipeline |
 
 ## 3. How a chat request runs
@@ -60,7 +60,7 @@ When the context fills up, compaction replaces old turns with a summary and keep
 
 ## 4. Memory
 
-There is no vector database and no graph database. Chat memory is:
+Memory needs no vector database and no graph database. It is:
 
 - an append-only event log per chat;
 - the Chat Map: cards per turn, searched with BM25 word matching;
@@ -68,8 +68,10 @@ There is no vector database and no graph database. Chat memory is:
   `.agents/memory/<name>.md` in the project folder;
 - the saved KV cache of each chat.
 
-Vector embeddings are available through `/v1/embeddings`, but chat memory does not use them:
-in our tests they matched worse than word matching.
+With an embedding model installed, notes and project facts are matched by meaning
+(`api/src/handlers/chat/semantic.rs`), and `embeddings.search` searches chats, notes, facts and documents.
+Each vector is an event in the log of its session. Without a model, words are matched. More:
+[docs/engine/embeddings.md](docs/engine/embeddings.md).
 
 ## 5. Models and hardware
 
@@ -79,11 +81,15 @@ in our tests they matched worse than word matching.
 - The planner reads the hardware profile and the model's size and decides how many layers go on
   the GPU, the KV cache size, and when idle models are unloaded to make room.
 
-## 6. Not built
+With `serving.slots` above 1, several chats are answered at once on the loaded model. With
+`serving.isolate_models`, the chat model runs in a process of its own (`engine/runtime/src/runner/`), so a
+crash of it does not end the server.
 
-- No OS confinement on Windows in the default `os_sandbox: auto`: agent commands, MCP servers and
-  native plugins are confined on Linux (bubblewrap) and macOS (sandbox-exec) only; on Windows an
-  AppContainer is used with `os_sandbox: required` (`agents/src/execution/os_sandbox.rs`).
+## 6. OS sandbox
+
+Agent commands, MCP servers and native plugins run confined on Linux (bubblewrap) and macOS (sandbox-exec) with
+the default `os_sandbox: auto`. On Windows an AppContainer is used with `os_sandbox: required`
+(`agents/src/execution/os_sandbox.rs`).
 
 ## More
 
