@@ -35,8 +35,9 @@ Tools declare capabilities (`exec`, `fs_write`, `network`). Under `sandboxed` an
 * A transparent `permission_request` SSE chunk is delivered to the client with the exact, unmutated parameters.
 * Execution resumes only when the owner answers with CEP `approvals.approve` (or `approvals.reject`).
 
-### 4. What is not covered
-* No OS sandbox: a command or a non-WebAssembly plugin that is allowed runs as a normal process with the user's access. WebAssembly plugins run inside the Engine with no file or program access and with instruction and memory limits. MCP servers run as child processes.
+### 4. OS sandbox and WebAssembly
+* **OS sandbox (`os_sandbox` in `permission.json`):** agent commands, MCP servers and native plugins run confined to the project folder: bubblewrap on Linux, `sandbox-exec` on macOS, an AppContainer on Windows. With `auto` (the default) they are confined on Linux and macOS when the system's tool is there, and run as normal processes with the user's access otherwise and on Windows; with `required` they are confined on every platform or refused. Details: [permission.json](docs/engine/permission.md#approvals-and-the-os-sandbox).
+* **WebAssembly plugins** run inside the Engine with no file or program access and with instruction and memory limits.
 
 ---
 
