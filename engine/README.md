@@ -14,7 +14,7 @@ unloads models (`runtime`). Code above this folder (API, agent, CLI, automation)
 - **Platform support:** Windows, Linux, macOS. GPU backends: CUDA and Vulkan on Windows and Linux,
   Metal on macOS (llama.cpp build features `GGML_CUDA` / `GGML_VULKAN` / `GGML_METAL`,
   `llama/build.rs`); for ONNX Runtime, DirectML on Windows and CUDA when cuDNN is present
-  (`onnx/src/engine.rs`, `onnx/src/cudnn_driver.rs`), else CPU.
+  (`onnx/src/engine.rs`, `onnx/src/cudnn_driver/`), else CPU.
 - **Reusability level:** the Engine's core. Each crate has its own README with the details; this file
   is the map between them.
 
@@ -76,24 +76,26 @@ Details of each step: [`runtime/README.md`](runtime/README.md), [`plan/README.md
 | [`runtime/`](runtime/) | `cluaiz-runtime` | the host: load, share and unload models for every backend (`ensure_loaded` plans with `cluaiz-plan`, `host.rs:295`), speech and media admission queues | [runtime](runtime/README.md) |
 
 The llama.cpp source is a git submodule at `llama/llama.cpp`, from the `cluaiz/llama.cpp` fork (commit
-`17d1465f0`, 2026-11-15, on 2026-11-21). Why a fork and what it changes: [`llama/README.md`](llama/README.md).
+`066fed9d2`, since 2026-12-05). Why a fork and what it changes: [`llama/README.md`](llama/README.md).
 
 ## Tests
 
 Unit tests live next to the code (`src/**`, `#[test]`), integration tests in each crate's `tests/`.
-Counts of test functions on 2026-11-21 (`#[test]` / `#[tokio::test]`, ignored ones need a model file
-or hardware):
+Counts of test functions on 2026-12-31 (`#[test]` / `#[tokio::test]`; ignored ones need a model file or hardware):
 
-| Crate | Unit | Integration | Ignored | Run on 2026-11-21 (Windows 11) |
-|---|---|---|---|---|
-| core | 57 | 0 | 0 | `cargo test -p cluaiz-core --lib`: 57 passed |
-| hardware | 6 | 0 | 1 | `cargo test -p cluaiz-hw`: 5 passed, 1 ignored |
-| media | 39 | 14 | 5 | `cargo test -p cluaiz-media`: 49 passed, 4 ignored |
-| models | 46 | 12 | 8 | `cargo test -p cluaiz-models`: 50 passed, 8 ignored |
-| plan | 54 | 1 | 1 | `cargo test -p cluaiz-plan`: 54 passed, 1 ignored |
-| llama | 18 | 2 | 5 | not run here (builds llama.cpp with CUDA) |
-| onnx | 69 | 2 | 11 | not run here (ONNX Runtime native build) |
-| runtime | 23 | 0 | 0 | not run here (depends on both backends) |
+| Crate | Unit | Integration | Ignored |
+|---|---|---|---|
+| core | 98 | 0 | 0 |
+| hardware | 10 | 0 | 1 |
+| media | 44 | 14 | 5 |
+| models | 57 | 12 | 8 |
+| plan | 62 | 1 | 1 |
+| llama | 55 | 2 | 5 |
+| onnx | 93 | 2 | 11 |
+| runtime | 48 | 0 | 0 |
+
+All crates are tested on Linux, Windows and macOS by the workflow `Engine tests`
+([`.github/workflows/`](../.github/workflows/README.md)), without a graphics card.
 
 Machine runs with real models (speed, memory, platforms) are recorded in
 [`test/benchmarks/`](../test/benchmarks/README.md), raw logs per run in `test/cloud/runs/`.
@@ -113,4 +115,3 @@ whole workspace can rebuild llama.cpp with CUDA (about 25 minutes on the dev mac
 | Item | Why it matters | Needs |
 |---|---|---|
 | READMEs of every crate audited against this standard | some predate the decisions/tested/Pending rules (`.agents/skills/readme/SKILL.md` section 4) | the audit in progress, one crate per commit (`hardware` and `core` thinking rules done) |
-| llama, onnx and runtime tests run in one place with the counts | the table above has no fresh result for them | a CI job or a recorded run with the native builds |

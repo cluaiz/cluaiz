@@ -177,7 +177,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `run/mod.rs` | One run: the state its branches share, the run clock (waiting is not running), finish, `rerun` |
 | `run/step.rs` | One step (when, approvals, retry, timeout, on_error, output), and a list's steps by `needs` |
 | `run/kinds.rs` | `tool`, `call`, `ask`, `if`, `switch`, `each`, `set`, `return`, `fail` |
-| `run/flowing.rs` | `parallel`, `repeat`, and branches that run together (`each` with `parallel` too) |
+| `run/branching.rs` | `parallel`, `repeat`, and branches that run together (`each` with `parallel` too) |
 | `run/waiting.rs` | `wait`, `approve`, and questions to the owner, with deadlines that survive a restart |
 | `run/reaching.rs` | `emit`, `run`, `code` |
 | `run/agent.rs` | `agent`: rounds of tool calls run as the automation, and the outside-content rule |

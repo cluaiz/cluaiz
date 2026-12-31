@@ -53,6 +53,7 @@ flowchart TD
 - **`tools_client.rs`:** `ToolsInstaller::{install_component, plan_install, install_with_plan,
   remove_component, is_installed, is_valid_component_id, list_installed_components,
   list_component_cache, …}`, `CacheClearReport`.
+- **`http_mcp.rs`:** `cluaiz mcp add <name> --url <url>`: writes the `package.json` of an MCP server that is an address and not a program.
 - **`runtime_env.rs`:** `RuntimeEnvironmentManager::{venvs_dir, tool_venv_dir, detect_runtime,
   is_environment_ready, provision_environment}`, `RuntimeType` (`Python`, `Node`, `Native`,
   `PureSkill`), `EnvironmentStatus`.

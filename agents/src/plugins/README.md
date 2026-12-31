@@ -39,6 +39,7 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
 - **Dependencies:** `wasmtime`, `reqwest`, `serde_json`, `crate::permissions`, `crate::tool_env`.
 
 ## Files
+- `net_slots.rs`: at most 4 requests at a time to one address, for plugins and automations together.
 - `executor.rs`: picks the runner. `.wasm` → `wasm::run_file` with the plugin's network access;
   anything else → a child process in the plugin's folder whose stdout is the answer. A call to a
   function the plugin does not list fails and names its functions (`lib.rs`).

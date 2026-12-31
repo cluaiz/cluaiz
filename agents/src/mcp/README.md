@@ -26,6 +26,7 @@ and `cluaiz mcp-server`.)
 - **`client.rs`:** `McpClient::{list_tools, call_tool, get_cached_tools, declared_tools,
   clear_tool_cache, stop_server, is_unavailable}`; `Job` (Windows job object, a no-op elsewhere; `../job.rs`, also used for commands).
 - **`http.rs`:** `HttpSession`, the Streamable HTTP transport.
+- **`database.rs`, `database_guard.rs`:** the write connectors for databases: which saved connection a call is bound to, and the approval of the exact statement.
 - **`manifest.rs`:** `McpManifest`, `McpDiscovery`, `McpActivation`, `McpExecution`,
   `McpManifestParser::parse_file`.
 - **Export Type:** Rust, inside `cluaiz-agents`.

@@ -400,7 +400,7 @@ run, never its output. PERF5 found that a job could not be stopped while its pro
 
 ## Faster grammar sampling and card speed (2026-10-25)
 
-With the founder's server stopped (3.3 GB VRAM free), the planner put 22 of 42 Gemma 4 blocks and
+With the other server stopped (3.3 GB VRAM free), the planner put 22 of 42 Gemma 4 blocks and
 21-22 of 36 Qwen3 blocks on the GPU. Card jobs were still slow: Gemma 4 wrote 7.5 tokens/s under
 the card's JSON grammar against 15 without it, because the grammar was first in the sampler chain
 and went over the whole vocabulary (262k tokens) for every token. A request's own grammar (cards,
