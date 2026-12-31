@@ -9,6 +9,13 @@ use std::convert::Infallible;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+/// The `choices` of a chunk that carries only an Engine report: one choice with nothing new. Stream
+/// loops written for OpenAI read `choices[0]` of every chunk and fail on an empty list; OpenAI sends
+/// that only in the `include_usage` chunk, which the client asked for.
+fn quiet_choices() -> serde_json::Value {
+    json!([{ "index": 0, "delta": {}, "finish_reason": null }])
+}
+
 pub async fn execute_streaming_loop(
     state: Arc<AppState>,
     request: ExternalChatRequest,
@@ -87,7 +94,7 @@ pub async fn execute_streaming_loop(
                 "object": "chat.completion.chunk",
                 "created": Utc::now().timestamp(),
                 "model": ctx.resolved_model_name.clone(),
-                "choices": [],
+                "choices": quiet_choices(),
                 "usage": {
                     "model_header_info": {
                         "active_models": loaded_models
@@ -115,7 +122,7 @@ pub async fn execute_streaming_loop(
             "object": "chat.completion.chunk",
             "created": Utc::now().timestamp(),
             "model": ctx.resolved_model_name.clone(),
-            "choices": [],
+            "choices": quiet_choices(),
             "usage": {
                 "context_telemetry": context_snap,
                 "active_session_tools": active_tools_list
@@ -132,7 +139,7 @@ pub async fn execute_streaming_loop(
             "object": "chat.completion.chunk",
             "created": Utc::now().timestamp(),
             "model": ctx.resolved_model_name.clone(),
-            "choices": [],
+            "choices": quiet_choices(),
             "context": { "tools": ctx.tools_report.clone() }
         }).to_string()));
         // A tool the Engine loaded before the model answered (auto_load) shows like a load_tool call
@@ -237,7 +244,7 @@ pub async fn execute_streaming_loop(
                 "object": "chat.completion.chunk",
                 "created": Utc::now().timestamp(),
                 "model": ctx.resolved_model_name.clone(),
-                "choices": [],
+                "choices": if ctx.include_usage { json!([]) } else { quiet_choices() },
                 "usage": usage
             }).to_string()));
         }
@@ -254,7 +261,7 @@ pub async fn execute_streaming_loop(
             "object": "chat.completion.chunk",
             "created": Utc::now().timestamp(),
             "model": ctx.resolved_model_name.clone(),
-            "choices": [],
+            "choices": quiet_choices(),
             "engine": super::types::engine_report(&state_clone.host, context_report.as_ref()).await,
             "context_report": super::preflight::context_report(&ctx, &tool_events)
         });

@@ -127,6 +127,11 @@ async fn a_stop_ends_an_open_approval_and_a_running_command() -> anyhow::Result<
     // The next message of the chat goes on from there
     let (_, next) = chat().await??;
     assert!(next.contains("Fine."), "{next}");
+    // Stream loops written for OpenAI read `choices[0]` of every chunk
+    for chunk in next.lines().filter_map(|line| line.strip_prefix("data: ")).filter(|data| *data != "[DONE]") {
+        let chunk: Value = serde_json::from_str(chunk)?;
+        assert!(chunk["choices"][0]["delta"].is_object(), "a chunk without a choice: {chunk}");
+    }
     let sent: Value = serde_json::from_str(bodies.lock().unwrap().last().unwrap())?;
     let messages = sent["messages"].as_array().unwrap();
     for asked in messages.iter().flat_map(|m| m["tool_calls"].as_array().cloned().unwrap_or_default()) {

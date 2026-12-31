@@ -86,7 +86,7 @@ curl -N http://localhost:8000/v1/chat/completions \
 ```
 
 ```text
-data: {"choices":[],…,"usage":{…}}
+data: {"choices":[{"index":0,"delta":{},"finish_reason":null}],…,"usage":{…}}
 data: {"choices":[{"delta":{"content":"Hello"}}],…,"object":"chat.completion.chunk"}
 data: {"choices":[{"delta":{"content":"!"}}],…}
 data: {"choices":[{"delta":{"content":" How"}}],…}

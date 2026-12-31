@@ -644,6 +644,9 @@ struct SpeechRequest {
     /// with that language's rules (default: from the text's script, the voice or the model)
     language: Option<String>,
     speed: Option<f32>,
+    /// `wav`: the audio itself, as OpenAI answers. Without it: JSON with a data URI. Read in [`speech`]
+    #[serde(rename = "response_format")]
+    _response_format: Option<String>,
     stream: Option<bool>,
     #[serde(default, deserialize_with = "crate::utils::keep_alive_minutes")]
     keep_alive: Option<i32>,
@@ -673,7 +676,47 @@ pub async fn speech(
     Json(payload): Json<Value>,
 ) -> Response {
     let owner = crate::auth::Caller::owns(caller);
+    let raw = match wants_raw_wav(&payload) {
+        Ok(raw) => raw,
+        Err(message) => return http_error(StatusCode::BAD_REQUEST, "unsupported_parameter", message),
+    };
+    let reply = speech_json(state, owner, payload).await;
+    if raw { raw_wav(reply).await } else { reply }
+}
+
+/// Whether the client asked for the audio itself (`response_format: "wav"`)
+fn wants_raw_wav(payload: &Value) -> Result<bool, String> {
+    match payload.get("response_format") {
+        None | Some(Value::Null) => Ok(false),
+        Some(format) if format != "wav" => Err(format!("response_format {format} is not supported: send \"wav\"")),
+        Some(_) if payload["stream"] == true => Err("response_format is for one whole answer: send it without `stream`".into()),
+        Some(_) => Ok(true),
+    }
+}
+
+/// The WAV of a finished speech answer as the body; an error answer stays as it is
+async fn raw_wav(reply: Response) -> Response {
+    use base64::Engine as _;
+    if !reply.status().is_success() {
+        return reply;
+    }
+    let (mut head, body) = reply.into_parts();
+    let audio = axum::body::to_bytes(body, usize::MAX).await.ok()
+        .and_then(|body| serde_json::from_slice::<Value>(&body).ok())
+        .and_then(|answer| Some(answer["output"]["audio_data"].as_str()?.strip_prefix("data:audio/wav;base64,")?.to_owned()))
+        .and_then(|audio| base64::engine::general_purpose::STANDARD.decode(audio).ok());
+    let Some(audio) = audio else {
+        return http_error(StatusCode::BAD_GATEWAY, "engine_error", "The speech model did not answer with WAV audio");
+    };
+    head.headers.remove(axum::http::header::CONTENT_LENGTH);
+    head.headers.insert(axum::http::header::CONTENT_TYPE, axum::http::HeaderValue::from_static("audio/wav"));
+    Response::from_parts(head, axum::body::Body::from(audio))
+}
+
+async fn speech_json(state: Arc<AppState>, owner: bool, mut payload: Value) -> Response {
     if let Some(target) = crate::providers::media_target(&state, &payload, AudioTask::TextToSpeech.slot(), "tts").await {
+        // Read already; the provider is asked for WAV in any case
+        payload.as_object_mut().map(|fields| fields.remove("response_format"));
         return crate::providers::forward_speech(target, payload).await;
     }
     let payload: SpeechRequest = match serde_json::from_value(payload) {

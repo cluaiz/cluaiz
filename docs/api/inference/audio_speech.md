@@ -35,6 +35,12 @@ params:
     default: "1.0"
     allowed: "`0.25` – `4.0`"
     desc: "Kokoro/Piper use model duration controls. GGUF applies shared pitch-preserving output tempo at the native sample rate; this is not a native model prosody control. Other families' support depends on their runtime."
+  - name: "response_format"
+    type: "String"
+    req: false
+    default: "-"
+    allowed: "`\"wav\"`"
+    desc: "`\"wav\"`: the answer is the WAV file itself (`Content-Type: audio/wav`), as OpenAI clients expect. Without it: JSON with a data URI. Other formats, and `wav` together with `stream`, return HTTP 400."
   - name: "stream"
     type: "Boolean"
     req: false
@@ -106,7 +112,7 @@ Synthesizes speech with an installed ONNX TTS package or a GGUF speech backbone 
 * **Path:** `/v1/audio/speech` (CEP task: `audio.run`)
 * **Content-Type:** `application/json`
 * **Authentication:** `Authorization: Bearer <session-token>`
-* **Output Format:** Playable WAV Data URI (`data:audio/wav;base64,...`) inside JSON response
+* **Output Format:** Playable WAV Data URI (`data:audio/wav;base64,...`) inside JSON response, or the WAV file itself with `response_format: "wav"`
 
 ---
 
@@ -119,6 +125,7 @@ Synthesizes speech with an installed ONNX TTS package or a GGUF speech backbone 
 | **`voice`** | String | No | `"default"` | Model voice ID, or GGUF reference audio source | ONNX: `"default"`/`"auto"` selects by language; Kokoro accepts its voice IDs and uses its default voice for a name it does not have (such as OpenAI's `alloy`), Piper has one voice. GGUF: default uses the native model's unconditioned voice; any other value is an audio data URI, authorized local file, or allowed remote URL for speaker conditioning. It is not a Kokoro voice ID. |
 | **`language`** | String | No | ONNX: inferred; GGUF: native default | Language code such as `"cs"`, `"hi"`, `"en-US"` | Phoneme runtimes: spelling/number rules from script/voice/model. GGUF: native selector; unsupported vocabulary languages return HTTP400 before model load. Audio8 determines language from text and rejects forcing; omit language or use `"auto"`. |
 | **`speed`** | Float | No | `1.0` | `0.25` – `4.0` | Kokoro/Piper use model duration controls. GGUF applies shared pitch-preserving output tempo at the native sample rate; this is not a native model prosody control. Other families' support depends on their runtime. |
+| **`response_format`** | String | No | - | `"wav"` | `"wav"`: the answer is the WAV file itself (`Content-Type: audio/wav`), as OpenAI clients expect. Without it: JSON with a data URI. Other formats, and `wav` together with `stream`, return HTTP 400. |
 | **`stream`** | Boolean | No | `false` | `true`, `false` | `true`: Server-Sent Events. Kokoro/Piper emit WAV parts per settled sentence; GGUF emits new generated PCM as WAV parts (`speech.audio.delta`), then the whole WAV. Other families depend on their runtime. |
 | **`keep_alive`** | Integer or String | No | `null` | Minutes (e.g. `5`, `0` to unload, `-1` to retain), or `"30s"`, `"5m"`, `"1h"` | Positive minutes after successful completion; `0` unloads after the request; omitted/`-1` retains until replacement/shutdown. Execution failures release the selected resident; validation rejected before dispatch preserves existing residency. New requests invalidate older expiry timers. Changing TTS backends releases the previous TTS resident before loading its replacement, while preserving chat and non-TTS ONNX residents. |
 

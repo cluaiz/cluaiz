@@ -132,3 +132,23 @@ fn test_explicit_missing_model_is_not_replaced() {
     )
     .is_err());
 }
+
+#[test]
+fn response_format_takes_only_a_whole_wav() {
+    assert_eq!(wants_raw_wav(&json!({ "input": "x" })), Ok(false));
+    assert_eq!(wants_raw_wav(&json!({ "input": "x", "response_format": null })), Ok(false));
+    assert_eq!(wants_raw_wav(&json!({ "input": "x", "response_format": "wav", "stream": false })), Ok(true));
+    assert!(wants_raw_wav(&json!({ "input": "x", "response_format": "mp3" })).unwrap_err().contains("\"wav\""));
+    assert!(wants_raw_wav(&json!({ "input": "x", "response_format": "wav", "stream": true })).is_err());
+}
+
+#[tokio::test]
+async fn a_raw_wav_is_the_body_and_an_error_stays_json() {
+    let answer = |audio: &str| Json(json!({ "output": { "audio_data": audio } })).into_response();
+    let wav = raw_wav(answer("data:audio/wav;base64,UklGRg==")).await;
+    assert_eq!((wav.status(), wav.headers()["content-type"].to_str().unwrap()), (StatusCode::OK, "audio/wav"));
+    assert_eq!(&axum::body::to_bytes(wav.into_body(), 99).await.unwrap()[..], b"RIFF");
+    assert_eq!(raw_wav(answer("data:audio/mpeg;base64,UklGRg==")).await.status(), StatusCode::BAD_GATEWAY);
+    let refused = raw_wav(http_error(StatusCode::NOT_FOUND, "model_not_found", "no model")).await;
+    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+}
