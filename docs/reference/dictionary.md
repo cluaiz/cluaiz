@@ -20,7 +20,7 @@ Terms used across the Cluaiz Engine docs.
 | **Chat Map** | One card per message (keywords, entities, tools, files), searched with BM25 to recall older messages (`context/src/memory/`). |
 | **Note** | A fact the model proposes and the user confirms. Statuses: `proposed`, `confirmed`, `moved` (to the project's `.agents/memory/`), and others. |
 | **Compaction** | Replacing old turns with a summary when the context is full. |
-| **`.agents/` folder** | A project's agent files: `AGENTS.md`, `rules/`, `workflows/`, `skills/`, `memory/`. |
+| **`.agents/` folder** | A project's agent files: `AGENTS.md`, `rules/`, `skills/`, `memory/`. |
 | **Managed prompt** | An Engine prompt text kept as a file and changeable with CEP `prompts.*` (`engine/core/prompts/`). |
 | **Tool card** | The short description of an installed tool shown to the model; `load_tool` gives the full one. |
 

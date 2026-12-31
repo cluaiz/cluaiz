@@ -555,9 +555,9 @@ The engine fits every request into the loaded model's context (`n_ctx`), countin
 
 | Setting | Before the request (history too long) | While answering (context full) |
 | :--- | :--- | :--- |
-| **`Off`** | Error `exceed_context_size_error` (HTTP 400): *request (N tokens) exceeds the available context size (M tokens)*, llama-server's default. | Stops; `finish_reason: "length"`. |
-| **`Auto`** (default) | Replaces the long tool results of earlier turns by a short note, then drops the oldest whole turns, until the prompt plus the answer's room fit. Only the overflow when the model's KV cache can shift, else a quarter of the context so the next turns reuse the cache. A model that thinks gets twice the room when the system message, the tools and the current request leave it; earlier turns are not given up for room that dropping them cannot make. | Stops with `"length"`, unless the request asked for more `max_tokens` than the room left: then llama.cpp's context shift (half of the old tokens after BOS) and the answer continues. |
-| **`Minimal` / `Standard` / `Aggressive` / `Extreme`** | Same, freeing at least 5 / 10 / 25 / 50% of the context each time. | Same; each shift frees that share. |
+| **`off`** | Error `exceed_context_size_error` (HTTP 400): *request (N tokens) exceeds the available context size (M tokens)*, llama-server's default. | Stops; `finish_reason: "length"`. |
+| **`auto`** (default) | Replaces the long tool results of earlier turns by a short note, then drops the oldest whole turns, until the prompt plus the answer's room fit. Only the overflow when the model's KV cache can shift, else a quarter of the context so the next turns reuse the cache. A model that thinks gets twice the room when the system message, the tools and the current request leave it; earlier turns are not given up for room that dropping them cannot make. | Stops with `"length"`, unless the request asked for more `max_tokens` than the room left: then llama.cpp's context shift (half of the old tokens after BOS) and the answer continues. |
+| **`minimal` / `standard` / `aggressive` / `extreme`** | Same, freeing at least 5 / 10 / 25 / 50% of the context each time. | Same; each shift frees that share. |
 
 Rules that hold in every mode:
 - The system message and the newest message are never dropped. A user turn goes with its answer, and a tool result with its call.
@@ -737,7 +737,7 @@ folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills t
 `context_report.plan.project` reports `root`, `budget_chars`, `chars`, `parts` (each file's `kind`,
 `name`, `placement`: `whole`, `cut`, `index` or `left`, `chars`, `total`), `problems` (files that
 could not be used), `with_message` (items sent in the `<context>` block, as `kind:name`),
-`workflow` (the `/<workflow>` that ran), `read_item` and `http_request` (offered). Null when the chat got none.
+`read_item` and `http_request` (offered). Null when the chat got none.
 
 Measured with Qwen3.8-4B Q4_K_M (8K context) on a test project with an AGENTS.md, one rule, one
 workflow and one memory fact (2026-11-02): the answers followed AGENTS.md (prices as "Rs 450", the

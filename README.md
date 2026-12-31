@@ -79,7 +79,7 @@ what you build.
 | **Your data in your database** | Sessions, notes, agents, projects and automations in files, SQLite, Postgres, MySQL or MongoDB; copy between stores and switch at any time | [Storage](docs/engine/storage.md) |
 | **Websites, APIs and artifacts** | Pages of a website read as text a project can keep, HTTP APIs with their saved keys, called after your approval, and the files a chat makes, with versions | [Read a page](docs/api/cep/filesystem/web/web.read.md), [Artifacts](docs/api/cep/filesystem/artifacts/artifacts.save.md) |
 | **Teams on one Engine** | Users and organisations with roles, API keys that are their own users, and `serving.slots` to answer several requests at once on one model | [Users and keys](docs/api/README.md#authentication--token-security), [Many requests at once](docs/api/inference/chat_completions.md#many-requests-at-once) |
-| **Workflows** | Reusable flows the Engine runs by hand or on schedule, file and webhook triggers | [Automation](docs/automation/README.md) |
+| **Workflows** | Automations: saved steps the Engine runs by hand or on schedule, file and webhook triggers | [Automation](docs/automation/README.md) |
 
 Every feature with its status and the test run that checked it: [features](docs/reference/features.md).
 

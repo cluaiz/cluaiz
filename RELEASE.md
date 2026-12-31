@@ -172,7 +172,7 @@ Use the exact installed model ID in the request, or `<provider>/<model>` for a p
 
 Requests use Bearer authentication when it is turned on. Media can be supplied through actual data URIs, authorized engine-local paths or permitted HTTP(S) sources. Size limits and resource admission apply before expensive processing. Streaming and retention controls are documented per endpoint; they are not identical across all tasks.
 
-The APIs provide **OpenAI-style compatibility with documented extensions**. Speech returns JSON/Base64 WAV or SSE; transcription accepts JSON rather than multipart uploads. Check each endpoint's payload examples before using an SDK.
+The APIs provide **OpenAI-style compatibility with documented extensions**. Speech returns JSON/Base64 WAV, a WAV file or SSE; transcription accepts JSON rather than multipart uploads. Check each endpoint's payload examples before using an SDK.
 
 ## Validation and limitations
 
