@@ -1,14 +1,17 @@
 <!-- name: automation/core/src/run
 description: How the runner repeats a failed HTTP step: which answers it retries, Retry-After, and why a step that may have written is not sent again. -->
 
-# HTTP retries in a flow
+# HTTP retries in an automation
+
+The files of this folder are listed in [`automation/README.md`](../../../README.md). This page is about how a
+failed HTTP step is repeated.
 
 The runner handles timeouts and waiting. The HTTP plugin returns the response
 immediately. With retry enabled, a GET, HEAD or OPTIONS response with status
 429 or 503 can use the existing rate_limit policy. A decimal Retry-After in
 seconds comes from headers.retry_after. The runner caps it at max_delay.
 Missing or invalid seconds use the configured backoff. The final response
-remains available to the flow when there is no retry left.
+remains available to the automation when there is no retry left.
 
 A write can reach a server before the caller times out. The runner marks
 the branch and its ancestors before sending a write from a tool, tools.call

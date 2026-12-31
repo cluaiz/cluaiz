@@ -103,12 +103,10 @@ flowchart LR
 
 ## Release package procedure
 
-- **Owner:** `.github/workflows/cluaize-cmd.yml` stages shared native assets once, separately from the executable. Neither inference-kernel workflow owns a second copy of the media package.
-- **Input:** a reviewed Windows x64 ZIP with `native-assets.json` at its root. Supply workflow-dispatch inputs `native_media_url` / `native_media_sha256`, or repository variables `NATIVE_MEDIA_WIN_X64_URL` / `NATIVE_MEDIA_WIN_X64_SHA256`. The URL must use HTTPS; the expected SHA-256 must identify those exact archive bytes.
-- **Tag behavior:** the Windows native-package job runs for version tags and fails if the package identity is absent/invalid. For other runs it is selected when a package URL is supplied/configured. CLI compilation remains a separate matrix job; a successful executable build alone does not establish native-package delivery.
-- **Validation:** archive digest and ZIP entry containment precede extraction. The existing builder's `media-assets --source <expanded> --output <new-directory>` then checks schema/platform, canonical file containment and every declared digest, copying only declared files. The manifest declares the video provider; OCR and PDF rendering are no longer in it (PDFium is downloaded by the Engine). Upload output is `cluaiz-native-media-win-x64`; preserve included notices/source records.
-- **Installation:** the launcher places artifact contents under its selected Cluaiz home at `bin/media`. This workflow does not install into a user's home, update a running daemon, download models, publish a release or certify corresponding-source/license compliance.
-- **Executed locally, 2026-10-15:** workflow structure validation passed; the actual PowerShell staging block verified/staged the existing 36-file package. The transfer boundary was replaced with a local archive copy for that test. A wrong archive digest and a `../` ZIP entry were rejected before extraction. Hosted GitHub execution and remote transfer remain unverified.
+- **Input:** a reviewed Windows x64 ZIP with `native-assets.json` at its root. Check its SHA-256 before extracting it.
+- **Staging:** `cluaiz-builder media-assets --source <expanded> --output <new-directory>` ([builder](../../tools/cluaiz-builder/README.md)) checks schema/platform, canonical file containment and every declared digest, copying only declared files. The manifest declares the video provider; OCR and PDF rendering are no longer in it (PDFium is downloaded by the Engine). Preserve included notices/source records.
+- **Installation:** the staged files go under the Cluaiz home at `bin/media`.
+- **Executed locally, 2026-10-15:** the staging command verified and staged the existing 36-file package.
 
 ## Observed support boundary
 

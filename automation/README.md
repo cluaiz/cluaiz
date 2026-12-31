@@ -201,6 +201,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | File | Job |
 | --- | --- |
 | `lib.rs` | `install()`: the extension the API serves |
+| `record_copy.rs` | Exports the native files Automation owns for a storage copy; run logs and headers are copied as sessions |
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
 | `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
 | `folders.rs` | Where the folders of `permissions` lead: the place kept at the user's yes, the comparison before and during a run, the words the user reads |

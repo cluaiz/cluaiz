@@ -2213,7 +2213,7 @@
  },
  {
   "title": "api/src/handlers/chat",
-  "description": "The chat pipeline behind POST /v1/chat/completions and the CEP chat, memory, context and approvals methods: memory, project files, tools, context plan, the model, the agent loop with approvals, and...",
+  "description": "The chat pipeline behind POST /v1/chat/completions and the CEP chat, sessions, context and approvals methods: memory, project files, tools, context plan, the model, the agent loop with approvals, and...",
   "kind": "readme",
   "path": "api/src/handlers/chat/README.md",
   "metadata": true

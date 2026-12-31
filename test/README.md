@@ -24,23 +24,24 @@ record of every run.
 build without llama.cpp or ONNX Runtime (core, hw, models, plan, context, security, media, automation, builder, cep),
 and the CEP file-method contracts. It passed on GitHub on every push on 2026-11-22 (the last at 09:53 UTC,
 8 min 38 s; `gh run list --workflow rust-tests.yml`). `cluaiz-agents` is not in it; its OS sandbox tests run
-in `.github/workflows/os-sandbox.yml`.
+in `.github/workflows/os-sandbox.yml`, the others in `engine-tests.yml` (next line).
 The llama, onnx, runtime, api, agents and cmd tests run in `.github/workflows/engine-tests.yml` on Linux, Windows and
 macOS, with checks of the built program after them, and inside cloud runs (`test/cloud/remote/linux_tests.sh`).
 
-### Test functions next to the code (`#[test]` / `#[tokio::test]`, counted 2026-11-21)
+### Test functions next to the code (`#[test]` / `#[tokio::test]`, counted 2026-12-31)
 
 | Crate | Unit (`src/`) | Contract / integration (`tests/`) |
 |---|---|---|
-| `agents` | 162 | 2 |
-| `api` | 87 | 39 |
-| `automation/core` | 70 | 46 |
-| `cmd` | 54 | 13 |
+| `agents` | 442 | 14 |
+| `api` | 396 | 115 |
+| `automation/core` | 83 | 71 |
+| `automation/host` | 22 | 0 |
+| `cmd` | 58 | 13 |
 | `terminal` | 2 | 49 |
 | `context` | 30 | 0 |
-| `cep` | 16 | 5 |
-| `security` | 4 | 0 |
-| `ffi`, `automation/host`, `tools/cluaiz-builder` | 3, 1, 1 | 0 |
+| `cep` | 38 | 5 |
+| `security` | 28 | 0 |
+| `ffi`, `tools/cluaiz-builder` | 4, 1 | 0 |
 | `engine/*` | see [`engine/README.md`](../engine/README.md#tests) | |
 
 ## What is in this folder
@@ -83,6 +84,5 @@ longer exists and never compiled, and `benchmark_suite.json`, a prompt list no s
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| `cluaiz-agents` unit tests other than the OS sandbox are not in CI | they run only when a developer runs them | add `-p cluaiz-agents` to `rust-tests.yml` (check first that it builds without llama.cpp) |
 | `comprehensive_e2e_trace/output/comprehensive_trace.json` | an old saved answer with wording the project no longer uses | regenerate or delete |
 

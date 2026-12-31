@@ -169,6 +169,8 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
   - **Logic:** Autoregressive ONNX inference loop executing encoder-decoder transformer layers.
   - **Input policy:** Typed calls retain shared PCM and choose mono plus `LimitToUnit` peak policy before resampling at the processor rate. Legacy calls decode through shared utilities first. Oversized recording windows and native errors fail explicitly. The first step runs the uncached decoder and the next ones the cached one, when its cache matches (`load_audio_package`).
 
+- [`moonshine.rs`](./stt/families/moonshine.rs), [`whisper.rs`](./stt/families/whisper.rs): the two speech-to-text families. Moonshine reads the raw 16 kHz waveform, without a spectrogram.
+
 ### B. Registered ONNX TTS Engine (`src/audio/tts/`)
 - [`tts_router.rs`](./tts/tts_router.rs):
   - **Logic:** High-level router adapts legacy/typed inputs, uses shared reading preparation, detects family variant, validates inventory, executes model family pipelines, sanitizes PCM output and encodes base64 WAV URIs. Whole words stay intact; a single oversized word remains subject to the model's native token guard.
@@ -187,6 +189,7 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
   - **Logic:** How much of a sentence one run of the voice gets, from the measured speed of this machine.
 - [`word_times.rs`](./tts/word_times.rs):
   - **Logic:** When each word of the text is heard, from the frames the voice predicts for its tokens.
+- [`audio_stream.rs`](./tts/audio_stream.rs): hands a voice's audio on while the rest is still being made.
 - [`vocoder.rs`](./tts/vocoder.rs):
   - **Logic:** Native WAV encoder constructing standard PCM RIFF headers from float32 audio buffers.
 - [`neural_vocoder.rs`](./tts/neural_vocoder.rs):

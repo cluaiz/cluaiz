@@ -1,10 +1,10 @@
 <!-- name: api/src/handlers/chat
-description: The chat pipeline behind POST /v1/chat/completions and the CEP chat, memory, context and approvals methods: memory, project files, tools, context plan, the model, the agent loop with approvals, and the answer. -->
+description: The chat pipeline behind POST /v1/chat/completions and the CEP chat, sessions, context and approvals methods: memory, project files, tools, context plan, the model, the agent loop with approvals, and the answer. -->
 
 # Chat pipeline (`api/src/handlers/chat/`)
 
 Every chat request to the Engine goes through this folder: `POST /v1/chat/completions` (OpenAI-compatible,
-streaming or not) and the CEP `chat.*`, `memory.*`, `context.*` and `approvals.*` methods. It prepares the
+streaming or not) and the CEP `chat.*`, `sessions.*`, `context.*` and `approvals.*` methods. It prepares the
 prompt, runs the model and its tool steps, and returns the answer with thinking kept apart.
 
 User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat_completions.md).
@@ -71,7 +71,7 @@ instead of retracting its facts from an empty scan.
 | `live_ledger.rs` | the ledger of a chat without a session id, in memory, so earlier turns render the same and the KV cache is reused (`preflight/history.rs`) |
 | `background.rs` | idle-time card enrichment (title, motive, summary, at most 80 tokens, thinking off); stops when a request arrives |
 
-Used by CEP methods: `recall.rs` (`memory.*`), `authorize.rs` (`approvals.*`), `context_plan.rs`
+Used by CEP methods: `recall.rs` (`sessions.*`), `authorize.rs` (`approvals.*`), `context_plan.rs`
 (`context.*`), `background.rs`, `ACTIVE_STREAMS` (`chat.cancel`, `chat.skip_reasoning`). Usage JSON and SSE
 payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 

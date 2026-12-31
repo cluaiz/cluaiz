@@ -47,6 +47,9 @@ When restoring project facts, private facts belong under the linked project home
 A public fact must remain visible after a switch. If a private fact would hide it,
 resolve the naming conflict and rerun the copy with other writers stopped.
 
+When an organisation is removed, `workspace/org_end.rs` gives each of its projects back to the Personal of its
+owner, with what lies in it. It changes no file of a user.
+
 `ToolsEngine::registry` (CLI startup) and `set_workspace_dir` (API startup)
 register the core prompt-override callback. It uses the existing record primary,
 replicas and outbox; core retains prompt parsing, history and native copies.

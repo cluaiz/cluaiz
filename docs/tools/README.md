@@ -16,7 +16,7 @@ Checks for the Engine docs. Not shown on the website (only pages listed in `docs
 | [`build_index.py`](build_index.py) | Writes [`docs/index.json`](../index.json) and [`docs/index.md`](../index.md): one row per git-tracked docs page and folder README with title, description, kind, path and whether the file has its own metadata (the top comment `<!-- name: ... description: ... -->`; generated CEP pages use their front matter `method`/`summary`). Without metadata it takes the first heading and paragraph. Run it after adding, moving or describing a page; `--check` exits 1 when the files are stale |
 
 Images: `python docs/tools/make_images.py` redraws all of them; `python docs/tools/make_images.py kv-reuse` redraws
-the ones whose file name contains that text. Rules: black, white and greys only (the cluaiz.com theme, owner
+the ones whose file name contains that text. Rules: black, white and greys only (the cluaiz.com theme,
 2026-11-21): the element a figure is about has a white border, side or idle states are darker; never a colour.
 One image only where a picture explains faster than text (a flow, a decision, an order in time, a comparison),
 never decoration; every fact in it also in the text next to it, with its source; alt text that says what the
@@ -27,7 +27,7 @@ is linked with a relative path (`../assets/...`), which GitHub shows and the web
 Run from the repository root: `python docs/tools/check_docs.py` (exit 1 with one line per problem).
 CI: `.github/workflows/docs-check.yml` runs it when `docs/` or any `README.md` changes.
 The scanner still checks new folder READMEs before they are staged. Run its scope regression with
-`python -m unittest discover -s docs/tools/tests -v`. The December 12 run passed the scope regression
+`python -m unittest discover -s docs/tools/tests -v` (`test_check_docs.py`; `test_check_calls.py` tests `check_calls.py`). The December 12 run passed the scope regression
 and checked 339 pages with no problems.
 
 At each release `python docs/tools/check_calls.py --save` writes the list of that version once; a list that is there is never

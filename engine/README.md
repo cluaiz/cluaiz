@@ -91,7 +91,7 @@ Counts of test functions on 2026-12-31 (`#[test]` / `#[tokio::test]`; ignored on
 | models | 57 | 12 | 8 |
 | plan | 62 | 1 | 1 |
 | llama | 55 | 2 | 5 |
-| onnx | 93 | 2 | 11 |
+| onnx | 96 | 2 | 11 |
 | runtime | 48 | 0 | 0 |
 
 All crates are tested on Linux, Windows and macOS by the workflow `Engine tests`
@@ -114,4 +114,4 @@ whole workspace can rebuild llama.cpp with CUDA (about 25 minutes on the dev mac
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| READMEs of every crate audited against this standard | some predate the decisions/tested/Pending rules (`.agents/skills/readme/SKILL.md` section 4) | the audit in progress, one crate per commit (`hardware` and `core` thinking rules done) |
+| READMEs of every crate audited against this standard | some predate the decisions/tested/Pending rules | the audit in progress, one crate per commit (`hardware` and `core` thinking rules done) |

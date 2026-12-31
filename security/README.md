@@ -164,6 +164,7 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `alerts::tests::alerts_are_kept_not_repeated_and_marked_read` | the same alert is not repeated within 10 minutes; another address is a new alert; mark one or all read | same |
 | `token_and_slot_tests::each_slot_getter_takes_the_slot_model_first_then_the_older_field` | chat, embedding, vision and audio getters: the slot's `model_id` wins; a missing slot or a slot without a model falls back to `chat_models.text` / `vector_models.*`; neither gives none | same |
 | `audit::tests::test_lines_rotation_and_no_params` | lines are written, the newest is first, the hash is 64 hex chars, rotation at the size limit, no file past `KEEP` | same |
+| `permission_load_tests.rs` (5 tests) | `permission.json` that does not fit the schema: what stays of the login switch, and what the log says | same |
 
 Result on 2026-12-06 (Windows 11): 21 passed, 0 failed (`cargo test -p cluaiz-security`). By hand, `cluaiz -v permission` with a cut file in a temporary home printed the warning, showed port 8000 (the default) and left `permission.json.broken`. On 2026-12-28 (Linux): `load_tests` 5 passed, 40 times in a row; with the reader before them 4 of the 5 fail.
 

@@ -60,6 +60,7 @@ setup and raw-output links are in [memory and storage](../test/benchmarks/memory
 | Run | Result (2026-11-21, Windows 11) |
 |---|---|
 | `cargo test -p cluaiz-agents` (unit tests in `src/`) | 161 passed, 1 ignored |
+| `tests/mcp_http.rs` | 11 tests: the MCP client over Streamable HTTP against a small server in the test itself (`cargo test -p cluaiz-agents --test mcp_http`) |
 | `tests/mcp_reference_server.rs` | 1 ignored (needs the MCP reference server installed) |
 | `tests/os_sandbox_real.rs` | 1 ignored on purpose; run by hand on a real machine: Windows run 27, Linux run 28 (8 of 8 checks), see `test/cloud/runs/` |
 
