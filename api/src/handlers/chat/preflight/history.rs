@@ -114,7 +114,8 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     block_notes.extend(relevant_notes);
     // The workspace's agent files (AGENTS.md, .agents/), as the terminal agent reads them: the
     // same files give the same text, so the system prompt stays the same while they do
-    let project = if request.plain_prompt { None } else { super::super::project::for_chat(&policy, dynamic_context_limit, skip_brain, &reader)
+    let can_call = request.tool_choice_mode().map_or(true, |choice| choice.mode != "none");
+    let project = if request.plain_prompt { None } else { super::super::project::for_chat(&policy, dynamic_context_limit, skip_brain, &reader, can_call)
         .map_err(|error| error_response(request, request_id, error, "server_error", Some("project_memory_unavailable")))? };
     let project_text = project.as_ref().map(|p| p.prompt.text.clone()).unwrap_or_default();
     context_plan::inject(&mut augmented_messages, &mut origin, "", &project_text);

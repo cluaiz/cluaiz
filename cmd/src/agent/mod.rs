@@ -553,7 +553,7 @@ impl Agent {
         let items = workspace.matched(text, previous.as_deref(), &known);
         let names: Vec<String> = items.iter().map(|item| format!("{} ({})", item.name, item.kind.name())).collect();
         let budget = cluaiz_agents::workspace::budget_for(self.session.plan.context_window as usize) / 2;
-        let Some((block, sent)) = workspace.context_block(&items, budget) else { return text.to_owned() };
+        let Some((block, sent)) = workspace.context_block(&items, budget, true) else { return text.to_owned() };
         self.tools.sent.extend(sent);
         self.display.emit(Event::Message("Context".into(), format!("Added for this message: {}", names.join(", "))));
         format!("{block}\n\n{text}")

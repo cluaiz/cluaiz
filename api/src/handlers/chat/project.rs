@@ -20,14 +20,15 @@ pub struct Project {
 
 /// The workspace's agent files for a chat with a context of `n_ctx` tokens. None when the policy
 /// turns them off or the chat keeps nothing of the user's (a strict private chat). `user` is who the
-/// answer is for ([`reader`]): the project's sources are given only to its members.
-pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool, user: &str) -> Result<Option<Project>, String> {
+/// answer is for ([`reader`]): the project's sources are given only to its members. `can_call`: the
+/// model may call functions in this request (not `tool_choice` "none").
+pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool, user: &str, can_call: bool) -> Result<Option<Project>, String> {
     if policy.project_files == "off" || strict_private {
         return Ok(None);
     }
     let workspace = Workspace::for_folder_as(&cluaiz_agents::ToolsEngine::workspace_dir(), &installed(), user);
     if let Some(error) = &workspace.memory_error { return Err(error.clone()); }
-    let prompt = workspace.prompt(budget_for(n_ctx));
+    let prompt = workspace.prompt_for(budget_for(n_ctx), can_call);
     Ok(Some(Project { workspace: Arc::new(workspace), prompt }))
 }
 

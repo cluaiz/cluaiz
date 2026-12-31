@@ -105,7 +105,9 @@ impl Workspace {
 
     /// The `<context>` block for matched items within `budget` characters: each item's text
     /// whole, or (no room) its name and how to read it. The keys of the items sent whole.
-    pub fn context_block(&self, items: &[&Item], budget: usize) -> Option<(String, Vec<String>)> {
+    /// `can_read`: the model has `read_item`. Without it an item that does not fit is left out: a
+    /// model told to call a function it does not have writes the call into its answer.
+    pub fn context_block(&self, items: &[&Item], budget: usize, can_read: bool) -> Option<(String, Vec<String>)> {
         if items.is_empty() {
             return None;
         }
@@ -125,7 +127,7 @@ impl Workspace {
                 left -= block.len();
                 text.push_str(&block);
                 sent.push(key(item));
-            } else {
+            } else if can_read {
                 let line = format!("\n\n## {} ({kind})\n{}", item.name, prompts::render("workspace.matched_read", &[("name", &item.name)]));
                 if line.len() <= left {
                     left -= line.len();

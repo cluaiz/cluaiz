@@ -109,6 +109,7 @@ Lists every prompt.
 | `workspace.instructions` | Heading of the project's AGENTS.md files in the agent's system prompt | none |
 | `workspace.rules` | Heading of the project's always-on rules | none |
 | `workspace.index` | Heading of the index of rules and skills read on demand, and of the project's memory facts | none |
+| `workspace.facts` | Heading of the project's memory facts in a request in which the model may call nothing | none |
 | `workspace.sources` | Heading of the project's saved websites and external APIs, listed as information | none |
 | `workspace.source_page` | Heading of a saved web page that `read_item` returns | `title`, `url`, `copied` |
 | `workspace.source_website` | Heading of a saved website that `read_item` returns, above its pages | `name`, `url`, `note` |
@@ -117,6 +118,7 @@ Lists every prompt.
 | `workspace.read_source` | Added to the description of `read_item` when the project has sources | none |
 | `workspace.read_source_hint` | In a chat's `<tools_hint>`, when the project has sources | none |
 | `workspace.cut` | Note after an instruction file that did not fit whole | `name` |
+| `workspace.cut_only` | The same note in a request in which the model may call nothing | none |
 | `workspace.read_item_hint` | In a chat's `<tools_hint>`, when the project's index lists rules or skills | none |
 | `workspace.read_item` | Description of the `read_item` tool | none |
 | `workspace.remember` | Description of the `remember` tool, which proposes a fact for the project's memory (`.agents/memory/`) | none |

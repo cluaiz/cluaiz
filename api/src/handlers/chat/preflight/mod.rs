@@ -317,7 +317,7 @@ impl PreparedChatContext {
             let earlier = if compaction.is_some() { Vec::new() } else { ledger.as_ref().map(|l| l.project_sent.clone()).unwrap_or_default() };
             let known = p.known(&earlier);
             let items = p.workspace.matched(&initial_user_query, previous_user_query.as_deref(), &known);
-            if let Some((block, keys)) = p.workspace.context_block(&items, cluaiz_agents::workspace::budget_for(n_ctx_limit) / 2) {
+            if let Some((block, keys)) = p.workspace.context_block(&items, cluaiz_agents::workspace::budget_for(n_ctx_limit) / 2, project_read) {
                 project_sent.extend(keys);
                 if let Some(last) = augmented_messages.last_mut() {
                     context_plan::prepend_text(&mut last.content, &block);

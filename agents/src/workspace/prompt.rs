@@ -77,7 +77,14 @@ fn kind_name(kind: Kind) -> &'static str {
 impl Workspace {
     /// The workspace's part of the system prompt within `budget` characters
     pub fn prompt(&self, budget: usize) -> WorkspacePrompt {
-        let (sources_text, mut parts) = self.sources.index(budget * usize::from(self.sources.room_pct) / 100);
+        self.prompt_for(budget, true)
+    }
+
+    /// [`Self::prompt`]; `can_read`: the model may call `read_item`. Without it, what only that
+    /// function opens (rules and skills of the index, sources) is not named: told to call a
+    /// function it does not have, a small model writes the call into its answer.
+    pub fn prompt_for(&self, budget: usize, can_read: bool) -> WorkspacePrompt {
+        let (sources_text, mut parts) = if can_read { self.sources.index(budget * usize::from(self.sources.room_pct) / 100) } else { Default::default() };
         // The blank lines between the sections
         let sources_room = if sources_text.is_empty() { 0 } else { sources_text.len() + 2 };
         let budget_left = budget.saturating_sub(4 + sources_room);
@@ -101,8 +108,9 @@ impl Workspace {
         let on_demand: Vec<&super::Item> = self
             .index()
             .filter(|item| !matches!(item.trigger, Some(Trigger::AlwaysOn) | Some(Trigger::Manual)))
+            .filter(|item| can_read || item.kind == Kind::Memory)
             .collect();
-        let index_heading = prompts::text("workspace.index");
+        let index_heading = prompts::text(if can_read { "workspace.index" } else { "workspace.facts" });
         let mut reserve: usize = always_lines.iter().map(String::len).sum();
         let mut used = index_heading.len();
         let mut index_lines: Vec<String> = Vec::new();
@@ -142,7 +150,8 @@ impl Workspace {
             let (text, placement) = if file.text.len() <= room {
                 (file.text.clone(), Placement::Whole)
             } else {
-                let note = format!("\n{}", prompts::render("workspace.cut", &[("name", &file.label)]));
+                let note = if can_read { prompts::render("workspace.cut", &[("name", &file.label)]) } else { prompts::text("workspace.cut_only") };
+                let note = format!("\n{note}");
                 (format!("{}{note}", prefix(&file.text, room.saturating_sub(note.len()))), Placement::Cut)
             };
             let block = format!("{header}{text}");
@@ -173,6 +182,8 @@ impl Workspace {
                 room -= block.len();
                 rules_text.push_str(&block);
                 parts.push(Part { kind: "rule".into(), name: rule.name.clone(), placement: Placement::Whole, chars: block.chars().count(), total: body.chars().count() });
+            } else if !can_read {
+                parts.push(Part { kind: "rule".into(), name: rule.name.clone(), placement: Placement::Left, chars: 0, total: body.chars().count() });
             } else {
                 // No room for the whole rule: the model finds it in the index and reads it
                 room = room.saturating_sub(line.len());

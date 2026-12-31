@@ -178,6 +178,22 @@ fn a_large_context_gets_everything_whole_and_the_index() {
 }
 
 #[test]
+fn a_model_that_may_call_nothing_is_not_told_to_call_read_item() {
+    let (base, workspace) = prompt_fixture("prompt-no-calls");
+    memory::save(&workspace, "deploy-port", "The deploy server port is 9090.", "test", None).unwrap();
+    let workspace = Workspace::scan(&workspace.root, Homes::default(), &[]);
+    for budget in [2_000, budget_for(32_768)] {
+        let prompt = workspace.prompt_for(budget, false);
+        let text = &prompt.text;
+        assert!(!text.contains("read_item") && !text.contains("(skill)") && !text.contains("- style (rule)"), "{text}");
+        // A small context has no room for the rule; only a rule that is there whole is there at all
+        assert!(text.contains("The deploy server port is 9090.") && (budget == 2_000 || text.contains("## short\n# Short rule\nKeep diffs small.")), "{text}");
+        assert!(text.len() <= budget);
+    }
+    let _ = std::fs::remove_dir_all(base);
+}
+
+#[test]
 fn a_small_context_keeps_the_index_cuts_instructions_and_never_cuts_a_rule() {
     let (base, workspace) = prompt_fixture("prompt-small");
     let prompt = workspace.prompt(2_000);
@@ -344,18 +360,21 @@ fn items_that_fit_a_message_go_into_its_context_block() {
     assert!(names("Use the cerd rule for this change", &sent).is_empty());
 
     let items = workspace.matched("Use the cerd rule for this change", None, &known);
-    let (block, keys) = workspace.context_block(&items, 2_000).unwrap();
+    let (block, keys) = workspace.context_block(&items, 2_000, true).unwrap();
     assert!(block.starts_with("<context>\n") && block.ends_with("</context>"));
     assert!(block.contains("## cerd (rule)\nRun it and paste the output."), "{block}");
     assert_eq!(keys, ["rule:cerd"]);
     // No room for the text: its name and how to read it, never a cut text
-    let (small, keys) = workspace.context_block(&items, 300).unwrap();
+    let (small, keys) = workspace.context_block(&items, 300, true).unwrap();
     assert!(small.contains("read_item") && !small.contains("paste the output"), "{small}");
     assert!(keys.is_empty());
-    assert!(workspace.context_block(&items, 10).is_none());
+    assert!(workspace.context_block(&items, 10, true).is_none());
+    // A model without read_item is never told to call it: the item is left out, a text that fits still goes
+    assert!(workspace.context_block(&items, 300, false).is_none());
+    assert_eq!(workspace.context_block(&items, 2_000, false).unwrap().1, ["rule:cerd"]);
     // A skill says where its own files are, as read_item does: its text links them
     let items = workspace.matched("make a pdf report of the sales", None, &known);
-    let (block, _) = workspace.context_block(&items, 2_000).unwrap();
+    let (block, _) = workspace.context_block(&items, 2_000, true).unwrap();
     let folder = items[0].folder();
     assert!(folder.ends_with("pdf-report") && folder.is_dir());
     assert!(block.contains(&format!("## pdf-report (skill; its files are in {})", folder.display())), "{block}");
