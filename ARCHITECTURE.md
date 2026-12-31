@@ -56,7 +56,8 @@ routes. See [docs/api/cep/README.md](docs/api/cep/README.md).
 5. **Save.** The turn is written to the event log; the KV cache is saved so the next turn reuses
    the shared prefix.
 
-When the context fills up, compaction replaces old turns with a summary and keeps the recall index.
+When the context fills up, compaction removes the tool hints of older turns and turns old tool results into short placeholders; the
+messages stay in the event log and recall still finds them.
 
 ## 4. Memory
 
