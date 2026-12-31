@@ -17,7 +17,7 @@ fn private_facts_keep_their_location_across_homes_and_copies() -> Result<()> {
             assert!(result.status.success(), "{phase}: {} {}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
             println!("private fact location: {phase} passed");
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let root = PathBuf::from(std::env::var("CLUAIZ_FACT_LOCATION_ROOT")?);

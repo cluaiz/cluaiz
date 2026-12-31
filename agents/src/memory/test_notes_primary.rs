@@ -62,7 +62,7 @@ fn test_notes_primary_across_two_homes() -> Result<()> {
                 .env("CLUAIZ_HOME",root.join(home)).env("CLUAIZ_NOTES_PHASE",phase).env("CLUAIZ_NOTES_DB_ROOT",&root).output()?;
             assert!(output.status.success(),"{phase}: {} {}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let root = PathBuf::from(std::env::var("CLUAIZ_NOTES_DB_ROOT")?);

@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         b.flush()?;
         assert_eq!(remote.read("s")?.events.len(), 17);
         drop(b);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -46,7 +46,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         queue.flush()?;
         assert_eq!(queue.record("note", "n")?.as_deref(), Some("second"));
         drop(queue);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -66,7 +66,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         assert_eq!(reopened.record("note", "n")?.as_deref(), Some("durable body"));
         drop(reopened);
         drop(shared);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -92,7 +92,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         queue.flush()?;
         assert_eq!(queue.record("note", "n")?, None);
         drop(queue);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -122,7 +122,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         assert_eq!(queue.record("note", "n")?.as_deref(), Some("private"));
         assert!(queue.list_sessions(&SessionFilter::default())?.is_empty());
         drop(queue);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -157,7 +157,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         assert_eq!(queue.status().queued_events, 0);
         assert_eq!(remote.inner.list_sessions(&SessionFilter::default())?.len(), 0);
         drop(queue);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         Ok(())
     }
 
@@ -171,7 +171,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
         let online = outbox.flush();
         let result = outbox.flush_for_switch();
         drop(outbox);
-        std::fs::remove_dir_all(dir)?;
+        crate::memory::test_home::remove_folder(dir)?;
         online?;
         assert!(result.unwrap_err().to_string().contains("no readable session id"));
         Ok(())
@@ -195,6 +195,6 @@ fn switch_flushes_nested_runs_and_rejects_corrupt_events() -> Result<()> {
     assert!(queue.flush_for_switch().is_err());
     assert_eq!(std::fs::read_to_string(path.join("pending.jsonl"))?, "broken\n");
     drop(queue);
-    std::fs::remove_dir_all(dir)?;
+    crate::memory::test_home::remove_folder(dir)?;
     Ok(())
 }

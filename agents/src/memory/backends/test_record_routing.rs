@@ -8,7 +8,7 @@ fn test_record_routing_files_sqlite_replicas_scopes() -> Result<()> {
             .args(["memory::backends::records::tests::test_record_routing_files_sqlite_replicas_scopes", "--exact", "--nocapture"])
             .env("CLUAIZ_HOME", &home).env("CLUAIZ_RECORD_TEST_CHILD", "1").output()?;
         assert!(output.status.success(), "{} {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-        std::fs::remove_dir_all(home)?;
+        crate::memory::test_home::remove_folder(home)?;
         return Ok(());
     }
     put("note", "../n", "a", "first")?;

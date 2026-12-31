@@ -12,7 +12,7 @@ fn test_agent_definitions_across_two_homes() -> Result<()> {
                 .env("CLUAIZ_HOME",root.join(home)).env("CLUAIZ_AGENTS_PHASE",phase).env("CLUAIZ_AGENTS_DB_ROOT",&root).output()?;
             assert!(output.status.success(),"{phase}: {} {}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
         }
-        std::fs::remove_dir_all(root)?;return Ok(());
+        crate::memory::test_home::remove_folder(root)?;return Ok(());
     }
     let root=PathBuf::from(std::env::var("CLUAIZ_AGENTS_DB_ROOT")?);
     let url=|name:&str|format!("sqlite:{}",root.join(name).to_string_lossy().replace('\\',"/"));

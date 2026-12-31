@@ -14,7 +14,7 @@ fn test_directory_primary_across_two_homes() -> Result<()> {
                 .env("CLUAIZ_HOME", root.join(home)).env("CLUAIZ_DIRECTORY_PHASE", phase).env("CLUAIZ_DIRECTORY_DB_ROOT", &root).output()?;
             assert!(result.status.success(), "{phase}: {} {}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let root = PathBuf::from(std::env::var("CLUAIZ_DIRECTORY_DB_ROOT")?);

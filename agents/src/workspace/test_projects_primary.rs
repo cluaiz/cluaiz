@@ -34,7 +34,7 @@ fn test_projects_across_two_homes() -> Result<()> {
                 String::from_utf8_lossy(&output.stderr)
             );
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let root = PathBuf::from(std::env::var("CLUAIZ_PROJECT_DB_ROOT")?);

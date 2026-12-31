@@ -49,7 +49,7 @@ mod tests {
         assert_eq!(store.record("note", "../id")?, None);
         assert_eq!(store.record("agent", "../id")?.as_deref(), Some("other"));
         assert!(root.join("records").is_dir());
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         Ok(())
     }
 }

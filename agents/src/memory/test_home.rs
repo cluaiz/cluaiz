@@ -11,3 +11,18 @@ pub fn run(name: &str) -> Result<bool> {
     cleanup?;
     Ok(false)
 }
+
+/// Removes a test's folder. A dropped queue does not wait for its background sender, which may finish one
+/// last pass and write into the folder while it is being removed ("Directory not empty"), so this tries again
+/// for a short time. Any other error, and a folder that stays in use, still fails the test.
+pub(crate) fn remove_folder(dir: impl AsRef<std::path::Path>) -> std::io::Result<()> {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        match std::fs::remove_dir_all(&dir) {
+            Err(e) if e.kind() == std::io::ErrorKind::DirectoryNotEmpty && std::time::Instant::now() < end => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            done => return done,
+        }
+    }
+}

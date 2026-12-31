@@ -565,7 +565,7 @@ mod tests {
         let retried = ensure_user("u_retry")?;
         assert_eq!(retried.created, first.created);
         assert!(org(&personal_org("u_retry")).is_some());
-        std::fs::remove_dir_all(home)?;
+        crate::memory::test_home::remove_folder(home)?;
         TEST_ROOT.with(|root| *root.borrow_mut() = None);
         Ok(())
     }

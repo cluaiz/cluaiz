@@ -41,7 +41,7 @@ pub(super) fn isolated(name: &str, test: impl FnOnce() -> Result<()>) -> Result<
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    std::fs::remove_dir_all(root)?;
+    crate::memory::test_home::remove_folder(root)?;
     Ok(())
 }
 

@@ -40,7 +40,7 @@ mod tests {
         }
         assert_eq!(store.list_sessions(&SessionFilter::default())?.len(), 3);
         assert_eq!(store.list_sessions(&SessionFilter {project_id:Some("other".into()), ..Default::default()})?.len(), 0);
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         Ok(())
     }
 
@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(ids(SessionFilter { kinds: vec!["chat".into()], ..Default::default() })?, ["auto_p_daily/agents/chat_1", "plain"]);
         assert_eq!(ids(SessionFilter { parent: Some("auto_p_daily".into()), kinds: vec!["run".into()], ..Default::default() })?, ["auto_p_daily/runs/run_1"]);
         assert_eq!(ids(SessionFilter::default())?.len(), 5);
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         Ok(())
     }
 }

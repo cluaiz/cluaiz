@@ -13,7 +13,7 @@ fn test_activity_primary_across_two_homes() -> Result<()> {
                 .env("CLUAIZ_HOME", root.join(home)).env("CLUAIZ_ACTIVITY_PHASE", phase).env("CLUAIZ_ACTIVITY_DB_ROOT", &root).output()?;
             assert!(output.status.success(), "{phase}: {} {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let shared = PathBuf::from(std::env::var("CLUAIZ_ACTIVITY_DB_ROOT")?);

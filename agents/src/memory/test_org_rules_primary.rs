@@ -14,7 +14,7 @@ fn org_rules_across_two_homes() -> Result<()> {
                 .env("CLUAIZ_HOME", root.join(home)).env("CLUAIZ_ORG_RULES_PHASE", phase).env("CLUAIZ_ORG_RULES_ROOT", &root).output()?;
             assert!(reply.status.success(), "{phase}: {} {}", String::from_utf8_lossy(&reply.stdout), String::from_utf8_lossy(&reply.stderr));
         }
-        std::fs::remove_dir_all(root)?;
+        crate::memory::test_home::remove_folder(root)?;
         return Ok(());
     }
     let root = PathBuf::from(std::env::var("CLUAIZ_ORG_RULES_ROOT")?);
