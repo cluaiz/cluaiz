@@ -216,8 +216,9 @@ mod tests {
     }
 
     async fn call(cwd: &Path, args: &str) -> String {
-        let print = format!("{} \"{{file}}\"", if cfg!(windows) { "type" } else { "cat" });
-        let manifest = ExecutionManifest { command: Some(print), ..Default::default() };
+        // Not `type`: PowerShell loads modules for a cmdlet, and on a GitHub runner that call ran into its 30 s limit
+        let print = if cfg!(windows) { "[IO.File]::ReadAllText('{file}')" } else { "cat \"{file}\"" };
+        let manifest = ExecutionManifest { command: Some(print.to_string()), ..Default::default() };
         DeclarativeScriptRunner::execute_with_tool_dir(&manifest, args, cwd, None, Some("read"), SecurityMode::AlwaysAllow).await.unwrap()
     }
 
