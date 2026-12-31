@@ -53,7 +53,8 @@ Every method has its own page, grouped like the App's API sidebar:
 | Agents, MCP & Tools | `agents`, `tools`, `approvals`, `work` | [agents-tools/](agents-tools/README.md) |
 | Filesystem & Workspace | `fs`, `workspace`, `projects`, `artifacts`, `web` | [filesystem/](filesystem/README.md) |
 | Models & Engine Vault | `models`, `providers` | [models/](models/README.md) |
-| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `tasks`, `rpc` | [system/](system/README.md) |
+| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `security`, `users`, `orgs`, `activity`, `usage`, `tasks`, `rpc` | [system/](system/README.md) |
+| Automation | `automations` | [automation methods](../../automation/methods/README.md) |
 
 The machine-readable list of every method is [openrpc.json](openrpc.json), the same document `rpc.discover` returns.
 
@@ -137,7 +138,7 @@ Every method can answer the protocol's errors below; each method page lists its 
 
 ## Long work: tasks
 
-Methods with `execution: task` answer at once with `{"task": {"task_id", "method", "status": "working", "created_at", "last_updated_at", "ttl_ms", "poll_ms"}}`: `audio.run`, `tools.install`, `chat.import_app`, `models.download`, `models.load`.
+Methods with `execution: task` answer at once with `{"task": {"task_id", "method", "status": "working", "created_at", "last_updated_at", "ttl_ms", "poll_ms"}}`: `audio.run`, `tools.install`, `models.download`, `models.load`, `storage.copy`, `storage.switch_primary`, `storage.sync_now`, `automations.run`, `automations.rerun_from`, `automations.draft`, `automations.fix`. `system.exec` answers with a task when `background` is sent.
 
 ```mermaid
 sequenceDiagram
@@ -164,7 +165,7 @@ The statuses match MCP tasks: `working`, `completed`, `failed`, `cancelled`. A t
 
 ## Approvals
 
-A call that needs the owner's yes fails with `-32003` and `data.approval_id`. Today that is every `system.exec` call, a `tools.call` of a tool that is not WebAssembly while one of its permissions is switched off or not yet allowed, and a call outside the caller's roots when its principal asks instead of refusing. The chat agent's tool approvals use the same store; their stream's `permission_request.request_id` is the same id.
+A call that needs the owner's yes fails with `-32003` and `data.approval_id`. That is every `system.exec` call, a `web.request` that writes or uses a saved key, a protected HTTP or database write of a tool, a `tools.call` of a tool that is not WebAssembly while one of its permissions is switched off or not yet allowed, and a call outside the caller's roots when its principal asks instead of refusing. The chat agent's tool approvals use the same store; their stream's `permission_request.request_id` is the same id.
 
 1. The owner answers with [`approvals.approve`](agents-tools/approvals/approvals.approve.md) `{approval_id}` or [`approvals.reject`](agents-tools/approvals/approvals.reject.md) `{approval_id, feedback?}`.
 2. The caller sends the **same** call again with `"_meta": {"approval": "<id>"}` in its params.
@@ -223,7 +224,7 @@ the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the
 
 The method groups added since 0.2.0: `activity.*`, `agents.*`, `artifacts.*`, `automations.*`, `embeddings.*`, `orgs.*`,
 `projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, `voice.*`, `work.*`, the rest of
-`sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages are
+`sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `system.terminal_input`, `storage.usage`, `tokens.rotate` and `tokens.show`. Their pages are
 listed in [the method list](#the-methods).
 
 ## The Engine inside your program: `cep_call` / `cep_free`

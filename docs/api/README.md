@@ -40,6 +40,7 @@ API keys a user may hold are limited by `auth.max_api_keys` (default 5). Roles i
 | Route | Auth Toggle OFF | Auth Toggle ON |
 |---|---|---|
 | `GET /health` | Public | Public |
+| `/v1/hooks/*` ([automation webhooks](../automation/webhooks.md)) | The trigger's own secret | The trigger's own secret |
 | Everything else: `/metrics`, `/v1/cep`, `/mcp`, `/v1/chat/completions`, `/v1/embeddings`, `/v1/audio/*`, `/v1/ingest`, `/v1/models`, `/api/*` | Open | **Bearer Token Required (401)** |
 
 The current middleware bypasses Bearer checks when `api_auth.required` is false. Examples use a real session or configured token; placeholder API keys are not valid authentication. Direct inference runs as the owner; local sources still pass through shared canonical path resolution. CEP callers additionally have their own scopes/roots. A relative path is resolved on the Engine machine, not the browser.
@@ -55,7 +56,7 @@ The current middleware bypasses Bearer checks when `api_auth.required` is false.
 - **Model providers:** a model named `<provider>/<model>` from providers.json works in chat, embeddings, speech and transcription; see [Model providers](../engine/providers.md).
 - Model-list/download routes, `/health` and `/mcp` retain their individual contracts. See the [complete route reference](../reference/api.md).
 
-These are Cluaiz APIs. Chat and embeddings use familiar route/response shapes. TTS returns a WAV data URI inside JSON; STT takes JSON rather than multipart. Do not assume every option from another provider's SDK is supported.
+These are Cluaiz APIs. Chat and embeddings use familiar route/response shapes. TTS returns a WAV data URI inside JSON, or the WAV file with `response_format: "wav"`; STT takes JSON rather than multipart. Do not assume every option from another provider's SDK is supported.
 
 ## Model selection and media routes
 
@@ -97,12 +98,13 @@ Invoke-RestMethod "$base/v1/embeddings" -Method Post -Headers $headers `
 
 ### 1. CEP (Cluaiz Engine Protocol)
 * [**`POST /v1/cep`**](./cep/README.md): the envelope, errors, tasks, approvals, MCP (`/mcp`, `cluaiz mcp-server`), and the C library (`cep_call` / `cep_free`).
-* One page per method, in five categories (the App's API sidebar):
-  * [AI & Inference Core](./cep/ai-inference/README.md): `chat.*`, `audio.*`, `memory.*` ([overview](./cep/ai-inference/sessions/README.md)), `notes.*`, `context.*` ([overview](./cep/ai-inference/context/README.md)), `kv.*`
-  * [Agents, MCP & Tools](./cep/agents-tools/README.md): `tools.*`, `approvals.*`
-  * [Filesystem & Workspace](./cep/filesystem/README.md): `fs.*`, `workspace.*`
-  * [Models & Engine Vault](./cep/models/README.md): `models.*`
-  * [System & Infrastructure](./cep/system/README.md): `system.*`, `config.*`, `storage.*`, `tokens.*`, `tasks.*`, `rpc.discover`
+* One page per method, in six categories (the App's API sidebar):
+  * [AI & Inference Core](./cep/ai-inference/README.md): `chat.*`, `audio.*`, `voice.*` ([overview](./cep/ai-inference/voice/README.md)), `sessions.*` ([overview](./cep/ai-inference/sessions/README.md)), `notes.*`, `embeddings.*`, `prompts.*`, `context.*` ([overview](./cep/ai-inference/context/README.md)), `kv.*`
+  * [Agents, MCP & Tools](./cep/agents-tools/README.md): `tools.*`, `agents.*`, `work.*`, `approvals.*`
+  * [Filesystem & Workspace](./cep/filesystem/README.md): `fs.*`, `workspace.*`, `projects.*`, `artifacts.*`, `web.*`
+  * [Models & Engine Vault](./cep/models/README.md): `models.*`, `providers.*`
+  * [System & Infrastructure](./cep/system/README.md): `system.*`, `config.*`, `storage.*`, `tokens.*`, `security.*`, `users.*`, `orgs.*`, `activity.*`, `usage.get`, `tasks.*`, `rpc.discover`
+  * [Automation](../automation/methods/README.md): `automations.*`
 * [openrpc.json](./cep/openrpc.json): every method, machine-readable.
 
 ### 2. Dedicated inference domains
@@ -119,8 +121,9 @@ Invoke-RestMethod "$base/v1/embeddings" -Method Post -Headers $headers `
 * [**`POST /api/pull`**](./models/pull_model.md): download a model (Ollama); the CEP task is [`models.download`](./cep/models/models/models.download.md).
 * [**`DELETE /api/delete`**](./models/delete_model.md): remove an installed model (Ollama); the CEP method is [`models.delete`](./cep/models/models/models.delete.md).
 
-### 4. Health
-* [**`GET /health`**](./system/health.md): the only route that is always open.
+### 4. Health and metrics
+* [**`GET /health`**](./system/health.md): always answers without a token.
+* [**`GET /metrics`**](./system/metrics.md): counters in the Prometheus format, when `ops.metrics_enabled` is on.
 
 ---
 

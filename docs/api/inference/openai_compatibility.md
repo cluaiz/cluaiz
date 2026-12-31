@@ -31,7 +31,7 @@ Python example above was not run in the recorded checks (they used `curl`).
 | `POST /v1/chat/completions` | yes, streaming and not | [Chat completions](chat_completions.md) |
 | `GET /v1/models` | yes | [Models](../models/list_models.md) |
 | `POST /v1/embeddings` | yes | [Embeddings](embeddings.md) |
-| `POST /v1/audio/speech` | yes | [Speech](audio_speech.md) |
+| `POST /v1/audio/speech` | yes; `response_format: "wav"` answers with the WAV file | [Speech](audio_speech.md) |
 | `POST /v1/audio/transcriptions` | yes | [Transcriptions](audio_transcriptions.md) |
 | Responses, Assistants, Files, Batches, Images | no | |
 
@@ -49,7 +49,7 @@ Python example above was not run in the recorded checks (they used `curl`).
 | `tools`, `tool_choice` | yes | `tool_choice`: `auto`, `none` (no Engine tools, no call asked for), `required` (a call is forced) or a named function (only that function, call forced); tools also work with image and audio messages (run 76) |
 | `reasoning_effort` | yes | `low`, `medium`, `high`, plus `auto`, `max` or a number of tokens |
 | `stop` | yes (recorded) | a string or an array; the answer ends before the first match, `finish_reason: "stop"` (run 34) |
-| `max_completion_tokens` | yes (recorded) | the answer limit when `max_tokens` is not sent; `max_tokens` wins when both are (run 34) |
+| `max_completion_tokens` | yes (recorded) | the answer limit; it wins over `max_tokens` when both are sent |
 | `n` | **no** | `n: 1` works; above 1 the request is refused with HTTP 400 (one choice per request) |
 | `logprobs`, `top_logprobs` | **no** | `logprobs: false` and `top_logprobs: 0` work; asking for them is refused with HTTP 400 |
 | `logit_bias` | yes (GGUF) | token ids as strings, -100 to 100; llama.cpp's logit-bias sampler applies them. A wrong key or value, an id past the vocabulary, or a non-GGUF model: HTTP 400 naming `logit_bias`. `{}` works |

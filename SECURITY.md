@@ -20,7 +20,7 @@ All incoming requests are evaluated through our standard HTTP Bearer token middl
 * **Configured API keys (`sk-cluaiz-...`):** saved in `permission.json` and managed with `cluaiz token create`, `list` and `remove`.
 * **Session token:** created when the Engine starts, in `~/.cluaiz/session.token`, readable only by your user (`0600` on Linux and macOS), so local apps can connect without setup.
 * **Constant-time comparison:** tokens are compared with `constant_time_compare()`, so the time a check takes does not reveal how much of a token was right.
-* **One rule for every route:** only `/health` is open; every other route, CEP (`/v1/cep`, `/mcp`) included, follows the owner's `api_auth.required` setting. What a caller may then do is CEP's scope and path check, and `system.exec` asks the owner on every call.
+* **One rule for every route:** only `/health` is open, and an automation webhook (`/v1/hooks/...`) checks the secret of its trigger; every other route, CEP (`/v1/cep`, `/mcp`) included, follows the owner's `api_auth.required` setting. What a caller may then do is CEP's scope and path check, and `system.exec` asks the owner on every call.
 
 ### 2. Canonical paths and roots
 Every path is canonicalized and checked against the caller's roots before it is used (the owner's own HTTP and C library calls have no roots; see the principal table in the architecture document):

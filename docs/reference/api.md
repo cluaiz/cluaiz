@@ -13,7 +13,7 @@ The default base URL is `http://127.0.0.1:8000`; use your configured host/port. 
 |---|---|---|---|---|
 | Chat | POST | `/v1/chat/completions` | `messages` and model controls → chat completion JSON or SSE deltas | [Chat](../api/inference/chat_completions.md) |
 | Chat | POST | `/api/chat`, `/api/generate` | Ollama's request and reply (one JSON object per line when streaming), through the same chat pipeline | [Chat](../api/inference/chat_completions.md) |
-| TTS | POST | `/v1/audio/speech` | `input` text, optional voice/language/model → JSON WAV data URI or audio SSE | [Text to speech](../api/inference/audio_speech.md) |
+| TTS | POST | `/v1/audio/speech` | `input` text, optional voice/language/model → JSON WAV data URI, the WAV file (`response_format: "wav"`) or audio SSE | [Text to speech](../api/inference/audio_speech.md) |
 | STT | POST | `/v1/audio/transcriptions` | JSON `input_source` or `file` → transcription JSON or token SSE | [Speech to text](../api/inference/audio_transcriptions.md) |
 | Embeddings | POST | `/v1/embeddings` | Text, text batch, or one compatible image input → float vector list | [Embeddings](../api/inference/embeddings.md) |
 | Ingest | POST | `/v1/ingest` | `source`, optional model and controls → final ordered source results | [Ingest](../api/inference/ingest.md) |
@@ -21,14 +21,16 @@ The default base URL is `http://127.0.0.1:8000`; use your configured host/port. 
 | Models | GET | `/api/tags` | No body → installed model list in the tags shape | [List models](../api/models/list_models.md) |
 | Models | POST | `/api/show` | `{"model"}` → details and GGUF header in the show shape | [Show](../api/models/show_model.md) |
 | Models | POST | `/api/pull` | Model identifier/download controls → pull progress/result | [Pull](../api/models/pull_model.md) |
-| Models | DELETE | `/api/delete` | `{"model"}` → 200, empty body | [Delete](../api/models/delete_model.md) |
-| Models | DELETE | `/api/delete` | `{"model"}` → 200 with an empty body, or 404 when not installed | [Coming from Ollama](../get-started/coming-from-ollama.md) |
+| Models | DELETE | `/api/delete` | `{"model"}` → 200 with an empty body, or 404 when not installed | [Delete](../api/models/delete_model.md) |
+| Ollama | POST | `/api/embed` | Ollama's `model` and `input` → vectors in Ollama's shape | [Coming from Ollama](../get-started/coming-from-ollama.md) |
+| Ollama | GET | `/api/ps`, `/api/version` | No body → loaded model; version | [Coming from Ollama](../get-started/coming-from-ollama.md) |
 | System | GET | `/health` | No body → Engine liveness JSON | [Health](../api/system/health.md) |
 | System | GET | `/metrics` | No body → Prometheus text when `ops.metrics_enabled` is on, else 404 | [Metrics](../api/system/metrics.md) |
 | Engine controls | POST | `/v1/cep` | JSON-RPC `method/params` → `result` or `error`; long methods return a task | [CEP](../api/cep/README.md) |
 | MCP | POST | `/mcp` | MCP messages → MCP replies for eligible read-only CEP methods | [MCP facade](../api/cep/README.md#mcp) |
+| Automation | the trigger's `methods` | `/v1/hooks/{automation}` | A service's webhook → the run's id or its result; checked by the trigger's own secret | [Webhooks](../automation/webhooks.md) |
 
-There are twelve HTTP routes. Ingest is a direct HTTP endpoint, not a CEP method. Chat controls, model management, files, settings, notes, context, tools and approvals remain CEP methods. Optional `audio.run` reuses the direct audio execution owner; direct TTS/STT clients do not need its task envelope.
+Ingest is a direct HTTP endpoint, not a CEP method. Chat controls, model management, files, settings, notes, context, tools and approvals remain CEP methods. Optional `audio.run` reuses the direct audio execution owner; direct TTS/STT clients do not need its task envelope.
 
 ## Which API should receive a file?
 
@@ -75,7 +77,7 @@ Do not wrap direct inference inputs in `params`, or send `/v1/ingest` as a CEP m
 
 ## Authentication and local files
 
-Every route except `/health` follows `api_auth.required`. When enabled, send `Authorization: Bearer <configured-key-or-session-token>`; missing/invalid credentials return HTTP 401. When disabled, the middleware does not require a token.
+Every route except `/health` and the webhooks (`/v1/hooks/...`, which check their own secret) follows `api_auth.required`. When enabled, send `Authorization: Bearer <configured-key-or-session-token>`; missing/invalid credentials return HTTP 401. When disabled, the middleware does not require a token.
 
 Direct inference executes as the owner. Local files are canonicalized on the Engine computer, using the current workspace for relative paths. The owner's access is not restricted to that workspace. A browser-local filename does not transfer bytes: send a real data URI or permitted URL. Remote fetching, decoding and model admission have separate checks. CEP principal scopes/roots are separate; never hand an owner token to an untrusted extension. See [security and authentication](../architecture/security-and-auth-architecture.md).
 
