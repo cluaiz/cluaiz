@@ -21,6 +21,13 @@ The AI engine where models, voice, vision, memory, tools, agents and workflows w
   <a href="https://linkedin.com/company/cluaiz"><b>LinkedIn</b></a>
 </p>
 
+<p align="center">
+  <a href="docs/assets/engine/engine-film.mp4"><img src="docs/assets/engine/engine-film.png" alt="Film about the Cluaiz Engine, 3 minutes 30 seconds: models, voice, documents, memory, the agent loop, CEP, the App and its SDK" width="80%"></a>
+</p>
+<p align="center">
+  <a href="docs/assets/engine/engine-film.mp4">Watch how Cluaiz works (3:30, with sound)</a>
+</p>
+
 ## What Cluaiz is
 
 **One engine. Every kind of intelligence.**
