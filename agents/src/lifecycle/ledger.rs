@@ -183,7 +183,7 @@ fn load(chat_id: &str) -> Kept {
 /// Writes the whole ledger as one snapshot into a new file that replaces the old one
 fn write_snapshot(path: &std::path::Path, ledger: &ChatLedger) -> std::io::Result<u64> {
     let bytes = encode(&[Line::Snapshot { ledger: ledger.clone() }]);
-    let tmp = path.with_extension("jsonl.tmp");
+    let tmp = crate::memory::part_of(path);
     std::fs::write(&tmp, &bytes)?;
     std::fs::rename(&tmp, path)?;
     Ok(bytes.len() as u64)

@@ -257,7 +257,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     if saved_groups(&user).is_err() {
                         std::fs::copy(&path, path.with_extension("json.broken"))?;
                     }
-                    let temp = path.with_extension("json.part");
+                    let temp = path.with_extension(format!("json.{}.part", std::process::id()));
                     std::fs::write(&temp, &bytes)?;
                     std::fs::rename(&temp, &path)?;
                     unreadable::forget(GROUPS, &user);

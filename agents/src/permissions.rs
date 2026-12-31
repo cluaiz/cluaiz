@@ -174,7 +174,7 @@ pub fn set(config_dir: &Path, tool_type: &str, id: &str, kind: &str, on: bool) -
     std::fs::create_dir_all(config_dir)?;
     let text = serde_json::to_string_pretty(&Value::Object(store))?;
     let path = store_path(config_dir);
-    let temporary = path.with_extension("json.tmp");
+    let temporary = crate::memory::part_of(&path);
     std::fs::write(&temporary, text)?;
     std::fs::rename(&temporary, &path)?;
     Ok(())

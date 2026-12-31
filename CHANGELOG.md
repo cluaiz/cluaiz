@@ -36,6 +36,7 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
 - **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
 - **Storage:** queued messages and session headers stay complete when several writers work at once.
+- **Server and command together:** both may save into one home at the same moment, and no record is lost.
 - **Damaged records:** a saved record that cannot be read no longer stops a list; it stays as it is, and `system.info` names it.
 
 ### Removed

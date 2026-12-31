@@ -33,7 +33,7 @@ fn set_aside_broken(path: &Path) -> Option<PathBuf> {
 /// Writes a file whole: a temporary file beside it, then a rename, so a crash never leaves half
 /// of it
 fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
-    let temporary = path.with_extension("json.tmp");
+    let temporary = crate::memory::part_of(path);
     std::fs::write(&temporary, text)?;
     std::fs::rename(&temporary, path)
 }
@@ -276,7 +276,7 @@ mod tests {
         write_whole(&path, "{}").unwrap();
         write_whole(&path, "{\"a\": 1}").unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{\"a\": 1}");
-        assert!(!dir.join("tools_registry.json.tmp").exists(), "no temporary file is left");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "the file and the broken one: no temporary file is left");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
