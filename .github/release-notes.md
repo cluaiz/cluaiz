@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**377 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`d1059f11`](https://github.com/cluaiz/cluaiz/commit/d1059f11) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
+**379 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`45346904`](https://github.com/cluaiz/cluaiz/commit/45346904) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -9,11 +9,11 @@
 | Kind | Commits |
 |---|---:|
 | New features | 136 |
-| Fixes | 131 |
+| Fixes | 132 |
 | Refactors, build, CI and cleanup | 18 |
-| Docs | 39 |
+| Docs | 40 |
 | Tests | 53 |
-| **Total** | **377** |
+| **Total** | **379** |
 
 ### Areas
 
@@ -27,11 +27,11 @@
 | [Model loading and planner](#model-loading-and-planner) | 3 | 4 | 0 |
 | [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 17 | 1 |
 | [Agents and automation](#agents-and-automation) | 28 | 12 | 3 |
-| [API and CEP](#api-and-cep) | 19 | 7 | 0 |
+| [API and CEP](#api-and-cep) | 19 | 8 | 0 |
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 16 | 0 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 6 | 14 | 8 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 2 | 2 |
-| [Docs](#docs) | | | 39 |
+| [Docs](#docs) | | | 40 |
 | [Tests](#tests) | | | 53 |
 
 ### Memory, sessions and storage
@@ -357,6 +357,7 @@
 - An expired task counts nowhere, and an approval keeps what it was asked for · [`e3108c29`](https://github.com/cluaiz/cluaiz/commit/e3108c29) · 2026-12-25
 - Personal organisation ids, chat search, given back logs and previews follow the caller · [`9b21a489`](https://github.com/cluaiz/cluaiz/commit/9b21a489) · 2026-12-29
 - OpenAI clients read every stream chunk and get a WAV body from speech · [`83662ee3`](https://github.com/cluaiz/cluaiz/commit/83662ee3) · 2026-12-31
+- An answer to an approval that comes before the wait is not lost · [`45346904`](https://github.com/cluaiz/cluaiz/commit/45346904) · 2026-12-31
 
 ### Speech, vision, documents and cloud providers
 
@@ -438,7 +439,7 @@
 
 ### Docs
 
-**release** (10)
+**release** (11)
 
 - Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 - The release notes and changelog count of 0.4.0 with its last fixes · [`69bd966d`](https://github.com/cluaiz/cluaiz/commit/69bd966d) · 2026-12-28
@@ -450,6 +451,7 @@
 - Changelog and release notes of 0.4.0 up to 2e18e5fd · [`86ad93e7`](https://github.com/cluaiz/cluaiz/commit/86ad93e7) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 10cd85fa · [`54eea243`](https://github.com/cluaiz/cluaiz/commit/54eea243) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 556e3e44 · [`0ac2c469`](https://github.com/cluaiz/cluaiz/commit/0ac2c469) · 2026-12-31
+- Changelog and release notes of 0.4.0 up to d1059f11 · [`fdedba44`](https://github.com/cluaiz/cluaiz/commit/fdedba44) · 2026-12-31
 
 **api** (4)
 
