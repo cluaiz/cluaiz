@@ -157,6 +157,9 @@ impl Remote {
             plan: None,
             mtp_kept_percent: None,
         };
+        // Without tools of its own this program runs no call: the server ran it, and its markup is neither
+        // answer text nor part of the chat that is sent back
+        let runs_calls = body["tools"].is_array();
         let mut pending = String::new();
         let mut tick = tokio::time::interval(Duration::from_millis(120));
         loop {
@@ -207,6 +210,9 @@ impl Remote {
                     let arguments = call["function"]["arguments"].as_str().unwrap_or("{}");
                     let block = format!("\n{}", cluaiz_core::tool_calls::canonical_call(name, arguments));
                     cluaiz_core::live::set_call(name, arguments);
+                    if !runs_calls {
+                        continue;
+                    }
                     out.content(&block);
                     result.answer.push_str(&block);
                 }
