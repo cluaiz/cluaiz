@@ -48,7 +48,16 @@ pub struct Decision {
 pub struct ApprovalStore {
     ttl: Duration,
     items: Mutex<HashMap<String, Approval>>,
-    waiters: Mutex<HashMap<String, oneshot::Sender<Decision>>>,
+    answers: Mutex<Answers>,
+}
+
+/// Who waits for an answer, and the answers that came before anybody waited. One lock for both: an answer
+/// meets its waiter whichever of the two comes first
+#[derive(Default)]
+struct Answers {
+    waiters: HashMap<String, oneshot::Sender<Decision>>,
+    /// With the time the approval ends (ms)
+    early: HashMap<String, (u64, Decision)>,
 }
 
 pub(crate) fn now_ms() -> u64 {
@@ -102,11 +111,15 @@ const MAX_TTL: Duration = Duration::from_secs(90 * 24 * 3600);
 
 impl ApprovalStore {
     pub fn new(ttl: Duration) -> Self {
-        Self { ttl, items: Mutex::new(HashMap::new()), waiters: Mutex::new(HashMap::new()) }
+        Self { ttl, items: Mutex::new(HashMap::new()), answers: Mutex::default() }
     }
 
     fn items(&self) -> std::sync::MutexGuard<'_, HashMap<String, Approval>> {
         self.items.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn answers(&self) -> std::sync::MutexGuard<'_, Answers> {
+        self.answers.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn prune(items: &mut HashMap<String, Approval>, now: u64) {
@@ -178,17 +191,38 @@ impl ApprovalStore {
             approval.status = if approved { Status::Approved } else { Status::Rejected };
             approval.clone()
         };
-        if let Some(waiter) = self.waiters.lock().unwrap_or_else(|e| e.into_inner()).remove(id) {
-            let _ = waiter.send(Decision { approved, feedback });
+        let decision = Decision { approved, feedback };
+        {
+            let mut answers = self.answers();
+            if let Some(waiter) = answers.waiters.remove(id) {
+                let _ = waiter.send(decision);
+            } else {
+                let now = now_ms();
+                answers.early.retain(|_, (ends, _)| *ends > now);
+                if answers.early.len() >= MAX_KEPT {
+                    let first = answers.early.iter().min_by_key(|(_, (ends, _))| *ends).map(|(id, _)| id.clone());
+                    first.map(|id| answers.early.remove(&id));
+                }
+                answers.early.insert(id.to_string(), (decided.expires_ms, decision));
+            }
         }
         crate::events::publish("approval.decided", serde_json::json!({ "approval_id": id, "status": if approved { "approved" } else { "rejected" } }));
         Ok(decided)
     }
 
-    /// Waits for the user's answer to `id` (the receiver ends if the approval is dropped)
+    /// Waits for the user's answer to `id`, also when it was given before this call (the receiver ends if the
+    /// approval is dropped)
     pub fn wait(&self, id: &str) -> oneshot::Receiver<Decision> {
         let (tx, rx) = oneshot::channel();
-        self.waiters.lock().unwrap_or_else(|e| e.into_inner()).insert(id.to_string(), tx);
+        let mut answers = self.answers();
+        match answers.early.remove(id) {
+            Some((_, decision)) => {
+                let _ = tx.send(decision);
+            }
+            None => {
+                answers.waiters.insert(id.to_string(), tx);
+            }
+        }
         rx
     }
 
@@ -199,7 +233,11 @@ impl ApprovalStore {
 
     /// Stops waiting (the caller gave up), and forgets a still-pending approval
     pub fn forget(&self, id: &str) {
-        self.waiters.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+        {
+            let mut answers = self.answers();
+            answers.waiters.remove(id);
+            answers.early.remove(id);
+        }
         let mut items = self.items();
         if items.get(id).is_some_and(|a| a.status == Status::Pending) {
             items.remove(id);
@@ -237,6 +275,26 @@ mod tests {
         // Used up
         assert!(!store.consume(&approval.id, "extension:e", "fs.write", digest));
         assert!(store.decide(&approval.id, true, None).is_err());
+    }
+
+    #[tokio::test]
+    async fn test_an_answer_before_the_wait_is_not_lost() {
+        let store = ApprovalStore::new(Duration::from_secs(300));
+        for (approved, feedback) in [(false, Some("not now".to_string())), (true, None)] {
+            let asked = store.request("p", "m", params_digest(&json!({})), "t");
+            store.decide(&asked.id, approved, feedback.clone()).unwrap();
+            // A look at the open approvals clears a refused one
+            assert!(store.pending().is_empty());
+            let answer = tokio::time::timeout(Duration::from_secs(1), store.wait(&asked.id)).await;
+            assert_eq!(answer.expect("the answer is there").unwrap(), Decision { approved, feedback });
+            store.forget(&asked.id);
+        }
+        // Not more than `MAX_KEPT` answers stay when nobody asks for them
+        for _ in 0..MAX_KEPT + 20 {
+            let asked = store.request("p", "m", params_digest(&json!({})), "t");
+            store.decide(&asked.id, true, None).unwrap();
+        }
+        assert!(store.answers().early.len() <= MAX_KEPT);
     }
 
     #[test]
