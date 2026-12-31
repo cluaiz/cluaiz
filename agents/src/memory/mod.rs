@@ -43,11 +43,18 @@ pub fn memory_root() -> PathBuf {
     cluaiz_core::EnvironmentManager::current().global_dir.join("memory")
 }
 
+/// The file a new content is written to before it takes the place of `path`. It carries the process id: two
+/// programs on one home (the server and a command) never rename each other's file away
+pub(crate) fn part_of(path: &std::path::Path) -> PathBuf {
+    let mut part = path.as_os_str().to_owned();
+    part.push(format!(".{}.part", std::process::id()));
+    part.into()
+}
+
 /// Writes a record's file whole or not at all: a file beside it, on disk before the rename, so neither a stop nor a
 /// power cut leaves half of it
 pub(crate) fn write_whole(path: &std::path::Path, body: &[u8]) -> std::io::Result<()> {
-    let mut part = path.as_os_str().to_owned();
-    part.push(".part");
+    let part = part_of(path);
     let mut file = std::fs::File::create(&part)?;
     std::io::Write::write_all(&mut file, body)?;
     file.sync_all()?;

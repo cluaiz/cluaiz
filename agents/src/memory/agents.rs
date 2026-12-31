@@ -120,7 +120,7 @@ fn read_file(path: &std::path::Path, id: &str) -> Result<Option<AgentDef>> {
 fn write_native(id: &str, body: &str) -> Result<()> {
     let dir = folder(id);
     std::fs::create_dir_all(&dir)?;
-    let temp = dir.join("AGENT.md.part");
+    let temp = super::part_of(&dir.join("AGENT.md"));
     std::fs::write(&temp, body)?;
     std::fs::rename(temp, dir.join("AGENT.md"))?;
     Ok(())

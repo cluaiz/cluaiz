@@ -63,6 +63,14 @@ flush and status counters as session events; there is no second queue or sender.
 Record queue identifiers, including case variants, are refused by chat/session methods.
 Record operation payloads remain inline, including long text bodies, and never enter
 the remote chat event log. Replay keeps put/delete order; a retry is idempotent.
+Two programs on one home, such as the server and a command, share a queue. Each takes a file lock
+under `<store>/locks/` while it changes the queue, follows the position the other one wrote, and only one
+sends at a time, so an older value of a record never lands after a newer one. The system frees the lock when
+a program ends. Every new content is written to a file with the process id in its name (`part_of`) before it
+takes the old one's place. Without this, one program renamed the other's file away and its write failed, and
+the later of two queue writes dropped the earlier one's record. Not taken: one queue for each program, because
+the order of two values of one record would be lost.
+Test: `two_programs_on_one_home_lose_no_record_and_no_event`.
 Directory-level queue locks serialize senders across reopened outbox handles. Local
 enqueue does not hold a network-send lock. Cached sequence state advances after the
 durable pending write, before fallible metadata writes. Chat appends do the same:
@@ -361,6 +369,7 @@ Details are in `backends/` under [Files](#files).
 |---|---|
 | `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
+| `store_files.rs` | Records of `JsonlStore` as files: one folder for each kind, one file for each record |
 | `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |

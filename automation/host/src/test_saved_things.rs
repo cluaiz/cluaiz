@@ -325,17 +325,18 @@ async fn a_stop_in_the_middle_of_a_write_leaves_them_whole() -> Result<()> {
     let ids = json!({ "project": it.project, "chat": it.chat, "ann": it.ann });
     let mut before = it.lines()?.len();
     let written = || agents::get(&it.chat, "raman").ok().flatten().map(|agent| agent.instructions);
+    let told = std::env::temp_dir().join(format!("cluaiz-things-writer-{}.txt", std::process::id()));
     for wait in [300u64, 530, 710] {
         let earlier = written();
         let mut writer = std::process::Command::new(std::env::current_exe()?).args([&format!("test_saved_things::{TEST}"), "--exact"])
-            .env(WRITER, ids.to_string()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn()?;
+            .env(WRITER, ids.to_string()).stdout(std::fs::File::create(&told)?).stderr(std::process::Stdio::null()).spawn()?;
         // From its first write on: a slow machine needs seconds to start the program
         for _ in 0..600 {
-            if written() != earlier { break }
+            if written() != earlier && it.lines()?.len() > before { break }
             tokio::time::sleep(std::time::Duration::from_millis(50)).await;
         }
         tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
-        assert!(writer.try_wait()?.is_none(), "{store}: it was still writing");
+        assert!(writer.try_wait()?.is_none(), "{store}: the writer ended by itself: {}", std::fs::read_to_string(&told).unwrap_or_default());
         writer.kill()?;
         writer.wait()?;
         let agent = agents::get(&it.chat, "raman")?.context("agent")?;
@@ -349,6 +350,7 @@ async fn a_stop_in_the_middle_of_a_write_leaves_them_whole() -> Result<()> {
         assert!(lines.len() > before + 1, "{store}: it did write: {} after {before}", lines.len());
         before = lines.len();
     }
+    let _ = std::fs::remove_file(&told);
     assert_eq!(it.seen().await?[..2], [vec!["raman".to_string(), "sita".into()], vec!["daily".into(), "weekly".into()]], "{store}");
     Ok(())
 }

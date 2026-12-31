@@ -98,10 +98,16 @@ impl Paths {
         let dir = self.state_dir(project, automation);
         std::fs::create_dir_all(&dir)?;
         let path = dir.join(file);
-        let temporary = path.with_extension("tmp");
+        let temporary = temporary_of(&path);
         std::fs::write(&temporary, body)?;
         std::fs::rename(temporary, path)
     }
+}
+
+/// The file a new content is written to before it takes the place of `path`. It carries the process
+/// id: two programs on one home (the server and a command) never rename each other's file away.
+pub(crate) fn temporary_of(path: &Path) -> PathBuf {
+    path.with_extension(format!("{}.tmp", std::process::id()))
 }
 
 fn state_key(automation: &str, file: &str) -> std::io::Result<String> {
@@ -352,7 +358,7 @@ impl RunDir {
 }
 
 fn write_json(path: &Path, value: &Value) -> std::io::Result<()> {
-    let temporary = path.with_extension("tmp");
+    let temporary = temporary_of(path);
     std::fs::write(&temporary, serde_json::to_vec_pretty(value).unwrap_or_default())?;
     std::fs::rename(&temporary, path)
 }

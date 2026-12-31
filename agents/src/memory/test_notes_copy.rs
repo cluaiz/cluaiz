@@ -68,7 +68,7 @@ fn native_note_copy_rejects_corruption_without_replacing_target() -> Result<()> 
     std::fs::create_dir_all(&absent.path)?;
     assert!(absent.native_snapshot().is_err()); // A directory where the notes file belongs is an I/O error, not empty notes.
     let blocked = NoteStore::new(root.join("blocked/notes.jsonl"));
-    std::fs::create_dir_all(blocked.seq_path().with_extension("seq.tmp"))?;
+    std::fs::create_dir_all(crate::memory::part_of(&blocked.seq_path()))?;
     assert!(blocked.merge_native(&[note], 1).is_err());
     assert!(!blocked.path.exists());
     Ok(())

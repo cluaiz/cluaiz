@@ -679,7 +679,7 @@ impl EventStore for JsonlStore {
         let path = self.session_dir(session).join("blobs").join(&hex);
         if !path.exists() {
             std::fs::create_dir_all(path.parent().context("blob folder")?)?;
-            let temp = path.with_extension("part");
+            let temp = super::part_of(&path);
             std::fs::write(&temp, bytes)?;
             std::fs::rename(&temp, &path)?;
         }

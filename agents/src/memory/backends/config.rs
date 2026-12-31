@@ -221,7 +221,7 @@ impl StorageConfig {
         self.check()?;
         let path = config_path();
         std::fs::create_dir_all(path.parent().context("config folder")?)?;
-        let temp = path.with_extension("json.part");
+        let temp = crate::memory::part_of(&path);
         std::fs::write(&temp, serde_json::to_vec_pretty(self)?)?;
         std::fs::rename(&temp, &path)?;
         reset();
@@ -478,7 +478,7 @@ pub fn set_route(session: &str, project: Option<&str>) -> Result<()> {
         let bytes = serde_json::to_vec_pretty(&*routes)?;
         let path = routes_path();
         std::fs::create_dir_all(path.parent().context("memory folder")?)?;
-        let temp = path.with_extension("json.part");
+        let temp = crate::memory::part_of(&path);
         std::fs::write(&temp, bytes)?;
         std::fs::rename(&temp, &path)?;
     }

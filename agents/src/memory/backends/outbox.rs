@@ -8,6 +8,9 @@
 //! <CLUAIZ_HOME>/memory/outbox/<store>/blobs/<sha256>          blobs not sent yet
 //! ```
 //!
+//! Two programs on one home (the server and a command) share these files: `<store>/locks/` holds the
+//! files whose lock one of them takes while it changes a queue, and while it sends.
+//!
 //! This Engine is the session's only writer, so it numbers new events itself from the last seq it
 //! knows (the remote store's, or the queue's). A session never written here while the remote store is
 //! down has no known seq: that append fails with a clear error instead of guessing.
@@ -94,9 +97,14 @@ pub struct OutboxStatus {
 
 impl Outbox {
     pub fn new(remote: Arc<dyn EventStore>, dir: PathBuf) -> Self {
+        let queue = queue_state(&dir);
+        Self::with_state(remote, dir, queue)
+    }
+
+    fn with_state(remote: Arc<dyn EventStore>, dir: PathBuf, queue: Arc<QueueState>) -> Self {
         let shared = Arc::new(Shared {
             remote,
-            queue: queue_state(&dir),
+            queue,
             dir,
             stopping: std::sync::atomic::AtomicBool::new(false),
             wake: (Mutex::new(true), Condvar::new()),
@@ -114,10 +122,12 @@ impl Outbox {
         let shared = &self.shared;
         let lock = shared.lock(RECORDS);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = shared.lock_file(&lock_name(RECORDS));
         shared.known(RECORDS, &mut guard)?;
         let (last, ids) = guard.as_mut().context("record outbox state")?;
-        let event = Event { v: EVENT_VERSION, id: new.event_id(), session: RECORDS.into(), seq: *last + 1, ts: now_rfc3339(), kind: new.kind, data: new.data };
         let mut pending = shared.pending(RECORDS)?;
+        shared.follow(RECORDS, &pending, last, ids);
+        let event = Event { v: EVENT_VERSION, id: new.event_id(), session: RECORDS.into(), seq: *last + 1, ts: now_rfc3339(), kind: new.kind, data: new.data };
         pending.push(event.clone());
         shared.write_pending(RECORDS, &pending)?;
         *last = event.seq;
@@ -162,6 +172,12 @@ impl Drop for Outbox {
     }
 }
 
+/// The lock file of a session's queue: one of 256, so deleted sessions leave none behind
+fn lock_name(session: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:02x}", Sha256::digest(crate::memory::session_stem(session).as_bytes())[0])
+}
+
 fn now_rfc3339() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
@@ -188,6 +204,23 @@ impl Shared {
         self.queue.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
     }
 
+    /// Held until it is dropped, or until this program ends. The caller holds the mutex that belongs to it, so
+    /// two threads of one program never wait for each other here. A disk that knows no locks goes on without one
+    fn lock_file(&self, name: &str) -> Option<std::fs::File> {
+        let dir = self.dir.join("locks");
+        let locked = std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(name)))
+            .and_then(|file| file.lock().map(|()| file));
+        locked.inspect_err(|e| tracing::warn!("⚠️ [Memory] Outbox: no lock between programs: {e}")).ok()
+    }
+
+    /// Takes in what another program on this home queued since: its last position and its event ids
+    fn follow(&self, session: &str, pending: &[Event], last: &mut u64, ids: &mut HashSet<String>) {
+        let saved = std::fs::read_to_string(self.session_dir(session).join("seq")).ok().and_then(|s| s.trim().parse::<u64>().ok());
+        *last = (*last).max(saved.unwrap_or(0)).max(pending.last().map_or(0, |e| e.seq));
+        ids.extend(pending.iter().map(|e| e.id.clone()));
+    }
+
     fn pending(&self, session: &str) -> Result<Vec<Event>> {
         let path = self.session_dir(session).join("pending.jsonl");
         let text = match std::fs::read_to_string(&path) {
@@ -210,7 +243,7 @@ impl Shared {
     fn write_pending(&self, session: &str, events: &[Event]) -> Result<()> {
         let dir = self.session_dir(session);
         std::fs::create_dir_all(&dir)?;
-        let temp = dir.join("pending.jsonl.part");
+        let temp = crate::memory::part_of(&dir.join("pending.jsonl"));
         let mut buffer = Vec::new();
         for event in events {
             serde_json::to_writer(&mut buffer, event)?;
@@ -244,7 +277,7 @@ impl Shared {
     fn keep_header(&self, header: &SessionHeader) {
         let dir = self.session_dir(&header.id);
         let write = std::fs::create_dir_all(&dir).map_err(anyhow::Error::from).and_then(|_| {
-            let temp = dir.join("header.json.part");
+            let temp = crate::memory::part_of(&dir.join("header.json"));
             std::fs::write(&temp, cluaiz_core::later::saved(|| serde_json::to_vec(header))?)?;
             std::fs::write(dir.join("session"), &header.id)?;
             Ok(std::fs::rename(&temp, dir.join("header.json"))?)
@@ -281,6 +314,7 @@ impl Shared {
         let lock = self.lock(RECORDS);
         let pending = {
             let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let _file = self.lock_file(&lock_name(RECORDS));
             self.pending(RECORDS)?
         };
         for event in &pending {
@@ -291,9 +325,11 @@ impl Shared {
                 _ => anyhow::bail!("Unknown queued record operation"),
             }
         }
-        if let Some(last) = pending.last() {
+        if !pending.is_empty() {
             let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            let left = self.pending(RECORDS)?.into_iter().filter(|event| event.seq > last.seq).collect::<Vec<_>>();
+            let _file = self.lock_file(&lock_name(RECORDS));
+            let sent: HashSet<&str> = pending.iter().map(|event| event.id.as_str()).collect();
+            let left = self.pending(RECORDS)?.into_iter().filter(|event| !sent.contains(event.id.as_str())).collect::<Vec<_>>();
             self.write_pending(RECORDS, &left)?;
         }
         Ok(pending.len())
@@ -304,6 +340,7 @@ impl Shared {
         let (pending, deletes) = {
             let lock = self.lock(session);
             let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let _file = self.lock_file(&lock_name(session));
             (self.pending(session)?, self.deletes(session))
         };
         if pending.is_empty() {
@@ -336,10 +373,11 @@ impl Shared {
             self.remote.append(session, events)?;
             self.remote.sync(session)
         })();
-        let sent_to = pending.last().map_or(0, |e| e.seq);
+        let sent_ids: HashSet<&str> = pending.iter().map(|e| e.id.as_str()).collect();
         // Under the session's lock: keep what was queued while sending
         let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = self.lock_file(&lock_name(session));
         // Deleted while it was being sent (and maybe started again): what was sent goes too, and a
         // new queue of it is sent on the next pass. A failure of such a stale send is not a store
         // that is down
@@ -350,7 +388,7 @@ impl Shared {
         }
         sent?;
         self.changed(session);
-        let left: Vec<Event> = self.pending(session)?.into_iter().filter(|e| e.seq > sent_to).collect();
+        let left: Vec<Event> = self.pending(session)?.into_iter().filter(|e| !sent_ids.contains(e.id.as_str())).collect();
         if left.is_empty() {
             let _ = std::fs::remove_file(self.session_dir(session).join("pending.jsonl"));
         } else {
@@ -369,6 +407,8 @@ impl Shared {
     fn send_all(&self, strict: bool) -> Result<()> {
         let _sender = self.queue.sender.lock().unwrap_or_else(|error| error.into_inner());
         if self.stopping.load(std::sync::atomic::Ordering::Acquire) { return Ok(()); }
+        // One program sends at a time: an older value of a record never lands after a newer one
+        let _file = self.lock_file("sending");
         for session in self.queued_sessions(strict)? {
             match self.send_session(&session) {
                 Ok(0) => {}
@@ -444,8 +484,11 @@ impl EventStore for Outbox {
         let shared = &self.shared;
         let lock = shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = shared.lock_file(&lock_name(session));
         shared.known(session, &mut guard)?;
         let (last, ids) = guard.as_mut().context("outbox state")?;
+        let mut queued = shared.pending(session)?;
+        shared.follow(session, &queued, last, ids);
         let now = now_rfc3339();
         let mut ready = Vec::new();
         for mut new in events {
@@ -468,7 +511,6 @@ impl EventStore for Outbox {
         if ready.is_empty() {
             return Ok(ready);
         }
-        let mut queued = shared.pending(session)?;
         queued.extend(ready.iter().cloned());
         // The session marker goes first: a queue without it is sent as a deleted session
         let dir = shared.session_dir(session);
@@ -588,6 +630,7 @@ impl EventStore for Outbox {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = self.shared.lock_file(&lock_name(session));
         let dir = self.shared.session_dir(session);
         let mut local = DeleteReport::default();
         match std::fs::read_dir(&dir) {
@@ -754,6 +797,38 @@ mod tests {
 
     pub(super) fn message(text: &str) -> NewEvent {
         NewEvent::new("message", serde_json::json!({ "role": "user", "text": text }))
+    }
+
+    /// Each with a queue state of its own, as the server and a command on one home have
+    #[test]
+    fn two_programs_on_one_home_lose_no_record_and_no_event() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-two-{}", uuid::Uuid::new_v4().simple()));
+        let remote: Arc<dyn EventStore> = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false), pause_put: Mutex::new(None) });
+        let program = || Outbox::with_state(remote.clone(), dir.clone(), Arc::new(QueueState::default()));
+        let (one, two) = (program(), program());
+        std::thread::scope(|scope| -> Result<()> {
+            let work: Vec<_> = [("a", &one), ("b", &two)].into_iter().map(|(name, outbox)| scope.spawn(move || -> Result<()> {
+                for n in 0..100 {
+                    outbox.put_record("note", &format!("{name}{n}"), "org", "{}")?;
+                    outbox.append("s1", vec![message(&format!("{name}{n}"))])?;
+                }
+                Ok(())
+            })).collect();
+            for part in work { part.join().expect("a program")?; }
+            Ok(())
+        })?;
+        one.flush()?;
+        two.flush()?;
+        for name in ["a", "b"] {
+            for n in 0..100 { assert!(remote.record("note", &format!("{name}{n}"))?.is_some(), "record {name}{n}"); }
+        }
+        let mut said: Vec<String> = remote.read("s1")?.events.iter().map(|e| e.data["text"].as_str().unwrap_or_default().to_string()).collect();
+        said.sort();
+        let mut all: Vec<String> = ["a", "b"].iter().flat_map(|name| (0..100).map(move |n| format!("{name}{n}"))).collect();
+        all.sort();
+        assert_eq!(said, all, "each message once");
+        let _ = std::fs::remove_dir_all(dir);
+        Ok(())
     }
 
     #[test]

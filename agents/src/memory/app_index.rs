@@ -125,7 +125,7 @@ pub fn save(session: &str, index: &AppIndex) {
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let tmp = file.with_extension("json.tmp");
+        let tmp = super::part_of(&file);
         std::fs::write(&tmp, serde_json::to_vec(index).unwrap_or_default())?;
         std::fs::rename(&tmp, &file)
     };

@@ -97,7 +97,7 @@ fn write(line: Value) -> Result<()> {
 }
 
 fn save(path: &PathBuf, value: &Value) -> Result<()> {
-    let temp = path.with_extension("json.part");
+    let temp = super::part_of(path);
     std::fs::write(&temp, serde_json::to_vec_pretty(value)?)?;
     std::fs::rename(&temp, path)?;
     Ok(())
@@ -257,7 +257,7 @@ pub fn merge_native(incoming: &[Value]) -> Result<()> {
         std::fs::create_dir_all(path.parent().context("Activity day folder")?)?;
         let mut body = String::new();
         for line in lines { body.push_str(&serde_json::to_string(&line)?); body.push('\n'); }
-        let temporary = path.with_extension("jsonl.part");
+        let temporary = super::part_of(&path);
         std::fs::write(&temporary, body)?;
         std::fs::rename(temporary, path)?;
     }

@@ -111,7 +111,7 @@ impl Store {
         let dir = project.agents.join(".agents/automations");
         std::fs::create_dir_all(&dir)?;
         let path = dir.join(format!("{name}{}", format.suffix()));
-        let temporary = path.with_extension("tmp");
+        let temporary = crate::journal::temporary_of(&path);
         std::fs::write(&temporary, text)?;
         std::fs::rename(&temporary, &path)?;
         for other in [".json", ".yaml", ".yml"] {

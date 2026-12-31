@@ -312,13 +312,13 @@ impl NoteStore {
         let kept = self.lines()?.1;
         for note in notes { saved(|| serde_json::to_writer(&mut buffer, note))?; buffer.push(b'\n'); }
         for line in kept { buffer.extend_from_slice(&line); buffer.push(b'\n'); }
-        let temporary = self.path.with_extension("jsonl.tmp");
+        let temporary = super::part_of(&self.path);
         let mut file = std::fs::File::create(&temporary)?;
         file.write_all(&buffer)?;
         file.sync_all()?;
         drop(file);
         // Reserve ids first: a failure replacing notes must not make a copied id reusable.
-        let sequence = self.seq_path().with_extension("seq.tmp");
+        let sequence = super::part_of(&self.seq_path());
         std::fs::write(&sequence, highest.to_string())?;
         std::fs::rename(sequence, self.seq_path())?;
         std::fs::rename(temporary, &self.path)?;

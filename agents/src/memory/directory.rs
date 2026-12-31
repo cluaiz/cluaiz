@@ -333,7 +333,7 @@ pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
 fn write_native_rules(id: &str, rules: &str) -> Result<()> {
     let dir = org_dir(id);
     std::fs::create_dir_all(&dir)?;
-    let temporary = dir.join("AGENTS.md.part");
+    let temporary = super::part_of(&dir.join("AGENTS.md"));
     std::fs::write(&temporary, rules)?;
     std::fs::rename(temporary, dir.join("AGENTS.md"))?;
     Ok(())
