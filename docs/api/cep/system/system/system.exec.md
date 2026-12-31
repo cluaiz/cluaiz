@@ -83,7 +83,7 @@ Run a host program through an explicit owner-approved CEP call. Prefer program p
 | Property | Contract |
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `system.exec` |
-| Execution | Synchronous domain result in the JSON-RPC result field |
+| Execution | Synchronous domain result in the JSON-RPC result field; with `background` a CEP task |
 | Required scope | `admin` |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Destructive; review the target before calling |
@@ -110,7 +110,9 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `args` | string[] | No | Its arguments, each passed as it is Defaults to []. Each argument is passed separately without shell interpolation in program mode. Cannot accompany command mode. |
+| `background` | boolean \| null | No | `true` answers at once with a task. Its events carry the output as it comes, and `tasks.cancel` ends the program and all it started. Default: wait for the end and return the whole output. |
 | `command` | string \| null | No | One shell line instead of `program`; only when permission.json `exec.allow_shell` is on A single shell line; only with exec.allow_shell enabled. Windows uses cmd /C; Unix uses sh -c. |
+| `interactive` | boolean \| null | No | `true` runs the shell line in a terminal that takes keys from [`system.terminal_input`](system.terminal_input.md). Needs `background` and `command`. |
 | `program` | string \| null | No | The program to run (a name on PATH or a path); not passed through a shell Use a program on PATH or an executable path; trimmed non-empty. Cannot be combined with command. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
@@ -199,7 +201,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
 | `-32003` / `approval_required` | Every call, until the owner approves it (`data.approval_id`); send it again with `_meta.approval` | Ask the owner to decide the returned approval, then retry the same request with _meta.approval |
-| `-32602` / `invalid_params` | Both or neither of `program` / `command`, `args` with `command`, or a shell line while `exec.allow_shell` is off | Correct the option/value combination; install required assets where relevant |
+| `-32602` / `invalid_params` | Both or neither of `program` / `command`, `args` with `command`, a shell line while `exec.allow_shell` is off, or `interactive` without `background` and `command` | Correct the option/value combination; install required assets where relevant |
 | `-32006` / `too_large` | The command is over 8192 characters | Reduce the input to the reported limit |
 | `-32010` / `process_failed` | The program could not be started (not found, not executable) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 

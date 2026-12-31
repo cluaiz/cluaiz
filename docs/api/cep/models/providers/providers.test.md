@@ -105,6 +105,7 @@ A `chat` model (also a model with no listed kind) gets the message "Reply with t
 |---|---|---|---|
 | `name` | string | Yes | The provider's name, as `providers.list` shows it |
 | `model` | string \| null | No | The model id at the provider, such as `model-name`. Default: the first listed model |
+| `kind` | string \| null | No | Kind of a model whose saved record names none: `chat`, `embedding`, `tts` or `stt` |
 | `voice` | string \| null | No | For a `tts` model: the voice, for providers that need one. Not used for other kinds |
 
 Unknown parameters are rejected.

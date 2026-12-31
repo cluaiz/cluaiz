@@ -67,6 +67,15 @@ Sends keys to a command that was started with [`system.exec`](system.exec.md), `
 
 One call is one packet of 1 to 8,192 bytes. Do not send a packet again after a lost answer: the program could get it twice. The audit log names a refused packet; a packet that was taken is not logged, so passwords typed into a program do not get there.
 
+## Parameters
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `task_id` | string | Yes | The task that `system.exec` answered with |
+| `data` | string | Yes | The keys, 1 to 8,192 bytes |
+
+Unknown parameters are rejected.
+
 ## Request example
 
 ```json

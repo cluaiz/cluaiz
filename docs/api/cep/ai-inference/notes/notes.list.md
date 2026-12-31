@@ -104,8 +104,10 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `chat_id` | string \| null | No | Only notes that apply to this chat (with the current workspace) Omitted: no applicability filter; present: apply note scope rules with the current workspace. |
+| `kind` | string \| null | No | Only notes of this kind: `preference`, `fact`, `person`, `instruction` or `other`. Omitted: every kind. |
 | `scope` | string \| null | No | chat, workspace or global Omitted: no scope filter. Conventional values are chat, workspace, global; this handler applies a string equality filter. |
-| `status` | string \| null | No | proposed, confirmed, superseded or invalidated Omitted: no status filter. Stored states include proposed, confirmed, superseded, invalidated; unknown strings simply match no notes here. |
+| `status` | string \| null | No | proposed, confirmed, superseded or invalidated Omitted: no status filter. Stored states include proposed, confirmed, superseded, invalidated; unknown strings simply match no notes here. `moved` notes are now facts of a project's memory. |
+| `user` | string \| null | No | Only the notes of this user of an app (the `user` of the chat request). Omitted: every note the caller may see. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 

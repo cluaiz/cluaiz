@@ -132,6 +132,7 @@ flowchart TD
 | `api_key_env` | string \| null | No | Name of the environment variable that holds the key. The key itself stays out of the file. An empty string clears the key source |
 | `api_key` | string \| null | No | The key, kept in providers.json. Send this or `api_key_env`, not both. An empty string clears the key source |
 | `models` | object \| null | No | Listed models with their context size and kind: `{"model-name": {"context": 32768}, "embed-name": {"kind": "embedding"}}`. `kind` is `chat` (the default), `embedding`, `tts` or `stt`. When sent, it replaces the list; when left out, the list stays |
+| `model_updates` | object \| null | No | Changes single models of a saved provider, in the shape of `models`; `null` as a model's value removes it. Send this or `models`, not both |
 
 Unknown parameters are rejected.
 
