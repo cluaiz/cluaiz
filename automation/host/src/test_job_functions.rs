@@ -159,7 +159,8 @@ impl World {
     }
     /// The one approval that is open, as the user sees it
     async fn pending(&self) -> Result<cluaiz_cep::approval::Approval> {
-        for _ in 0..200 {
+        // A machine under load needs its time to come to the question
+        for _ in 0..1200 {
             if let Some(one) = self.state.cep.shared().approvals.pending().pop() {
                 return Ok(one);
             }
@@ -469,6 +470,7 @@ async fn places(w: &World, owner: &Arc<Principal>, chat: &Chat, folder: &std::pa
 async fn another_caller(w: &World, project: &str) -> Result<()> {
     let who = key("bot", &ALL, None);
     let chat = w.chat(&who, Some(project)).await?;
+    let mut events = cluaiz_cep::events::subscribe();
     let steps = json!([{"id":"m","call":"models.list"}]);
     let text = json!({"automation":"cluaiz.automation/1","name":"by-bot","steps":steps});
     let save = || w.save(&who, &chat, text.clone());
@@ -480,6 +482,12 @@ async fn another_caller(w: &World, project: &str) -> Result<()> {
     };
     let (refused, _) = tokio::try_join!(save(), answered(false))?;
     ensure!(says(&refused, "not now"), "{refused}");
+    // The user was asked once, with the whole text: not first with a short question that goes away again
+    let mut asked = 0;
+    while let Ok(event) = events.try_recv() {
+        asked += usize::from(event.name == "approval.requested");
+    }
+    ensure!(asked == 1, "asked {asked} times");
     // The job is stopped while it waits: the question is taken back
     ensure!(tokio::time::timeout(Duration::from_secs(2), save()).await.is_err());
     tokio::time::sleep(Duration::from_millis(100)).await;

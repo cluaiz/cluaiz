@@ -125,7 +125,8 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
             return Err(denied);
         }
         let stop_with_caller = meta.stop_with_caller;
-        let call = Call::new(principal.clone(), entry.name, digest, meta.approval, self.shared.clone());
+        let mut call = Call::new(principal.clone(), entry.name, digest, meta.approval, self.shared.clone());
+        call.asks_itself = meta.asks_itself;
         let audited = call.audited.clone();
         let future = (entry.handler)(ctx, call, Value::Object(params));
         // A panic in a method becomes an internal error, never a dropped connection. The method runs

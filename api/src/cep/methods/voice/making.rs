@@ -188,7 +188,8 @@ impl Maker {
         }
     }
     async fn invoke(&self, method: &str, params: Value, approval: Option<String>) -> Result<Value, CepError> {
-        let meta = envelope::Meta { approval, stop_with_caller: true, ..Default::default() };
+        // Only `save_with_approval` asks the user here, and it asks with the whole text
+        let meta = envelope::Meta { approval, stop_with_caller: true, asks_itself: method == "automations.save", ..Default::default() };
         let principal = self.call.principal.clone();
         self.ctx.state.cep.invoke(self.ctx.clone(), principal, method, object(params), meta).await
     }
@@ -369,8 +370,8 @@ impl Maker {
             saved = self.invoke("automations.save", params.clone(), None).await;
         }
         if let Some(e) = saved.as_ref().err().filter(|e| e.code == code::APPROVAL_REQUIRED) {
-            let asked = e.data.as_ref().and_then(|d| d["approval_id"].as_str()).unwrap_or_default().to_owned();
-            saved = self.save_with_approval(&asked, params, flow).await;
+            let what = e.data.as_ref().and_then(|d| d["target"].as_str()).unwrap_or_default().to_owned();
+            saved = self.save_with_approval(&what, params, flow).await;
         }
         match saved {
             Ok(done) => {
@@ -388,12 +389,10 @@ impl Maker {
         }
     }
     /// A caller who is not the user of this machine needs the approval of that user for this exact call.
-    /// The method asks with the permissions and where links lead (`asked`), so it is asked again with the
-    /// whole text too.
-    async fn save_with_approval(&self, asked: &str, params: Value, flow: &str) -> Result<Value, CepError> {
+    /// The method says what it needs a yes for, with the permissions and where links lead (`what`). The user is
+    /// asked once, with the whole text too.
+    async fn save_with_approval(&self, what: &str, params: Value, flow: &str) -> Result<Value, CepError> {
         let approvals = &self.call.shared.approvals;
-        let what = approvals.pending().into_iter().find(|a| a.id == asked).map(|a| a.target).unwrap_or_default();
-        approvals.forget(asked);
         let text = format!("Save a new automation: {what}\n\n{flow}");
         let approval = approvals.request(&self.call.principal.id, "automations.save", params_digest(&params), &text);
         let _forget = Forget(approvals, &approval.id);

@@ -21,6 +21,10 @@ pub struct Meta {
     /// connection does not cut a method off halfway
     #[serde(skip)]
     pub stop_with_caller: bool,
+    /// Set only by callers inside the Engine: a needed approval is told in the error and not opened, because
+    /// the caller asks the user itself, with more to read. So the user is asked once
+    #[serde(skip)]
+    pub asks_itself: bool,
 }
 
 /// One valid request

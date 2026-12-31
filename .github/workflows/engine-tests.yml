@@ -167,5 +167,7 @@ jobs:
             | grep -av '\.\.\. ok$' | cut -c1-300 | sort -u | head -60 > "$RUNNER_TEMP/failed.txt" || true
           # What a failed check says stands below its place
           grep -a -A3 'panicked at' "$RUNNER_TEMP/plain.log" | cut -c1-400 | head -40 >> "$RUNNER_TEMP/failed.txt" || true
+          # A test that ends with an error says the reason below it
+          grep -a -A4 '^Caused by' "$RUNNER_TEMP/plain.log" | cut -c1-400 | head -40 >> "$RUNNER_TEMP/failed.txt" || true
           { echo "-- last lines"; cat "$RUNNER_TEMP/last.txt"; } >> "$RUNNER_TEMP/failed.txt"
           echo "::error title=What failed::$(sed 's/%/%25/g' "$RUNNER_TEMP/failed.txt" | awk '{printf "%s%%0A", $0}')"

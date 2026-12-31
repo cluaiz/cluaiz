@@ -145,6 +145,8 @@ pub struct Call {
     pub method: &'static str,
     pub digest: [u8; 32],
     pub approval: Option<String>,
+    /// The caller asks the user itself (`envelope::Meta::asks_itself`)
+    pub(crate) asks_itself: bool,
     pub shared: Arc<Shared>,
     /// Set once this call's approval is used: one approval covers every check of the call
     /// (a copy with two outside paths, an audio run with an outside model and source)
@@ -156,7 +158,7 @@ pub struct Call {
 
 impl Call {
     pub(crate) fn new(principal: Arc<Principal>, method: &'static str, digest: [u8; 32], approval: Option<String>, shared: Arc<Shared>) -> Self {
-        Self { principal, method, digest, approval, shared, approved: Arc::new(AtomicBool::new(false)), audited: Arc::default(), closed: Arc::default() }
+        Self { principal, method, digest, approval, asks_itself: false, shared, approved: Arc::new(AtomicBool::new(false)), audited: Arc::default(), closed: Arc::default() }
     }
 
     /// Writes this call to the audit log although its method is a `stream_packet`: the packet that
@@ -176,6 +178,9 @@ impl Call {
                 self.approved.store(true, Ordering::Release);
                 return Ok(());
             }
+        }
+        if self.asks_itself {
+            return Err(CepError::approval_required("", self.method, target, ""));
         }
         let approval = approvals.request(&self.principal.id, self.method, self.digest, target);
         Err(CepError::approval_required(&approval.id, self.method, target, &approval.expires_at))
