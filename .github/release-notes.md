@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**375 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`556e3e44`](https://github.com/cluaiz/cluaiz/commit/556e3e44) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
+**377 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`d1059f11`](https://github.com/cluaiz/cluaiz/commit/d1059f11) (2026-12-31). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -9,11 +9,11 @@
 | Kind | Commits |
 |---|---:|
 | New features | 136 |
-| Fixes | 130 |
+| Fixes | 131 |
 | Refactors, build, CI and cleanup | 18 |
-| Docs | 38 |
+| Docs | 39 |
 | Tests | 53 |
-| **Total** | **375** |
+| **Total** | **377** |
 
 ### Areas
 
@@ -26,12 +26,12 @@
 | [MCP](#mcp) | 2 | 4 | 1 |
 | [Model loading and planner](#model-loading-and-planner) | 3 | 4 | 0 |
 | [Chat, tool calls and structured output](#chat-tool-calls-and-structured-output) | 9 | 17 | 1 |
-| [Agents and automation](#agents-and-automation) | 28 | 11 | 3 |
+| [Agents and automation](#agents-and-automation) | 28 | 12 | 3 |
 | [API and CEP](#api-and-cep) | 19 | 7 | 0 |
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 16 | 0 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 6 | 14 | 8 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 2 | 2 |
-| [Docs](#docs) | | | 38 |
+| [Docs](#docs) | | | 39 |
 | [Tests](#tests) | | | 53 |
 
 ### Memory, sessions and storage
@@ -316,6 +316,7 @@
 - Settings that cannot be read stop only their own automation · [`341fc2d4`](https://github.com/cluaiz/cluaiz/commit/341fc2d4) · 2026-12-29
 - The default workspace is only for the machine's own user · [`4e8e0b1e`](https://github.com/cluaiz/cluaiz/commit/4e8e0b1e) · 2026-12-30
 - A script tool runs the function that was called and leaves no empty scratch folder · [`5e8c8391`](https://github.com/cluaiz/cluaiz/commit/5e8c8391) · 2026-12-31
+- A job that saves an automation asks once, with the whole text · [`d1059f11`](https://github.com/cluaiz/cluaiz/commit/d1059f11) · 2026-12-31
 
 **Updated**
 
@@ -437,7 +438,7 @@
 
 ### Docs
 
-**release** (9)
+**release** (10)
 
 - Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 - The release notes and changelog count of 0.4.0 with its last fixes · [`69bd966d`](https://github.com/cluaiz/cluaiz/commit/69bd966d) · 2026-12-28
@@ -448,6 +449,7 @@
 - Changelog and release notes of 0.4.0 up to 99897cb2 · [`f3dccbc2`](https://github.com/cluaiz/cluaiz/commit/f3dccbc2) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 2e18e5fd · [`86ad93e7`](https://github.com/cluaiz/cluaiz/commit/86ad93e7) · 2026-12-31
 - Changelog and release notes of 0.4.0 up to 10cd85fa · [`54eea243`](https://github.com/cluaiz/cluaiz/commit/54eea243) · 2026-12-31
+- Changelog and release notes of 0.4.0 up to 556e3e44 · [`0ac2c469`](https://github.com/cluaiz/cluaiz/commit/0ac2c469) · 2026-12-31
 
 **api** (4)
 
