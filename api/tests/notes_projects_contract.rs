@@ -193,6 +193,45 @@ fn a_project_of_an_organisation_is_closed_until_it_is_opened() -> Result<()> {
     })
 }
 
+/// What the head of an organisation opens: the chats of its projects, and no private one
+#[test]
+fn a_private_chat_is_closed_to_the_head_and_a_chat_of_a_project_is_not() -> Result<()> {
+    isolated("a_private_chat_is_closed_to_the_head_and_a_chat_of_a_project_is_not", |w| async move {
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        for who in [ANN, BOB] {
+            w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who })).await?;
+        }
+        w.ok("ann", "users.switch", json!({ "org_id": "org_team" })).await?;
+        let project = id(&w.ok("ann", "projects.create", json!({ "name": "Client A" })).await?)?;
+        let chat = |with: Value| w.ok("ann", "sessions.create", with);
+        let private = id(&chat(json!({ "title": "My salary" })).await?)?;
+        let work = id(&chat(json!({ "title": "Offer", "project_id": project })).await?)?;
+        let shared = id(&chat(json!({ "title": "Prices", "project_id": project, "share": "org" })).await?)?;
+        let opens = |who: &'static str| {
+            let (w, all) = (&w, [private.clone(), work.clone(), shared.clone()]);
+            async move {
+                let listed = w.ok(who, "sessions.list", json!({})).await?["sessions"].to_string();
+                let mut seen = Vec::new();
+                for chat in all {
+                    let open = w.reply(who, "sessions.header", json!({ "session_id": chat })).await?["error"].is_null();
+                    assert_eq!(listed.contains(&chat), open, "{who} {chat}");
+                    seen.push(open);
+                }
+                anyhow::Ok(seen)
+            }
+        };
+        assert_eq!(opens("ann").await?, [true, true, true]);
+        assert_eq!(opens(OWNER).await?, [false, true, true], "the head");
+        assert_eq!(opens("bob").await?, [false, false, false], "the project is closed to him, so its shared chat is too");
+        for method in ["sessions.delete", "sessions.messages"] {
+            assert_eq!(w.no(OWNER, method, json!({ "session_id": private })).await?, "session_not_found", "{method}");
+        }
+        w.ok("ann", "projects.update", json!({ "id": project, "revision": 1, "share": "members", "members": [BOB] })).await?;
+        assert_eq!(opens("bob").await?, [false, false, true], "what Ann shared in it, not each of her chats");
+        Ok(())
+    })
+}
+
 #[test]
 fn a_chat_uses_only_a_project_its_caller_may_open() -> Result<()> {
     isolated("a_chat_uses_only_a_project_its_caller_may_open", |w| async move {

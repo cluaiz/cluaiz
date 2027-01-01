@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "Renames a project or changes the app's fields; names the revision it read"
+summary: "Renames a project, changes the app's fields or who may open it; names the revision it read"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -22,6 +22,11 @@ params:
     req: true
     desc: "The project's id"
     example: "office-report-a1b2c3"
+  - name: "members"
+    type: "array | null"
+    req: false
+    desc: "The user ids it is opened to with `members`, replaced whole; only people of its organisation"
+    example: null
   - name: "name"
     type: "string | null"
     req: false
@@ -32,6 +37,11 @@ params:
     req: true
     desc: "The revision the caller read; a change to a newer project is refused"
     example: 1
+  - name: "share"
+    type: "string | null"
+    req: false
+    desc: "Who may open it besides its owner and the admins of its organisation: `owner` (nobody, the default), `members` (those in `members`) or `org` (everybody in the organisation)"
+    example: null
 request_payload: |
   {
     "id": 1,
@@ -62,12 +72,12 @@ errors:
     when: "The project changed since it was read"
   - code: -32002
     type: "forbidden"
-    when: "The caller only reads the project (`data.needs: \"write\"`)"
+    when: "The caller only reads the project (`data.needs: \"write\"`), or is neither its owner nor an admin and names `share` or `members` (`org_admin`)"
 ---
 
 # projects.update
 
-Renames a project or replaces the app's fields (`app`). `revision` must be the revision the caller read; a change to a project that changed since is refused with `stale_revision`. Renaming a dedicated project renames its folder; chats name the project by id and keep working. A member of the project's organisation may change it, a viewer may not (`forbidden`); for everybody else it does not exist.
+Renames a project or replaces the app's fields (`app`). `revision` must be the revision the caller read; a change to a project that changed since is refused with `stale_revision`. Renaming a dedicated project renames its folder; chats name the project by id and keep working. A new project is closed: only its owner and the owner and admins of its organisation open it. They open it to others with `share`: `members` for the people in `members`, `org` for the whole organisation. Those people may change the name and the app's fields, a viewer may not (`forbidden`); who may open it, they do not change. Who leaves the organisation loses the project at once. For everybody else it does not exist.
 
 ## Endpoint, execution and permissions
 

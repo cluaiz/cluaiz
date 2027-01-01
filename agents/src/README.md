@@ -127,8 +127,12 @@ While the database is away `project_org` reads this machine's `project.json`; a 
 
 Who may open, change or manage a thing is decided in one place, `memory::directory::role`: the owner; the
 owner and admins of its organisation; those it is shared with (named members, or the whole
-organisation). A project is shared with its organisation; a run and an automation ask their project. An
-answer that a caller may not open something says the same as one that does not exist. The machine's own
+organisation). A project is closed until its owner or an admin opens it, to listed people of its
+organisation or to all of it; being listed counts only while in the organisation. A run and an automation
+ask their project. A chat asks more (`directory::access`): one outside a project is closed to the admins
+too, unless it is shared; one in a project is open to them, and shared with the organisation it is for
+those who may open the project. An answer that a caller may not open something says the same as one that
+does not exist. The machine's own
 user also reaches what would be lost: an unknown project, a thing whose owner has no record, or whose
 organisation is gone. A folder that already is somebody else's project is refused by `projects.link` without
 its name or id. Tests: `test_who_may_open_a_session` (`directory.rs`), `a_folder_of_somebody_elses_project_says_nothing_of_it`

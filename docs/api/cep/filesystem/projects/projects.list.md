@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "The caller's projects and those of its organisations, newest change first"
+summary: "The caller's projects and those opened to them, newest change first"
 scope: "read"
 execution: "sync"
 mcp: true

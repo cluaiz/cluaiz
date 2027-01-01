@@ -543,6 +543,13 @@ pub fn project_role(user: &str, id: &str) -> anyhow::Result<Option<String>> {
     }
 }
 
+/// The role `user` has in the project of a chat of `org`: None when there is no such project in that
+/// organisation (an id can be only a name), Some(None) when the user may not open it. Takes no lock.
+pub(crate) fn role_in_project(id: &str, org: &str, user: &str) -> anyhow::Result<Option<Option<String>>> {
+    let found = find_project(id).map_err(anyhow::Error::msg)?;
+    found.filter(|found| found.project.org() == org).map(|found| found.project.role(user)).transpose()
+}
+
 /// Whether `user` may put a chat into this project. An id that no project has is only a name, and free.
 pub fn may_name_project(user: &str, id: &str) -> anyhow::Result<bool> {
     match find_project(id).map_err(anyhow::Error::msg)? {

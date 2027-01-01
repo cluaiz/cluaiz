@@ -458,8 +458,9 @@ pub fn owner_of(header: &SessionHeader) -> &str {
 }
 
 /// Whether `user` may open (read) the session: its owner; a listed member when shared with members; any
-/// member of its organisation (viewers too) when shared with the organisation; the organisation's owner
-/// or an admin
+/// member of its organisation (viewers too) when shared with the organisation. A chat in a project is part
+/// of that work: shared with the organisation it is for those who may open the project, and the
+/// organisation's owner and admins open it always. Any other chat is closed to them too
 pub fn may_open(header: &SessionHeader, user: &str) -> bool {
     access(header, user).is_some()
 }
@@ -477,8 +478,22 @@ pub(crate) fn access(header: &SessionHeader, user: &str) -> Option<String> {
     if owner == user {
         return Some("owner".into());
     }
-    role(&Thing { owner: Some(owner), org: org_of(header), share: header.share.as_deref(), members: &header.members }, user)
-        .unwrap_or_else(|error| { tracing::warn!("Organisation access check failed: {error:#}"); None })
+    shared_role(header, owner, user).unwrap_or_else(|error| { tracing::warn!("Organisation access check failed: {error:#}"); None })
+}
+
+fn shared_role(header: &SessionHeader, owner: &str, user: &str) -> Result<Option<String>> {
+    let (org, share) = (org_of(header), header.share.as_deref());
+    let thing = Thing { owner: Some(owner), org, share, members: &header.members };
+    // An automation and a run are their project's own (`org_of`), not somebody's chat
+    if matches!(header.kind.as_deref(), Some("automation" | "run")) { return role(&thing, user); }
+    let project = header.project_id.as_deref().map(|id| crate::workspace::role_in_project(id, &thing.org, user)).transpose()?.flatten();
+    match (project, share) {
+        (Some(role), Some("org")) => Ok(role),
+        (Some(_), _) | (None, Some("org")) => role(&thing, user),
+        (None, Some("members")) if header.members.iter().any(|member| member == user) => role(&thing, user),
+        // As in the owner's Personal: nobody else, except the machine's own user when the owner is gone
+        (None, _) => role(&Thing { org: personal_org(owner), share: None, ..thing }, user),
+    }
 }
 
 /// Whether `user` may change who owns or sees the session: its owner or an admin of its organisation
@@ -598,11 +613,13 @@ mod tests {
         })
         .unwrap();
 
-        // Owner only (default): another member of the org cannot open it, the org admin can
+        // Owner only (default): nobody else opens it, the head of the org neither
         let private = header(Some("u_sita"), Some("org_acme"), None, &[]);
         assert!(may_open(&private, "u_sita"));
-        assert!(may_open(&private, "u_ravi"));
-        assert!(!may_open(&private, "u_john"));
+        for other in ["u_ravi", "u_john", LOCAL_USER] {
+            assert!(!may_open(&private, other) && !may_manage(&private, other), "{other}");
+        }
+        assert!(!may_open(&header(Some("u_sita"), Some("org_acme"), Some("members"), &["u_john"]), "u_ravi"), "shared with John, not with the head");
         // Shared with listed members
         let members = header(Some("u_ravi"), Some("org_acme"), Some("members"), &["u_john"]);
         assert!(may_open(&members, "u_john"));
@@ -616,7 +633,7 @@ mod tests {
         assert_eq!((acme.role_of("u_ravi"), acme.role_of("u_vee"), acme.role_of("u_john")), (Some("owner"), Some("viewer"), None));
         assert!(acme.is_admin("u_ravi") && !acme.is_admin("u_sita"));
         assert!(may_open(&org_wide, "u_vee") && !may_write(&org_wide, "u_vee"));
-        assert!(may_write(&org_wide, "u_sita") && may_write(&private, "u_ravi"));
+        assert!(may_write(&org_wide, "u_sita") && may_manage(&org_wide, "u_ravi"));
         assert!(may_write(&members, "u_john"), "a listed member outside the org writes");
         assert!(!may_open(&private, "u_vee") && !may_manage(&org_wide, "u_vee"));
         // A session that names no owner is the local user's, in their personal org
