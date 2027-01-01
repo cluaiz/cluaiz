@@ -92,7 +92,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "users.picture",
   "params": {
-    "org_id": "org_acme"
+    "user_id": "u_3f9ac01d5e7b2468"
   }
 }
 ```
@@ -144,7 +144,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "users.picture",
   "params": {
-    "org_id": "org_acme"
+    "user_id": "u_3f9ac01d5e7b2468"
   }
 }''')
 response = requests.post(
@@ -169,7 +169,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "users.picture",
   "params": {
-    "org_id": "org_acme"
+    "user_id": "u_3f9ac01d5e7b2468"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {

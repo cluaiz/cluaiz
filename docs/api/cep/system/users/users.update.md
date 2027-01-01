@@ -107,7 +107,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "org_id": "org_acme"
+    "name": "Sita Devi"
   }
 }
 ```
@@ -163,7 +163,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "org_id": "org_acme"
+    "name": "Sita Devi"
   }
 }''')
 response = requests.post(
@@ -188,7 +188,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "org_id": "org_acme"
+    "name": "Sita Devi"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
