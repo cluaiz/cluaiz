@@ -245,6 +245,8 @@ console.log(reply.result);
 
 Fields left out keep their value; `null` clears a field.
 
+In an organisation a user in `members` opens the session only while they are in the organisation, with the role they have there now: a viewer reads and does not write. A session in its owner's personal organisation is open to every user it lists, who read and write.
+
 - [`sessions.create`](sessions.create.md)
 - [`sessions.delete`](sessions.delete.md)
 - [`sessions.events`](sessions.events.md)

@@ -126,8 +126,8 @@ While the database is away `project_org` reads this machine's `project.json`; a 
 (automation/host).
 
 Who may open, change or manage a thing is decided in one place, `memory::directory::role`: the owner; the
-owner and admins of its organisation; those it is shared with (named members, or the whole
-organisation). A project is closed until its owner or an admin opens it, to listed people of its
+owner and admins of its organisation; those it is shared with (named members while they
+are in the organisation, or the whole organisation). A chat in its owner's Personal is open to all it names. A project is closed until its owner or an admin opens it, to listed people of its
 organisation or to all of it; being listed counts only while in the organisation. A run and an automation
 ask their project. A chat asks more (`directory::access`): one outside a project is closed to the admins
 too, unless it is shared; one in a project is open to them, and shared with the organisation it is for

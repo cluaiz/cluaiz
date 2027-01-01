@@ -430,7 +430,7 @@ pub struct Thing<'a> {
     /// None: the organisation's own (its connections, a run across projects), for its admins
     pub owner: Option<&'a str>,
     pub org: String,
-    /// `members` (those listed), `org` (every member of the organisation), else the owner and admins
+    /// `members` (those listed, while they are in the organisation), `org` (every member of the organisation), else the owner and admins
     pub share: Option<&'a str>,
     pub members: &'a [String],
 }
@@ -455,12 +455,13 @@ pub fn role(thing: &Thing, caller: &str) -> Result<Option<String>> {
         return Ok(role);
     }
     let shared = match thing.share {
-        Some("members") => thing.members.iter().any(|member| member == caller),
+        // Being listed counts while in the organisation. An owner's Personal has no members: there the list is all
+        Some("members") => thing.members.iter().any(|member| member == caller) && (role.is_some() || thing.owner.is_some_and(|owner| thing.org == personal_org(owner))),
         Some("org") => role.is_some(),
         _ => false,
     };
     if shared {
-        // A listed member outside the organisation reads and writes as a member
+        // Listed in the owner's Personal: reads and writes as a member
         return Ok(Some(role.unwrap_or_else(|| "member".into())));
     }
     let lost = caller == LOCAL_USER && match thing.owner {
@@ -676,8 +677,11 @@ mod tests {
         }
         assert!(!may_open(&header(Some("u_sita"), Some("org_acme"), Some("members"), &["u_john"]), "u_ravi"), "shared with John, not with the head");
         // Shared with listed members
-        let members = header(Some("u_ravi"), Some("org_acme"), Some("members"), &["u_john"]);
-        assert!(may_open(&members, "u_john"));
+        let members = header(Some("u_ravi"), Some("org_acme"), Some("members"), &["u_john", "u_sita", "u_vee"]);
+        assert!(may_write(&members, "u_sita") && may_open(&members, "u_vee") && !may_write(&members, "u_vee"), "with their role in it");
+        assert!(!may_open(&members, "u_john"), "listed, and not in the organisation");
+        let personal = header(Some("u_ravi"), None, Some("members"), &["u_john"]);
+        assert!(may_open(&personal, "u_john") && !may_open(&personal, "u_sita"));
         assert!(!may_open(&header(Some("u_ravi"), Some("org_acme"), Some("members"), &[]), "u_sita"));
         // Shared with the org: members yes, outsiders no
         let org_wide = header(Some("u_ravi"), Some("org_acme"), Some("org"), &[]);
@@ -689,7 +693,7 @@ mod tests {
         assert!(acme.is_admin("u_ravi") && !acme.is_admin("u_sita"));
         assert!(may_open(&org_wide, "u_vee") && !may_write(&org_wide, "u_vee"));
         assert!(may_write(&org_wide, "u_sita") && may_manage(&org_wide, "u_ravi"));
-        assert!(may_write(&members, "u_john"), "a listed member outside the org writes");
+        assert!(may_write(&personal, "u_john"), "listed in the owner's Personal");
         assert!(!may_open(&private, "u_vee") && !may_manage(&org_wide, "u_vee"));
         // A session that names no owner is the local user's, in their personal org
         let old = header(None, None, None, &[]);
