@@ -52,6 +52,7 @@ response: |
       "members": [
         {
           "name": "Sita",
+          "picture": "9f2b61c07de4a853",
           "role": "member",
           "user": "u_sita"
         }
@@ -59,6 +60,7 @@ response: |
       "name": "Acme",
       "owner": "u_owner",
       "owner_name": "Owner",
+      "owner_picture": null,
       "personal": false
     }
   }
@@ -167,6 +169,7 @@ The result holds what the last step of How it works returns. The example shows t
     "members": [
       {
         "name": "Sita",
+        "picture": "9f2b61c07de4a853",
         "role": "member",
         "user": "u_sita"
       }
@@ -174,6 +177,7 @@ The result holds what the last step of How it works returns. The example shows t
     "name": "Acme",
     "owner": "u_owner",
     "owner_name": "Owner",
+    "owner_picture": null,
     "personal": false
   }
 }

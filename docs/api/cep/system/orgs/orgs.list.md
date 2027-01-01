@@ -31,6 +31,7 @@ response: |
           "members": [
             {
               "name": "Sita",
+              "picture": "9f2b61c07de4a853",
               "role": "member",
               "user": "u_sita"
             }
@@ -38,6 +39,7 @@ response: |
           "name": "Acme",
           "owner": "u_owner",
           "owner_name": "Owner",
+          "owner_picture": null,
           "personal": false
         }
       ]
@@ -48,7 +50,7 @@ errors: []
 
 # orgs.list
 
-Lists the organisations the caller owns or is a member of. `personal` marks the caller's own organisation, made with the user. Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner, as in `orgs.get`.
+Lists the organisations the caller owns or is a member of. `personal` marks the caller's own organisation, made with the user. Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner, as in `orgs.get`; so are `picture` and `owner_picture`.
 
 ## Endpoint, execution and permissions
 
@@ -111,6 +113,7 @@ The result holds what the last step of How it works returns. The example shows t
         "members": [
           {
             "name": "Sita",
+            "picture": "9f2b61c07de4a853",
             "role": "member",
             "user": "u_sita"
           }
@@ -118,6 +121,7 @@ The result holds what the last step of How it works returns. The example shows t
         "name": "Acme",
         "owner": "u_owner",
         "owner_name": "Owner",
+        "owner_picture": null,
         "personal": false
       }
     ]

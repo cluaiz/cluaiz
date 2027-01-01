@@ -170,6 +170,8 @@ Owner only.
 
 - [`users.me`](users.me.md)
 - [`users.switch`](users.switch.md)
+- [`users.update`](users.update.md)
+- [`users.picture`](users.picture.md)
 
 ## Implementation reference
 

@@ -36,6 +36,8 @@ async-stream = "0.3"
 chrono = "0.4"
 uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
+# Type and size of a picture of a user (cep/methods/profile.rs); already built for the engine crates
+image = "0.24"
 # RS256 signing of a Google service account token request (providers/google.rs); already built for rustls
 ring = "0.17"
 futures = "0.3"
@@ -64,7 +66,6 @@ rocm = ["cluaiz-runtime/rocm"]
 [dev-dependencies]
 tempfile = "3"
 cfb = "0.14"
-image = "0.24"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 
 [[test]]

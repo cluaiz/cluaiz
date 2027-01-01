@@ -1428,10 +1428,24 @@
   "metadata": true
  },
  {
+  "title": "users.picture",
+  "description": "The picture of the caller, or of a person in one of the caller's organisations",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.picture.md",
+  "metadata": true
+ },
+ {
   "title": "users.switch",
   "description": "Switches the organisation the caller works in (profile switch); new sessions go there",
   "kind": "docs",
   "path": "docs/api/cep/system/users/users.switch.md",
+  "metadata": true
+ },
+ {
+  "title": "users.update",
+  "description": "Changes the caller's own name and picture, which their devices and colleagues see",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.update.md",
   "metadata": true
  },
  {

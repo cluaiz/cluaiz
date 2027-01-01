@@ -43,7 +43,7 @@ errors: []
 
 # users.me
 
-Returns the calling user and the organisations they belong to, with their role in each. The owner token is the local user `u_owner`; the first call makes the user and its personal organisation `org_u_owner`.
+Returns the calling user and the organisations they belong to, with their role in each. The owner token is the local user `u_owner`; the first call makes the user and its personal organisation `org_u_owner`. `user.picture` is the version of the caller's picture; read the picture with [`users.picture`](users.picture.md).
 
 ## Endpoint, execution and permissions
 
@@ -183,6 +183,7 @@ The owner token is the local user `u_owner`; its first call makes the personal o
 
 - [`users.list`](users.list.md)
 - [`users.switch`](users.switch.md)
+- [`users.update`](users.update.md)
 
 ## Implementation reference
 

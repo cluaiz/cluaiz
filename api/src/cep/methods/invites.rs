@@ -84,7 +84,8 @@ fn no_invite() -> CepError {
     CepError::not_found("invite_not_found", "No open invitation: it was used, cancelled or has ended")
 }
 
-fn name_of(text: Option<String>) -> Result<String, CepError> {
+/// The name of a person as it is kept: one line of at most 100 characters, without spaces around it
+pub(super) fn name_of(text: Option<String>) -> Result<String, CepError> {
     let name = text.unwrap_or_default().trim().to_string();
     if name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
         return Err(bad("A name is at most 100 characters in one line"));

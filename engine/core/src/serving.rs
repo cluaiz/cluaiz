@@ -88,7 +88,12 @@ pub struct AuthSettings {
     pub alert_expiry_days: u32,
     /// Days an invitation to an organisation is good for when `invites.create` names no other number
     pub invite_days: u32,
+    /// Largest picture of a user (`users.update`), in KB; at most [`MAX_PICTURE_KB`]
+    pub max_picture_kb: u32,
 }
+
+/// `auth.max_picture_kb` goes no higher: every colleague loads the picture
+pub const MAX_PICTURE_KB: u32 = 2048;
 
 /// `auth.access_log`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -102,7 +107,7 @@ pub enum AccessLogMode {
 
 impl Default for AuthSettings {
     fn default() -> Self {
-        Self { max_api_keys: 5, oidc: OidcSettings::default(), key_storage: KeyStorage::Plain, app_access: true, rate_limit: RateLimitSettings::default(), access_log: AccessLogMode::Denials, alert_bad_keys_per_minute: 10, alert_expiry_days: 7, invite_days: 7 }
+        Self { max_api_keys: 5, oidc: OidcSettings::default(), key_storage: KeyStorage::Plain, app_access: true, rate_limit: RateLimitSettings::default(), access_log: AccessLogMode::Denials, alert_bad_keys_per_minute: 10, alert_expiry_days: 7, invite_days: 7, max_picture_kb: 200 }
     }
 }
 
@@ -184,6 +189,9 @@ impl AuthSettings {
         }
         if settings.max_api_keys == 0 || settings.max_api_keys > 10_000 {
             return Err("max_api_keys must be 1 to 10000".into());
+        }
+        if !(1..=MAX_PICTURE_KB).contains(&settings.max_picture_kb) {
+            return Err(format!("max_picture_kb must be 1 to {MAX_PICTURE_KB}"));
         }
         check_windows(&settings.rate_limit.limits).map_err(|e| format!("rate_limit: {e}"))?;
         if settings.rate_limit.failed_auth_per_minute == 0 {

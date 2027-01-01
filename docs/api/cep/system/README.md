@@ -61,6 +61,8 @@
 | [`usage.get`](./usage/usage.get.md) | read | sync | Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
+| [`users.picture`](./users/users.picture.md) | read | sync | The picture of the caller, or of a person in one of the caller's organisations |
 | [`users.switch`](./users/users.switch.md) | write | sync | Switches the organisation the caller works in (profile switch); new sessions go there |
+| [`users.update`](./users/users.update.md) | write | sync | Changes the caller's own name and picture, which their devices and colleagues see |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/system/`.

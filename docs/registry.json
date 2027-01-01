@@ -1432,9 +1432,19 @@
             "file_path": "docs/api/cep/system/users/users.me.md"
           },
           {
+            "slug": "cep-users-picture",
+            "title": "users.picture",
+            "file_path": "docs/api/cep/system/users/users.picture.md"
+          },
+          {
             "slug": "cep-users-switch",
             "title": "users.switch",
             "file_path": "docs/api/cep/system/users/users.switch.md"
+          },
+          {
+            "slug": "cep-users-update",
+            "title": "users.update",
+            "file_path": "docs/api/cep/system/users/users.update.md"
           },
           {
             "slug": "cep-activity-day",

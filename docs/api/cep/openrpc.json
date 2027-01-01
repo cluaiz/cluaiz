@@ -9088,6 +9088,7 @@
               "members": [
                 {
                   "name": "Sita",
+                  "picture": "9f2b61c07de4a853",
                   "role": "member",
                   "user": "u_sita"
                 }
@@ -9095,6 +9096,7 @@
               "name": "Acme",
               "owner": "u_owner",
               "owner_name": "Owner",
+              "owner_picture": null,
               "personal": false
             }
           }
@@ -9182,6 +9184,7 @@
               "members": [
                 {
                   "name": "Sita",
+                  "picture": "9f2b61c07de4a853",
                   "role": "member",
                   "user": "u_sita"
                 }
@@ -9189,6 +9192,7 @@
               "name": "Acme",
               "owner": "u_owner",
               "owner_name": "Owner",
+              "owner_picture": null,
               "personal": false
             }
           }
@@ -9331,6 +9335,7 @@
               "members": [
                 {
                   "name": "Sita",
+                  "picture": "9f2b61c07de4a853",
                   "role": "member",
                   "user": "u_sita"
                 }
@@ -9338,6 +9343,7 @@
               "name": "Acme",
               "owner": "u_owner",
               "owner_name": "Owner",
+              "owner_picture": null,
               "personal": false,
               "rules": "Answer in English."
             }
@@ -9388,6 +9394,7 @@
                   "members": [
                     {
                       "name": "Sita",
+                      "picture": "9f2b61c07de4a853",
                       "role": "member",
                       "user": "u_sita"
                     }
@@ -9395,6 +9402,7 @@
                   "name": "Acme",
                   "owner": "u_owner",
                   "owner_name": "Owner",
+                  "owner_picture": null,
                   "personal": false
                 }
               ]
@@ -9491,6 +9499,7 @@
               "members": [
                 {
                   "name": "Ravi",
+                  "picture": null,
                   "role": "member",
                   "user": "u_ravi"
                 }
@@ -9498,6 +9507,7 @@
               "name": "Acme",
               "owner": "u_owner",
               "owner_name": "Owner",
+              "owner_picture": null,
               "personal": false
             }
           }
@@ -9598,6 +9608,7 @@
               "members": [
                 {
                   "name": "Sita",
+                  "picture": "9f2b61c07de4a853",
                   "role": "member",
                   "user": "u_sita"
                 }
@@ -9605,6 +9616,7 @@
               "name": "Acme",
               "owner": "u_owner",
               "owner_name": "Owner",
+              "owner_picture": null,
               "personal": false
             }
           }
@@ -17317,6 +17329,67 @@
         {
           "code": -32004,
           "data": {
+            "type": "user_not_found"
+          },
+          "message": "No such user, or one whose picture the caller may not see"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "user_id",
+              "value": "u_3f9ac01d5e7b2468"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "picture": "data:image/webp;base64,UklGRh4AAABXRUJQ…",
+              "user_id": "u_3f9ac01d5e7b2468",
+              "version": "9f2b61c07de4a853"
+            }
+          }
+        }
+      ],
+      "name": "users.picture",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "user_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The user; default: the caller",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The picture of the caller, or of a person in one of the caller's organisations",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
             "type": "org_not_found"
           },
           "message": "No such organisation, or the caller is not a member"
@@ -17366,6 +17439,93 @@
         "execution": "sync",
         "idempotent": false,
         "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Nothing was sent, the name is empty or too long, or the picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "The picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "Sita Devi"
+            },
+            {
+              "name": "picture",
+              "value": "data:image/webp;base64,UklGRh4AAABXRUJQ…"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "user": {
+                "created": "2027-01-01T10:00:00.000Z",
+                "id": "u_3f9ac01d5e7b2468",
+                "name": "Sita Devi",
+                "picture": "9f2b61c07de4a853"
+              }
+            }
+          }
+        }
+      ],
+      "name": "users.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The caller's shown name, 1 to 100 characters in one line; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "picture",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The caller's picture: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Changes the caller's own name and picture, which their devices and colleagues see",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
         "owner_only": false,
         "scope": "write"
       }

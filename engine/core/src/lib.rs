@@ -27,7 +27,7 @@ pub mod providers;
 pub use agent_files::{AgentFiles, Loads, SkillMode, SourceLoads};
 pub use delete::{check_bin, delete_path, delete_with, remove_once, remove_permanent, DeleteError, DeleteMode, DeleteSettings};
 pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
-pub use serving::{AccessLogMode, ArtifactSettings, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_SLOTS};
+pub use serving::{AccessLogMode, ArtifactSettings, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_PICTURE_KB, MAX_SLOTS};
 pub use voice::{OrgVoice, VoiceSettings};
 pub use later::Later;
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};

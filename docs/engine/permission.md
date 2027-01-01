@@ -104,6 +104,7 @@ make it with `tokens.create`.
 | `auth.alert_bad_keys_per_minute` | `10` | Wrong keys from one address in one minute that raise a `bad_key_burst` alert |
 | `auth.alert_expiry_days` | `7` | A key used within this many days of its expiry raises an `expires_soon` alert |
 | `auth.invite_days` | `7` | Days an invitation to an organisation is good for when `invites.create` names no other number (1 to 365) |
+| `auth.max_picture_kb` | `200` | Largest picture of a user, in KB, that [`users.update`](../api/cep/system/users/users.update.md) takes (1 to 2048) |
 | `auth.app_access` | `true` | Off: requests whose `Origin` is the App's window (`tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`) get HTTP 403 `app_access_off` |
 
 Per key (`tokens.create`):

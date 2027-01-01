@@ -48,6 +48,7 @@ response: |
       "members": [
         {
           "name": "Sita",
+          "picture": "9f2b61c07de4a853",
           "role": "member",
           "user": "u_sita"
         }
@@ -55,6 +56,7 @@ response: |
       "name": "Acme",
       "owner": "u_owner",
       "owner_name": "Owner",
+      "owner_picture": null,
       "personal": false
     }
   }
@@ -69,7 +71,7 @@ errors:
 
 # orgs.add_member
 
-Adds a user to an organisation or changes their role (the owner and admins only). Roles: `admin` manages members and every session of the organisation; `member` opens and writes sessions shared with them or with the organisation; `viewer` opens what is shared with them or with the organisation and writes nothing (a chat or a write method answers `read_only` / needs `write`). The organisation's owner has the role `owner`. The user is made if the Engine does not know them yet. A personal organisation has no other members. The reply has the `name` of each person, as in `orgs.get`.
+Adds a user to an organisation or changes their role (the owner and admins only). Roles: `admin` manages members and every session of the organisation; `member` opens and writes sessions shared with them or with the organisation; `viewer` opens what is shared with them or with the organisation and writes nothing (a chat or a write method answers `read_only` / needs `write`). The organisation's owner has the role `owner`. The user is made if the Engine does not know them yet. A personal organisation has no other members. The reply has the `name` of each person, as in `orgs.get`. A member added by the Engine's owner shows their picture to the organisation at once; one added by another admin shows it after they came in themselves (`users.switch`).
 
 ## Endpoint, execution and permissions
 
@@ -144,6 +146,7 @@ The result holds what the last step of How it works returns. The example shows t
     "members": [
       {
         "name": "Sita",
+        "picture": "9f2b61c07de4a853",
         "role": "member",
         "user": "u_sita"
       }
@@ -151,6 +154,7 @@ The result holds what the last step of How it works returns. The example shows t
     "name": "Acme",
     "owner": "u_owner",
     "owner_name": "Owner",
+    "owner_picture": null,
     "personal": false
   }
 }

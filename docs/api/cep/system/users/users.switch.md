@@ -42,7 +42,7 @@ errors:
 
 # users.switch
 
-Switches the organisation the caller works in, as a profile switch does in an app. New sessions of the caller go to that organisation and get its `default_share` setting. `org_id: null` goes back to the personal organisation. An organisation being deleted is not a working organisation.
+Switches the organisation the caller works in, as a profile switch does in an app. New sessions of the caller go to that organisation and get its `default_share` setting. `org_id: null` goes back to the personal organisation. An organisation being deleted is not a working organisation. From then on the people of that organisation see the caller's picture ([`users.picture`](users.picture.md)).
 
 ## Endpoint, execution and permissions
 
@@ -184,6 +184,7 @@ Without `org_id`, the caller goes back to their personal organisation; an organi
 
 - [`users.list`](users.list.md)
 - [`users.me`](users.me.md)
+- [`users.update`](users.update.md)
 
 ## Implementation reference
 

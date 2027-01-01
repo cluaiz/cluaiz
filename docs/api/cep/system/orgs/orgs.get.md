@@ -36,6 +36,7 @@ response: |
       "members": [
         {
           "name": "Sita",
+          "picture": "9f2b61c07de4a853",
           "role": "member",
           "user": "u_sita"
         }
@@ -43,6 +44,7 @@ response: |
       "name": "Acme",
       "owner": "u_owner",
       "owner_name": "Owner",
+      "owner_picture": null,
       "personal": false,
       "rules": "Answer in English."
     }
@@ -55,7 +57,7 @@ errors:
 
 # orgs.get
 
-Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner; a user whose record is gone or cannot be read has null. An organisation the caller is not in answers `org_not_found`, so its existence is not told.
+Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner; a user whose record is gone or cannot be read has null. `picture` and `owner_picture` are the version of the person's picture, which changes with every new one: read the picture itself with [`users.picture`](../users/users.picture.md) when the version is new to you. It is null for a person without a picture, and for a member who was only added and has not come in yet. An organisation the caller is not in answers `org_not_found`, so its existence is not told.
 
 Rules come from the configured primary. Files primary reads the native
 `AGENTS.md`; database primary reads its organisation-scoped rule record. An
@@ -126,6 +128,7 @@ The result holds what the last step of How it works returns. The example shows t
     "members": [
       {
         "name": "Sita",
+        "picture": "9f2b61c07de4a853",
         "role": "member",
         "user": "u_sita"
       }
@@ -133,6 +136,7 @@ The result holds what the last step of How it works returns. The example shows t
     "name": "Acme",
     "owner": "u_owner",
     "owner_name": "Owner",
+    "owner_picture": null,
     "personal": false,
     "rules": "Answer in English."
   }

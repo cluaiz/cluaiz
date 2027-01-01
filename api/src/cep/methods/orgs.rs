@@ -4,7 +4,7 @@
 
 use super::sessions::user_of;
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, MAX_RULES_BYTES as MAX_RULES};
+use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, User, MAX_RULES_BYTES as MAX_RULES};
 use cluaiz_cep::{error::FORBIDDEN, Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -109,18 +109,22 @@ pub(super) fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
     Ok(org)
 }
 
-/// Organisations as their own members see them: each person with the name they have on this Engine. Only for
-/// a caller who belongs to every one of them
+/// Organisations as their own members see them: each person with the name they have on this Engine, and the
+/// version of their picture when it is shown there (`users.picture`). Only for a caller who belongs to every
+/// one of them
 fn orgs_json(orgs: &[Org]) -> Vec<Value> {
-    let mut names: HashMap<String, Option<String>> = HashMap::new();
+    let mut people: HashMap<String, Option<User>> = HashMap::new();
     // No name is no reason to keep the organisation back: a user that is gone or cannot be read has null
-    let mut name = |id: &str| names.entry(id.into()).or_insert_with(|| directory::user(id).ok().flatten().map(|user| user.name)).clone();
+    let mut person = |id: &str| people.entry(id.into()).or_insert_with(|| directory::user(id).ok().flatten()).clone().unwrap_or_default();
+    let name = |user: &User| (!user.name.is_empty()).then(|| user.name.clone());
     let shown = orgs.iter().map(|org| {
         let mut value = serde_json::to_value(org).unwrap_or(Value::Null);
         value["personal"] = json!(org.id == directory::personal_org(&org.owner));
-        value["owner_name"] = json!(name(&org.owner));
+        let owner = person(&org.owner);
+        (value["owner_name"], value["owner_picture"]) = (json!(name(&owner)), json!(owner.picture));
         for (member, shown) in org.members.iter().zip(value["members"].as_array_mut().into_iter().flatten()) {
-            shown["name"] = json!(name(&member.user));
+            let user = person(&member.user);
+            (shown["name"], shown["picture"]) = (json!(name(&user)), json!(user.picture.as_ref().filter(|_| directory::shows_picture(&user, org))));
         }
         value
     });
@@ -190,9 +194,9 @@ pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, Ce
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
-    let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "owner_name": "Owner", "members": [{ "user": "u_sita", "role": "member", "name": "Sita" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
+    let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "owner_name": "Owner", "owner_picture": null, "members": [{ "user": "u_sita", "role": "member", "name": "Sita", "picture": "9f2b61c07de4a853" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
     let mut org_left = org_example.clone();
-    org_left["members"] = json!([{ "user": "u_ravi", "role": "member", "name": "Ravi" }]);
+    org_left["members"] = json!([{ "user": "u_ravi", "role": "member", "name": "Ravi", "picture": null }]);
     org_left["ended_keys"] = json!({ "names": ["sita"], "everywhere": true, "note": "These keys are ended for the whole Engine: they open nothing any more, in the user's other organisations and their Personal too" });
     let mut org_with_rules = org_example.clone();
     org_with_rules["rules"] = json!("Answer in English.");

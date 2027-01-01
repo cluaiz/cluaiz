@@ -302,7 +302,7 @@ flowchart LR
 
 ## Tests
 
-39 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
+40 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
 native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP methods 18, others 21):
 
 | File | Tests (ignored) |
@@ -310,6 +310,7 @@ native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP me
 | `cep_contract.rs`, `cep_docs.rs`, `cep_system_contract.rs`, `cep_fs_contract.rs`, `cep_exec_contract.rs`, `cep_models_contract.rs`, `cep_tools_contract.rs`, `cep_audio_contract.rs` | 3, 1, 3, 2, 5, 1, 1, 1 |
 | `native_contract.rs`, `ollama_delete_contract.rs` | 5, 1 |
 | `members_contract.rs`: who sees the names of an organisation's people; who ends the keys of a person taken out, what stays, and a save that fails | 5 |
+| `profile_contract.rs`: who changes a person's name and picture, who sees them, and what is refused as a picture | 3 |
 | `access_contract.rs`: whose personal organisation, what a key is, whose chats a search covers, a folder of somebody else's project, who is named as the maker, a log given back by an app, a preview that writes nothing | 8 |
 | `notes_projects_contract.rs`: whose notes and projects a caller reaches, by the methods, in a prompt and in a chat, and into which project a chat is put | 6 |
 | `saved_records_contract.rs`: a chat of two people names each in every kind of store, and what cannot be read is named in `system.info` and kept when it is saved again | 4 |
