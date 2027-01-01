@@ -21,9 +21,7 @@ The AI engine where models, voice, vision, memory, tools, agents and workflows w
   <a href="https://linkedin.com/company/cluaiz"><b>LinkedIn</b></a>
 </p>
 
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/c70d0482-649d-46fe-8305-6f3e2a889b70" controls width="100%"></video>
-</p>
+https://github.com/user-attachments/assets/c70d0482-649d-46fe-8305-6f3e2a889b70
 
 ## What Cluaiz is
 
