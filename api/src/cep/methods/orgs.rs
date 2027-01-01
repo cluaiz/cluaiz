@@ -224,12 +224,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: Switch| async move {
                 let user = user_of(&call);
                 blocking(move || {
-                    let mut me = directory::ensure_user(&user).map_err(failed)?;
+                    directory::ensure_user(&user).map_err(failed)?;
                     if let Some(org) = &p.org_id {
                         member_org(&user, org)?;
+                        directory::note_joined(&user, org).map_err(failed)?;
                     }
-                    me.active_org = p.org_id;
-                    directory::save_user(&me).map_err(failed)?;
+                    directory::update_user(&user, |me| me.active_org = p.org_id).map_err(failed)?;
                     Ok(json!({ "working_org": directory::working_org(&user).map_err(failed)? }))
                 })
                 .await
@@ -353,12 +353,17 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::invalid_params("A personal organisation has no other members", Vec::new(), None));
                     }
                     directory::ensure_user(&p.user_id).map_err(failed)?;
+                    let added = p.user_id.clone();
                     let before = org.members.iter().position(|m| m.user == p.user_id).map(|at| org.members.remove(at));
                     if p.user_id != org.owner {
                         let member = before.unwrap_or_else(|| Member::new(p.user_id, ""));
                         org.members.push(Member { role, ..member });
                     }
                     directory::save_org(&org).map_err(failed)?;
+                    // Anybody may add anybody to their own organisation: only the Engine's owner speaks for the user
+                    if call.principal.owner {
+                        directory::note_joined(&added, &org.id).map_err(failed)?;
+                    }
                     Ok(org_json(&org))
                 })
                 .await

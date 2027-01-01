@@ -285,7 +285,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 };
                 let (id, role, joined) = (org.id.clone(), invite.role.clone(), user.clone());
                 blocking(move || {
-                    directory::ensure_user(&joined).map_err(failed)?;
+                    directory::note_joined(&joined, &id).map_err(failed)?;
                     // Read again: a member may have been added since
                     let mut org = directory::org(&id).map_err(failed)?.ok_or_else(|| not_found(&id))?;
                     if org.role_of(&joined).is_none() {

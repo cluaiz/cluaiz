@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! <CLUAIZ_HOME>/memory/
-//!   users/<user id>/user.json          id, name, created
+//!   users/<user id>/user.json          id, name, created, active_org, joined
 //!   users/<user id>/memory/            the user's own notes
 //!   orgs/<org id>/org.json             id, name, owner, members (user + role), created, deleting_after
 //!   orgs/<org id>/AGENTS.md            rules for everything in the organisation
@@ -30,6 +30,8 @@ pub use cluaiz_security::LOCAL_USER;
 pub const DEFAULT_DELETE_AFTER_DAYS: i64 = 30;
 pub const MAX_RULES_BYTES: usize = 256 * 1024;
 static ORG_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// Taken after `ORG_FILES` where both are held
+static USER_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
@@ -42,6 +44,10 @@ pub struct User {
     /// personal organisation
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_org: Option<String>,
+    /// Organisations of others the user came into by their own act or by the Engine's owner. One that only
+    /// added the user is not here
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub joined: Vec<String>,
     /// Fields of a later version, kept as they are
     #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
     pub later: cluaiz_core::Later,
@@ -212,17 +218,46 @@ pub fn new_user(name: &str) -> Result<User> {
 /// The user, made with its personal organisation the first time it is asked for
 pub fn ensure_user(id: &str) -> Result<User> {
     anyhow::ensure!(valid_id(id), "not a user id: {id}");
-    let existing = user(id)?;
-    if let Some(user) = existing.as_ref() {
-        if org(&personal_org(id))?.is_some() { return Ok(user.clone()); }
-    }
-    let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), ..Default::default() });
+    if let Some(user) = whole_user(id)? { return Ok(user); }
+    // A new user's first requests come together: the defaults of one must not replace what another has saved
+    let _write = USER_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    make_user(id)
+}
+
+/// The user, when their personal organisation is there too
+fn whole_user(id: &str) -> Result<Option<User>> {
+    let found = user(id)?;
+    Ok(if found.is_some() && org(&personal_org(id))?.is_some() { found } else { None })
+}
+
+/// `ensure_user` for a caller that holds `USER_FILES`
+fn make_user(id: &str) -> Result<User> {
+    if let Some(user) = whole_user(id)? { return Ok(user); }
+    let user = user(id)?.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), ..Default::default() });
     save_user(&user)?;
     let personal = personal_org(id);
     if org(&personal)?.is_none() {
         save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), created: now(), ..Default::default() })?;
     }
     Ok(user)
+}
+
+/// Changes one user (made when new); two changes at the same time both stay
+pub fn update_user(id: &str, change: impl FnOnce(&mut User)) -> Result<User> {
+    anyhow::ensure!(valid_id(id), "not a user id: {id}");
+    let _write = USER_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let mut user = make_user(id)?;
+    change(&mut user);
+    save_user(&user)?;
+    Ok(user)
+}
+
+/// Records that the user came into the organisation by their own act or by the Engine's owner
+pub fn note_joined(id: &str, org: &str) -> Result<()> {
+    if org != personal_org(id) && !ensure_user(id)?.joined.iter().any(|known| known == org) {
+        update_user(id, |user| if !user.joined.iter().any(|known| known == org) { user.joined.push(org.to_string()); })?;
+    }
+    Ok(())
 }
 
 pub fn save_user(user: &User) -> Result<()> {
@@ -533,10 +568,13 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
 pub fn remove_org(id: &str) -> Result<()> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
-    for mut user in list_users()? {
-        if user.active_org.as_deref() == Some(id) {
-            user.active_org = None;
-            save_user(&user)?;
+    for user in list_users()? {
+        // A later organisation may get the same id
+        if user.active_org.as_deref() == Some(id) || user.joined.iter().any(|org| org == id) {
+            update_user(&user.id, |user| {
+                user.active_org.take_if(|org| org == id);
+                user.joined.retain(|org| org != id);
+            })?;
         }
     }
     records::delete_native("org_rules", id)?;
@@ -689,6 +727,10 @@ mod primary_tests;
 #[cfg(test)]
 #[path = "test_org_rules_primary.rs"]
 mod rules_primary_tests;
+
+#[cfg(test)]
+#[path = "test_directory_joined.rs"]
+mod joined_tests;
 
 #[cfg(test)]
 #[path = "test_directory_copy.rs"]
