@@ -5,7 +5,7 @@
 use super::sessions::user_of;
 use crate::cep::CallCtx;
 use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, MAX_RULES_BYTES as MAX_RULES};
-use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
+use cluaiz_cep::{error::FORBIDDEN, Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -65,9 +65,25 @@ struct MemberParams {
     org_id: String,
     /// The user
     user_id: String,
-    /// `admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`
+    /// `admin`, `member` or `viewer` (default member)
     #[serde(default)]
     role: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Remove {
+    /// The organisation
+    org_id: String,
+    /// The user
+    user_id: String,
+    /// Also ends every API key of the user, for the whole Engine: their other organisations and their Personal
+    /// too. Only the Engine's owner may send true. Default false: the keys stay
+    #[serde(default)]
+    end_keys: bool,
+    /// No effect here
+    #[serde(default, rename = "role")]
+    _role: Option<String>,
 }
 
 pub(super) fn failed(e: impl std::fmt::Display) -> CepError {
@@ -115,12 +131,69 @@ fn org_json(org: &Org) -> Value {
     orgs_json(std::slice::from_ref(org)).pop().unwrap_or_default()
 }
 
+/// Takes the user out of the organisation; `in_it`: they have to be a member of it now
+fn take_out(caller: &str, org_id: &str, user: &str, in_it: bool) -> Result<Org, CepError> {
+    let mut org = admin_org(caller, org_id)?;
+    if in_it && !org.members.iter().any(|member| member.user == user) {
+        return Err(no_member());
+    }
+    org.members.retain(|member| member.user != user);
+    directory::save_org(&org).map_err(failed)?;
+    Ok(org)
+}
+
+fn no_member() -> CepError {
+    CepError::not_found("member_not_found", "This user is not a member of the organisation: nothing was changed. Its owner cannot be taken out")
+}
+
+/// Takes the user out and ends their keys, or changes nothing. The keys go first: if the Engine stops in
+/// between, the person is locked out and the same call finishes it
+async fn take_out_with_keys(ctx: &CallCtx, call: &Call, p: Remove) -> Result<Value, CepError> {
+    if !call.principal.owner {
+        let data = json!({ "type": "forbidden", "needs": "owner" });
+        return Err(CepError::new(FORBIDDEN, "Only the Engine's owner ends API keys: nothing was changed. Without `end_keys` the user is taken out and keeps their keys", Some(data)));
+    }
+    if p.user_id == directory::LOCAL_USER {
+        return Err(CepError::invalid_params("The access of the Engine's owner is not ended: nothing was changed", Vec::new(), None));
+    }
+    // Held to the end, as in `tokens.*`: two changes at once would lose one of them
+    let mut held = ctx.state.permission_schema.write().await;
+    let (caller, org_id, user) = (user_of(call), p.org_id.clone(), p.user_id.clone());
+    blocking(move || if admin_org(&caller, &org_id)?.members.iter().any(|member| member.user == user) { Ok(()) } else { Err(no_member()) }).await?;
+    let (before, mut schema) = (held.clone(), held.clone());
+    let keys = std::mem::take(&mut schema.api_auth.tokens);
+    let (ended, kept): (Vec<_>, Vec<_>) = keys.into_iter().partition(|key| key.user_id() == p.user_id);
+    schema.api_auth.tokens = kept;
+    if !ended.is_empty() {
+        schema.save().map_err(super::tokens::save_error)?;
+        *held = schema;
+    }
+    let caller = user_of(call);
+    let org = match blocking(move || take_out(&caller, &p.org_id, &p.user_id, true)).await {
+        Ok(org) => org,
+        Err(error) if ended.is_empty() => return Err(error),
+        Err(error) => {
+            before.save().map_err(|_| CepError::unavailable("settings_not_saved", "The user's keys are ended, but the user is still in the organisation: send the call again"))?;
+            *held = before;
+            return Err(error);
+        }
+    };
+    let names: Vec<&str> = ended.iter().map(|key| key.name.as_str()).collect();
+    let note = if names.is_empty() { "The user had no API key" } else { "These keys are ended for the whole Engine: they open nothing any more, in the user's other organisations and their Personal too" };
+    let mut reply = org_json(&org);
+    reply["ended_keys"] = json!({ "names": names, "everywhere": true, "note": note });
+    Ok(reply)
+}
+
 pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
     tokio::task::spawn_blocking(f).await.map_err(|_| CepError::internal("organisations"))?
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
     let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "owner_name": "Owner", "members": [{ "user": "u_sita", "role": "member", "name": "Sita" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
+    let mut org_left = org_example.clone();
+    org_left["members"] = json!([{ "user": "u_ravi", "role": "member", "name": "Ravi" }]);
+    org_left["ended_keys"] = json!({ "names": ["sita"], "everywhere": true, "note": "These keys are ended for the whole Engine: they open nothing any more, in the user's other organisations and their Personal too" });
     let mut org_with_rules = org_example.clone();
     org_with_rules["rules"] = json!("Answer in English.");
     registry
@@ -293,19 +366,19 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.remove_member",
-            Meta::new(Scope::Write, "Takes a user out of an organisation (admins); their sessions stay theirs")
+            Meta::new(Scope::Write, "Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
-                .error(-32003, "forbidden", "The caller is not an admin of the organisation")
-                .example(json!({ "org_id": "org_acme", "user_id": "u_sita" }), org_example.clone()),
-            |_: CallCtx, call: Call, p: MemberParams| async move {
+                .error(-32004, "member_not_found", "With `end_keys`: the user is not a member of the organisation; nothing was changed")
+                .error(-32002, "forbidden", "The caller is not an admin of the organisation, or sent `end_keys` and is not the Engine's owner; nothing was changed")
+                .error(-32602, "invalid_params", "`end_keys` for the Engine's owner; nothing was changed")
+                .error(-32010, "settings_not_saved", "With `end_keys`: permission.json could not be written; the user is still a member, and the message says if their keys are ended")
+                .example(json!({ "org_id": "org_acme", "user_id": "u_sita", "end_keys": true }), org_left),
+            |ctx: CallCtx, call: Call, p: Remove| async move {
+                if p.end_keys {
+                    return take_out_with_keys(&ctx, &call, p).await;
+                }
                 let user = user_of(&call);
-                blocking(move || {
-                    let mut org = admin_org(&user, &p.org_id)?;
-                    org.members.retain(|m| m.user != p.user_id);
-                    directory::save_org(&org).map_err(failed)?;
-                    Ok(org_json(&org))
-                })
-                .await
+                blocking(move || Ok(org_json(&take_out(&user, &p.org_id, &p.user_id, false)?))).await
             },
         )
         .add(

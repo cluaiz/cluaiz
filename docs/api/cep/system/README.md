@@ -20,7 +20,7 @@
 | [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay |
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md) |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to, with the names of their people |
-| [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs |
+| [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere |
 | [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name or rules (admins) |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |

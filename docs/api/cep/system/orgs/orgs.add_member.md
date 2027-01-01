@@ -20,7 +20,7 @@ params:
   - name: "role"
     type: "string | null"
     req: false
-    desc: "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`"
+    desc: "`admin`, `member` or `viewer` (default member)"
     example: "member"
   - name: "user_id"
     type: "string"
@@ -108,7 +108,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `org_id` | string | Yes | The organisation |
-| `role` | string \| null | No | `admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member` |
+| `role` | string \| null | No | `admin`, `member` or `viewer` (default member) |
 | `user_id` | string | Yes | The user |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.

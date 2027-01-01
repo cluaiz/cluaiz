@@ -135,6 +135,11 @@ Engine's owner makes invitations that do this. Until it is accepted, a code open
 and nothing else: any other method is `forbidden`, any other route answers HTTP 403 `invitation`. `permission.json`
 keeps only the SHA-256 of a code.
 
+**A person who leaves.** [`orgs.remove_member`](../api/cep/system/orgs/orgs.remove_member.md) takes a person out of one
+organisation and leaves their keys, which may serve other organisations. With `end_keys: true` the Engine's owner ends
+every key of the person in the same call, for the whole Engine. An admin of the organisation who is not the Engine's
+owner cannot send it, and the owner's own access is never ended.
+
 **Request limits.** The limits use fixed windows counted from the Unix epoch: a window of 3600 seconds runs
 from one full hour to the next. The reset time is therefore exact and the same for every client. Up to twice
 a limit can pass around a window's edge (the end of one window and the start of the next). A request over a

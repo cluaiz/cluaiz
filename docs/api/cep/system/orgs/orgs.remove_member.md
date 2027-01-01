@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Takes a user out of an organisation (admins); their sessions stay theirs"
+summary: "Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,6 +12,11 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
+  - name: "end_keys"
+    type: "boolean"
+    req: false
+    desc: "Also ends every API key of the user, for the whole Engine: their other organisations and their Personal too. Only the Engine's owner may send true. Default false: the keys stay"
+    example: true
   - name: "org_id"
     type: "string"
     req: true
@@ -20,7 +25,7 @@ params:
   - name: "role"
     type: "string | null"
     req: false
-    desc: "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`"
+    desc: "No effect here"
     example: null
   - name: "user_id"
     type: "string"
@@ -33,6 +38,7 @@ request_payload: |
     "jsonrpc": "2.0",
     "method": "orgs.remove_member",
     "params": {
+      "end_keys": true,
       "org_id": "org_acme",
       "user_id": "u_sita"
     }
@@ -43,12 +49,19 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "created": "2026-12-03T10:00:00.000Z",
+      "ended_keys": {
+        "everywhere": true,
+        "names": [
+          "sita"
+        ],
+        "note": "These keys are ended for the whole Engine: they open nothing any more, in the user's other organisations and their Personal too"
+      },
       "id": "org_acme",
       "members": [
         {
-          "name": "Sita",
+          "name": "Ravi",
           "role": "member",
-          "user": "u_sita"
+          "user": "u_ravi"
         }
       ],
       "name": "Acme",
@@ -61,14 +74,25 @@ errors:
   - code: -32004
     type: "org_not_found"
     when: "No such organisation, or the caller is not a member"
-  - code: -32003
+  - code: -32004
+    type: "member_not_found"
+    when: "With `end_keys`: the user is not a member of the organisation; nothing was changed"
+  - code: -32002
     type: "forbidden"
-    when: "The caller is not an admin of the organisation"
+    when: "The caller is not an admin of the organisation, or sent `end_keys` and is not the Engine's owner; nothing was changed"
+  - code: -32602
+    type: "invalid_params"
+    when: "`end_keys` for the Engine's owner; nothing was changed"
+  - code: -32010
+    type: "settings_not_saved"
+    when: "With `end_keys`: permission.json could not be written; the user is still a member, and the message says if their keys are ended"
 ---
 
 # orgs.remove_member
 
-Takes a user out of an organisation (admins only). Sessions they own stay theirs; sessions shared with the organisation are no longer open to them.
+Takes a user out of an organisation (admins only). Sessions they own stay theirs; sessions shared with the organisation are no longer open to them. Their API keys stay, as they may belong to other organisations.
+
+With `end_keys: true` the same call also ends every API key of the user, as `tokens.revoke` does, and `ended_keys` in the reply names them. A key belongs to the person and not to an organisation, so it ends **everywhere on this Engine**: in the user's other organisations and their Personal too. Only the Engine's owner may send it; an admin of the organisation who is not the Engine's owner gets `forbidden` and nobody is taken out. The access of the Engine's owner is never ended.
 
 ## Endpoint, execution and permissions
 
@@ -85,25 +109,30 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Check that the caller is an admin of the organisation
-2. Take the user out of the member list
-3. Return the organisation
+1. With `end_keys`: check that the caller is the Engine's owner and the user is not
+2. Check that the caller is an admin of the organisation
+3. With `end_keys`: check that the user is a member, then remove their keys and save
+4. Take the user out of the member list and save
+5. Return the organisation and, with `end_keys`, the names of the ended keys
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Check that the caller is an admin of the organisation"]
-    P0 --> P1["Take the user out of the member list"]
-    P1 --> P2["Return the organisation"]
-    P2 --> R["JSON-RPC result or error"]
+    A --> P0["With end_keys: check that the caller is the Engine's owner an …"]
+    P0 --> P1["Check that the caller is an admin of the organisation"]
+    P1 --> P2["With end_keys: check that the user is a member, then remove t …"]
+    P2 --> P3["Take the user out of the member list and save"]
+    P3 --> P4["Return the organisation and, with end_keys, the names of the …"]
+    P4 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
+| `end_keys` | boolean | No | Also ends every API key of the user, for the whole Engine: their other organisations and their Personal too. Only the Engine's owner may send true. Default false: the keys stay |
 | `org_id` | string | Yes | The organisation |
-| `role` | string \| null | No | `admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member` |
+| `role` | string \| null | No | No effect here |
 | `user_id` | string | Yes | The user |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
@@ -118,6 +147,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "orgs.remove_member",
   "params": {
+    "end_keys": true,
     "org_id": "org_acme",
     "user_id": "u_sita"
   }
@@ -134,12 +164,19 @@ The result holds what the last step of How it works returns. The example shows t
   "jsonrpc": "2.0",
   "result": {
     "created": "2026-12-03T10:00:00.000Z",
+    "ended_keys": {
+      "everywhere": true,
+      "names": [
+        "sita"
+      ],
+      "note": "These keys are ended for the whole Engine: they open nothing any more, in the user's other organisations and their Personal too"
+    },
     "id": "org_acme",
     "members": [
       {
-        "name": "Sita",
+        "name": "Ravi",
         "role": "member",
-        "user": "u_sita"
+        "user": "u_ravi"
       }
     ],
     "name": "Acme",
@@ -157,7 +194,10 @@ The result holds what the last step of How it works returns. The example shows t
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32004` / `org_not_found` | No such organisation, or the caller is not a member | Check the id (list the items first); it may have been removed |
-| `-32003` / `forbidden` | The caller is not an admin of the organisation | Call as a user with the needed role |
+| `-32004` / `member_not_found` | With `end_keys`: the user is not a member of the organisation; nothing was changed | Read the members with `orgs.get`. The owner of an organisation is no member of it and cannot be taken out |
+| `-32002` / `forbidden` | The caller is not an admin of the organisation, or sent `end_keys` and is not the Engine's owner; nothing was changed | Call as a user with the needed role |
+| `-32602` / `invalid_params` | `end_keys` for the Engine's owner; nothing was changed | Fix the request as the message says |
+| `-32010` / `settings_not_saved` | With `end_keys`: permission.json could not be written; the user is still a member, and the message says if their keys are ended | Check that the Cluaiz home can be written, then send the call again |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -182,6 +222,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "orgs.remove_member",
   "params": {
+    "end_keys": true,
     "org_id": "org_acme",
     "user_id": "u_sita"
   }
@@ -208,6 +249,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "orgs.remove_member",
   "params": {
+    "end_keys": true,
     "org_id": "org_acme",
     "user_id": "u_sita"
   }
@@ -224,7 +266,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-The user's sessions stay theirs. Removing a user who is not a member changes nothing.
+The user's sessions stay theirs. Removing a user who is not a member changes nothing; with `end_keys` it is `member_not_found`, so that a wrong id ends nobody's keys. Both changes are made or none: the keys end first, and they come back if the organisation cannot be saved. Ending keys does not end an OpenID Connect sign-in of the person, and an answer that is being written goes on to its end. The user's work stays theirs: a new key for the same `user` (`tokens.create`) opens it again.
 
 - [`orgs.add_member`](orgs.add_member.md)
 - [`orgs.create`](orgs.create.md)
@@ -232,6 +274,7 @@ The user's sessions stay theirs. Removing a user who is not a member changes not
 - [`orgs.get`](orgs.get.md)
 - [`orgs.list`](orgs.list.md)
 - [`orgs.update`](orgs.update.md)
+- [`tokens.revoke`](../tokens/tokens.revoke.md)
 
 ## Implementation reference
 

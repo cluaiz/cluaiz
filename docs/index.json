@@ -1142,7 +1142,7 @@
  },
  {
   "title": "orgs.removemember",
-  "description": "Takes a user out of an organisation (admins); their sessions stay theirs",
+  "description": "Takes a user out of an organisation (admins); their sessions stay theirs. With endkeys the Engine's owner also ends their API keys, everywhere",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.remove_member.md",
   "metadata": true
