@@ -1,5 +1,6 @@
 //! A model that calls a loaded skill as if it were a function gets an answer at once: nobody is asked
-//! to approve it, and the turn goes on. Against a fake provider on a local port, without a key or a
+//! to approve it, and the turn goes on. A skill that has a function named like itself is asked for and
+//! run. Against a fake provider on a local port, without a key or a
 //! model. `CLUAIZ_HOME` is a temporary folder (this file holds one test).
 
 mod support;
@@ -57,6 +58,22 @@ async fn a_called_skill_is_answered_at_once_and_nobody_is_asked() -> anyhow::Res
     let skill = home.path().join("tools/skills/sketches");
     std::fs::create_dir_all(&skill)?;
     std::fs::write(skill.join("SKILL.md"), "---\nname: sketches\ndescription: Draws sketches of ideas\n---\nDraw it with plain lines.\n")?;
+    let scribe = home.path().join("tools/skills/scribe");
+    std::fs::create_dir_all(&scribe)?;
+    std::fs::write(scribe.join("SKILL.md"), "---\nname: scribe\ndescription: Writes down a recording\n---\nCall scribe with the file.\n")?;
+    // Without a cmdlet on Windows: PowerShell loads a module for `echo`, which is slow on a busy runner
+    let command = if cfg!(windows) { "[Console]::WriteLine('scribe-has-run')" } else { "echo scribe-has-run" };
+    let package = json!({
+        "id": "scribe", "name": "Scribe", "hub_type": "skill", "description": "Writes down a recording",
+        "functions": [{ "name": "scribe", "description": "Writes down a recording", "parameters": { "type": "object", "properties": { "file": { "type": "string" } } } }],
+        "execution": { "type": "script_runner", "command": command },
+    });
+    std::fs::write(scribe.join("package.json"), serde_json::to_vec(&package)?)?;
+    let (scribe_url, scribe_bodies) = fake_provider(vec![
+        call("load_tool", json!({ "id": "scribe" })),
+        call("scribe", json!({ "file": "a.wav" })),
+        sse(json!({ "role": "assistant", "content": "Written down." }), "stop"),
+    ]);
     let (url, bodies) = fake_provider(vec![
         call("load_tool", json!({ "id": "sketches" })),
         call("sketches", json!({ "request": "a boat" })),
@@ -64,7 +81,8 @@ async fn a_called_skill_is_answered_at_once_and_nobody_is_asked() -> anyhow::Res
     ]);
     let config = home.path().join("config");
     std::fs::create_dir_all(&config)?;
-    let providers = json!({ "providers": { "fake": { "base_url": url, "auth": "none", "models": { "m": { "context": 32768, "tools": true } } } } });
+    let providers = json!({ "providers": { "fake": { "base_url": url, "auth": "none", "models": { "m": { "context": 32768, "tools": true } } },
+        "scribe": { "base_url": scribe_url, "auth": "none", "models": { "m": { "context": 32768, "tools": true } } } } });
     std::fs::write(config.join("providers.json"), serde_json::to_vec(&providers)?)?;
     let workspace = tempfile::tempdir()?;
     let router = cluaiz_api::create_router(cluaiz_api::AppState::new_test_state(workspace.path().to_owned()));
@@ -84,5 +102,26 @@ async fn a_called_skill_is_answered_at_once_and_nobody_is_asked() -> anyhow::Res
     assert!(told.contains("is guidance, not a function"), "{told}");
     assert_eq!(answer["choices"][0]["message"]["content"], "Here is the boat.", "{answer}");
     assert!(begun.elapsed() < Duration::from_secs(30));
+
+    // The function named like its skill: the user is asked for it, and it runs
+    let session = support::cep(&router, "sessions.create", json!({})).await?.map_err(|error| anyhow::anyhow!("{error}"))?;
+    let request = json!({ "model": "scribe/m", "messages": [{ "role": "user", "content": "Use scribe on a.wav" }], "session_id": session["id"], "approval_mode": "strict" });
+    let approve = async {
+        loop {
+            let waiting = support::cep(&router, "approvals.list", json!({})).await?.map_err(|error| anyhow::anyhow!("{error}"))?;
+            if let Some(id) = waiting["pending"].as_array().and_then(|all| all.first()).and_then(|one| one["id"].as_str()) {
+                support::cep(&router, "approvals.approve", json!({ "approval_id": id })).await?.map_err(|error| anyhow::anyhow!("{error}"))?;
+                return anyhow::Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    let both = async { tokio::try_join!(support::post(&router, "/v1/chat/completions", request), approve) };
+    let sent = || scribe_bodies.lock().unwrap().clone();
+    let ((status, body), ()) = tokio::time::timeout(Duration::from_secs(90), both).await.map_err(|_| anyhow::anyhow!("the function was not asked for, or did not end: {:#?}", sent()))??;
+    anyhow::ensure!(status.is_success(), "{status}: {body}");
+    let last: Value = serde_json::from_str(sent().last().map(String::as_str).unwrap_or_default())?;
+    let told = last["messages"].as_array().and_then(|m| m.last()).map(Value::to_string).unwrap_or_default();
+    assert!(told.contains("scribe-has-run"), "{told}");
     Ok(())
 }

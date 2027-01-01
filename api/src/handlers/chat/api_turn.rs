@@ -492,7 +492,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             ("plugin".to_string(), raw_fn_name.to_string(), None)
         };
-        // A skill is instructions, which the model has when it is loaded: nothing would run, so the user
+        // A function named like its skill is a call of that function, and the script is told which one
+        let tool_sub_func = tool_sub_func.or_else(|| (comp_type == "skill").then(|| cluaiz_agents::ToolsEngine::function_named_like_skill(&comp_name)).flatten());
+        // Else the model called the skill itself, whose instructions it has when it is loaded: the user
         // is not asked for it
         if comp_type == "skill" && tool_sub_func.is_none() && super::tool_turns::is_loaded(ctx, &self.tool_turns, session_id.as_deref(), &comp_name) {
             return CallRun::Done(cluaiz_core::prompts::render("tools.guidance_only", &[("tool", &comp_name)]));

@@ -319,6 +319,18 @@ impl ToolsEngine {
         ToolPromptCompiler::resolve_target(fn_name, &active_ids)
     }
 
+    /// The function of a skill's package that is named like the skill itself (`speech` of the skill
+    /// `speech`), as the package writes it
+    pub fn function_named_like_skill(skill: &str) -> Option<String> {
+        let dir = Self::resolve_component_dir("skill", skill)?;
+        let manifest = std::fs::read_to_string(dir.join("package.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok());
+        tool_search::listed_functions("skill", &dir, manifest.as_ref())
+            .iter()
+            .filter_map(|f| f.get("name").and_then(Value::as_str))
+            .find(|name| name.eq_ignore_ascii_case(skill.trim()))
+            .map(str::to_string)
+    }
+
     /// Formats a tool execution output into standard Market ChatML `<tool_response>` block (FR-4)
     pub fn format_tool_response(name: &str, content: &Value) -> String {
         let json_str = serde_json::to_string(content).unwrap_or_else(|_| "{}".to_string());
