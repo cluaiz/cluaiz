@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "One organisation the caller belongs to, with its rules (AGENTS.md)"
+summary: "One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md)"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -31,8 +31,19 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
+      "created": "2026-12-03T10:00:00.000Z",
       "id": "org_acme",
+      "members": [
+        {
+          "name": "Sita",
+          "role": "member",
+          "user": "u_sita"
+        }
+      ],
       "name": "Acme",
+      "owner": "u_owner",
+      "owner_name": "Owner",
+      "personal": false,
       "rules": "Answer in English."
     }
   }
@@ -44,7 +55,7 @@ errors:
 
 # orgs.get
 
-Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). An organisation the caller is not in answers `org_not_found`, so its existence is not told.
+Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner; a user whose record is gone or cannot be read has null. An organisation the caller is not in answers `org_not_found`, so its existence is not told.
 
 Rules come from the configured primary. Files primary reads the native
 `AGENTS.md`; database primary reads its organisation-scoped rule record. An
@@ -66,15 +77,15 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 ## How it works
 
 1. Check that the caller is a member
-2. Read the organisation and its rules (AGENTS.md)
-3. Return both
+2. Read the organisation, the names of its people and its rules (AGENTS.md)
+3. Return them
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Check that the caller is a member"]
-    P0 --> P1["Read the organisation and its rules (AGENTS.md)"]
-    P1 --> P2["Return both"]
+    P0 --> P1["Read the organisation, the names of its people and its rules …"]
+    P1 --> P2["Return them"]
     P2 --> R["JSON-RPC result or error"]
 ```
 
@@ -110,8 +121,19 @@ The result holds what the last step of How it works returns. The example shows t
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
+    "created": "2026-12-03T10:00:00.000Z",
     "id": "org_acme",
+    "members": [
+      {
+        "name": "Sita",
+        "role": "member",
+        "user": "u_sita"
+      }
+    ],
     "name": "Acme",
+    "owner": "u_owner",
+    "owner_name": "Owner",
+    "personal": false,
     "rules": "Answer in English."
   }
 }
@@ -188,7 +210,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Read only. A non-member gets `org_not_found`, the same as for a missing organisation.
+Read only. A non-member gets `org_not_found`, the same as for a missing organisation: names are shown to the people of the organisation only. They are read from the users at each call and not saved in the organisation.
 
 - [`orgs.add_member`](orgs.add_member.md)
 - [`orgs.create`](orgs.create.md)

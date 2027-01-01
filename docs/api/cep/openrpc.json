@@ -9087,12 +9087,14 @@
               "id": "org_acme",
               "members": [
                 {
+                  "name": "Sita",
                   "role": "member",
                   "user": "u_sita"
                 }
               ],
               "name": "Acme",
               "owner": "u_owner",
+              "owner_name": "Owner",
               "personal": false
             }
           }
@@ -9179,12 +9181,14 @@
               "id": "org_acme",
               "members": [
                 {
+                  "name": "Sita",
                   "role": "member",
                   "user": "u_sita"
                 }
               ],
               "name": "Acme",
               "owner": "u_owner",
+              "owner_name": "Owner",
               "personal": false
             }
           }
@@ -9322,8 +9326,19 @@
           "result": {
             "name": "result",
             "value": {
+              "created": "2026-12-03T10:00:00.000Z",
               "id": "org_acme",
+              "members": [
+                {
+                  "name": "Sita",
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
               "name": "Acme",
+              "owner": "u_owner",
+              "owner_name": "Owner",
+              "personal": false,
               "rules": "Answer in English."
             }
           }
@@ -9347,7 +9362,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "One organisation the caller belongs to, with its rules (AGENTS.md)",
+      "summary": "One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9372,12 +9387,14 @@
                   "id": "org_acme",
                   "members": [
                     {
+                      "name": "Sita",
                       "role": "member",
                       "user": "u_sita"
                     }
                   ],
                   "name": "Acme",
                   "owner": "u_owner",
+                  "owner_name": "Owner",
                   "personal": false
                 }
               ]
@@ -9394,7 +9411,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Organisations the caller belongs to",
+      "summary": "Organisations the caller belongs to, with the names of their people",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9441,12 +9458,14 @@
               "id": "org_acme",
               "members": [
                 {
+                  "name": "Sita",
                   "role": "member",
                   "user": "u_sita"
                 }
               ],
               "name": "Acme",
               "owner": "u_owner",
+              "owner_name": "Owner",
               "personal": false
             }
           }
@@ -9537,12 +9556,14 @@
               "id": "org_acme",
               "members": [
                 {
+                  "name": "Sita",
                   "role": "member",
                   "user": "u_sita"
                 }
               ],
               "name": "Acme",
               "owner": "u_owner",
+              "owner_name": "Owner",
               "personal": false
             }
           }

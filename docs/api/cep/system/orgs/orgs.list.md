@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Organisations the caller belongs to"
+summary: "Organisations the caller belongs to, with the names of their people"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -30,12 +30,14 @@ response: |
           "id": "org_acme",
           "members": [
             {
+              "name": "Sita",
               "role": "member",
               "user": "u_sita"
             }
           ],
           "name": "Acme",
           "owner": "u_owner",
+          "owner_name": "Owner",
           "personal": false
         }
       ]
@@ -46,7 +48,7 @@ errors: []
 
 # orgs.list
 
-Lists the organisations the caller owns or is a member of. `personal` marks the caller's own organisation, made with the user.
+Lists the organisations the caller owns or is a member of. `personal` marks the caller's own organisation, made with the user. Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner, as in `orgs.get`.
 
 ## Endpoint, execution and permissions
 
@@ -64,14 +66,16 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 ## How it works
 
 1. Make the caller's user record when it is new
-2. Return every organisation the caller belongs to
+2. Find every organisation the caller belongs to
+3. Return them with the names of their people
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Make the caller's user record when it is new"]
-    P0 --> P1["Return every organisation the caller belongs to"]
-    P1 --> R["JSON-RPC result or error"]
+    P0 --> P1["Find every organisation the caller belongs to"]
+    P1 --> P2["Return them with the names of their people"]
+    P2 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
@@ -106,12 +110,14 @@ The result holds what the last step of How it works returns. The example shows t
         "id": "org_acme",
         "members": [
           {
+            "name": "Sita",
             "role": "member",
             "user": "u_sita"
           }
         ],
         "name": "Acme",
         "owner": "u_owner",
+        "owner_name": "Owner",
         "personal": false
       }
     ]

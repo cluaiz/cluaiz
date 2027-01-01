@@ -47,12 +47,14 @@ response: |
       "id": "org_acme",
       "members": [
         {
+          "name": "Sita",
           "role": "member",
           "user": "u_sita"
         }
       ],
       "name": "Acme",
       "owner": "u_owner",
+      "owner_name": "Owner",
       "personal": false
     }
   }
@@ -67,7 +69,7 @@ errors:
 
 # orgs.add_member
 
-Adds a user to an organisation or changes their role (the owner and admins only). Roles: `admin` manages members and every session of the organisation; `member` opens and writes sessions shared with them or with the organisation; `viewer` opens what is shared with them or with the organisation and writes nothing (a chat or a write method answers `read_only` / needs `write`). The organisation's owner has the role `owner`. The user is made if the Engine does not know them yet. A personal organisation has no other members.
+Adds a user to an organisation or changes their role (the owner and admins only). Roles: `admin` manages members and every session of the organisation; `member` opens and writes sessions shared with them or with the organisation; `viewer` opens what is shared with them or with the organisation and writes nothing (a chat or a write method answers `read_only` / needs `write`). The organisation's owner has the role `owner`. The user is made if the Engine does not know them yet. A personal organisation has no other members. The reply has the `name` of each person, as in `orgs.get`.
 
 ## Endpoint, execution and permissions
 
@@ -141,12 +143,14 @@ The result holds what the last step of How it works returns. The example shows t
     "id": "org_acme",
     "members": [
       {
+        "name": "Sita",
         "role": "member",
         "user": "u_sita"
       }
     ],
     "name": "Acme",
     "owner": "u_owner",
+    "owner_name": "Owner",
     "personal": false
   }
 }

@@ -51,12 +51,14 @@ response: |
       "id": "org_acme",
       "members": [
         {
+          "name": "Sita",
           "role": "member",
           "user": "u_sita"
         }
       ],
       "name": "Acme",
       "owner": "u_owner",
+      "owner_name": "Owner",
       "personal": false
     }
   }
@@ -164,12 +166,14 @@ The result holds what the last step of How it works returns. The example shows t
     "id": "org_acme",
     "members": [
       {
+        "name": "Sita",
         "role": "member",
         "user": "u_sita"
       }
     ],
     "name": "Acme",
     "owner": "u_owner",
+    "owner_name": "Owner",
     "personal": false
   }
 }

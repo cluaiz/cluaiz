@@ -1071,6 +1071,41 @@
   "metadata": true
  },
  {
+  "title": "invites.accept",
+  "description": "Accepts an invitation, once. A caller with a key joins the organisation as the user they are. A person without a key sends the code as the Bearer token: they get a user and an API key, which is in...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.accept.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.cancel",
+  "description": "Ends an open invitation of an organisation (admins): its code stops working at once",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.cancel.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.create",
+  "description": "Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.create.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.list",
+  "description": "The open invitations of an organisation (admins); never a code",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.list.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.show",
+  "description": "What an invitation code is for, before it is accepted: the organisation, the role and the end date",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.show.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.addmember",
   "description": "Adds a user to an organisation, or changes their role (admins)",
   "kind": "docs",
@@ -1093,14 +1128,14 @@
  },
  {
   "title": "orgs.get",
-  "description": "One organisation the caller belongs to, with its rules (AGENTS.md)",
+  "description": "One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md)",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.get.md",
   "metadata": true
  },
  {
   "title": "orgs.list",
-  "description": "Organisations the caller belongs to",
+  "description": "Organisations the caller belongs to, with the names of their people",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.list.md",
   "metadata": true

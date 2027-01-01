@@ -9,6 +9,7 @@ use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -92,10 +93,26 @@ pub(super) fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
     Ok(org)
 }
 
+/// Organisations as their own members see them: each person with the name they have on this Engine. Only for
+/// a caller who belongs to every one of them
+fn orgs_json(orgs: &[Org]) -> Vec<Value> {
+    let mut names: HashMap<String, Option<String>> = HashMap::new();
+    // No name is no reason to keep the organisation back: a user that is gone or cannot be read has null
+    let mut name = |id: &str| names.entry(id.into()).or_insert_with(|| directory::user(id).ok().flatten().map(|user| user.name)).clone();
+    let shown = orgs.iter().map(|org| {
+        let mut value = serde_json::to_value(org).unwrap_or(Value::Null);
+        value["personal"] = json!(org.id == directory::personal_org(&org.owner));
+        value["owner_name"] = json!(name(&org.owner));
+        for (member, shown) in org.members.iter().zip(value["members"].as_array_mut().into_iter().flatten()) {
+            shown["name"] = json!(name(&member.user));
+        }
+        value
+    });
+    shown.collect()
+}
+
 fn org_json(org: &Org) -> Value {
-    let mut value = serde_json::to_value(org).unwrap_or(Value::Null);
-    value["personal"] = json!(org.id == directory::personal_org(&org.owner));
-    value
+    orgs_json(std::slice::from_ref(org)).pop().unwrap_or_default()
 }
 
 pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
@@ -103,7 +120,9 @@ pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, Ce
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
-    let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "members": [{ "user": "u_sita", "role": "member" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
+    let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "owner_name": "Owner", "members": [{ "user": "u_sita", "role": "member", "name": "Sita" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
+    let mut org_with_rules = org_example.clone();
+    org_with_rules["rules"] = json!("Answer in English.");
     registry
         .add(
             "users.me",
@@ -150,21 +169,21 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.list",
-            Meta::new(Scope::Read, "Organisations the caller belongs to").example(json!({}), json!({ "orgs": [org_example.clone()] })),
+            Meta::new(Scope::Read, "Organisations the caller belongs to, with the names of their people").example(json!({}), json!({ "orgs": [org_example.clone()] })),
             |_: CallCtx, call: Call, _: Empty| async move {
                 let user = user_of(&call);
                 blocking(move || {
                     directory::ensure_user(&user).map_err(failed)?;
-                    Ok(json!({ "orgs": directory::orgs_of(&user).map_err(failed)?.iter().map(org_json).collect::<Vec<_>>() }))
+                    Ok(json!({ "orgs": orgs_json(&directory::orgs_of(&user).map_err(failed)?) }))
                 })
                 .await
             },
         )
         .add(
             "orgs.get",
-            Meta::new(Scope::Read, "One organisation the caller belongs to, with its rules (AGENTS.md)")
+            Meta::new(Scope::Read, "One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md)")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
-                .example(json!({ "org_id": "org_acme" }), json!({ "id": "org_acme", "name": "Acme", "rules": "Answer in English." })),
+                .example(json!({ "org_id": "org_acme" }), org_with_rules),
             |_: CallCtx, call: Call, p: OrgId| async move {
                 let user = user_of(&call);
                 blocking(move || {
