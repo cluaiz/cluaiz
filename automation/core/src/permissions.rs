@@ -5,8 +5,8 @@ use serde_json::{json, Map, Value};
 
 pub const SCOPE_ORDER: [&str; 3] = ["read", "write", "exec"];
 
-/// Methods an automation never calls: an automation does not change its own rules, mint tokens or run programs
-pub const NOT_CALLABLE: [&str; 11] = [
+/// Methods an automation never calls: an automation does not change its own rules, make keys or invitations or run programs
+pub const NOT_CALLABLE: [&str; 12] = [
     "automations.save",
     "automations.draft",
     "automations.fix",
@@ -14,6 +14,7 @@ pub const NOT_CALLABLE: [&str; 11] = [
     "automations.enable",
     "automations.disable",
     "tokens.*",
+    "invites.*",
     "system.exec",
     "config.set",
     "approvals.approve",
@@ -249,7 +250,7 @@ mod tests {
         assert!(allows_model(&p, Some("myapi/llama")) && !allows_model(&p, None));
         assert!(allows_scope(&p, "read") && allows_scope(&p, "write") && !allows_scope(&p, "exec"));
         assert!(allows_folder(&p, "~/Notes/a.md") && allows_folder(&p, "~/Notes") && !allows_folder(&p, "~/NotesOld/a"));
-        assert!(not_callable("tokens.create") && not_callable("automations.save") && !not_callable("automations.run"));
+        assert!(not_callable("tokens.create") && not_callable("invites.create") && not_callable("automations.save") && !not_callable("automations.run"));
     }
 
     #[test]

@@ -16,6 +16,7 @@ pub mod context;
 pub mod embeddings;
 pub mod fs;
 mod fs_picker;
+pub mod invites;
 pub mod kv;
 pub mod memory;
 pub mod sessions;
@@ -50,6 +51,7 @@ pub fn registry() -> Registry<CallCtx> {
     context::register(&mut registry);
     embeddings::register(&mut registry);
     fs::register(&mut registry);
+    invites::register(&mut registry);
     kv::register(&mut registry);
     memory::register(&mut registry);
     sessions::register(&mut registry);

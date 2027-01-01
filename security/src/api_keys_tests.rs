@@ -11,7 +11,7 @@ fn now() -> DateTime<Utc> {
 
 fn auth(keys: &[&str], storage: KeyStorage) -> ApiAuth {
     let tokens = keys.iter().enumerate().map(|(i, k)| ApiToken::new(&format!("key{}", i + 1), k, storage, now())).collect();
-    ApiAuth { required: false, tokens }
+    ApiAuth { tokens, ..Default::default() }
 }
 
 #[test]

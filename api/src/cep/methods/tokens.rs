@@ -165,7 +165,7 @@ async fn user_for(wanted: Option<String>, name: &str, auth: &ApiAuth) -> Result<
     found.ok_or_else(|| bad("`user` is the user of another key or an id of users.list, and not the owner"))
 }
 
-fn save_error(e: impl std::fmt::Display) -> CepError {
+pub(super) fn save_error(e: impl std::fmt::Display) -> CepError {
     CepError::unavailable("settings_not_saved", format!("permission.json could not be saved: {e}"))
 }
 
@@ -207,7 +207,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "token": "sk-cluaiz-1f0c…", "name": "ci-bot", "user": "u_3f9ac01d5e7b2468", "tokens": [shown()], "api_auth_required": false, "key_storage": "hash" }),
             ),
             |ctx: CallCtx, _: Call, p: Create| async move {
-                let mut schema = ctx.state.permission_schema.read().await.clone();
+                // Held to the end: two changes at once would lose one of them
+                let mut held = ctx.state.permission_schema.write().await;
+                let mut schema = held.clone();
                 let settings = Settings::current().auth;
                 if schema.api_auth.tokens.len() >= settings.max_api_keys {
                     return Err(CepError::conflict("token_limit", format!("At most {} API keys (setting auth.max_api_keys); revoke one first", settings.max_api_keys)));
@@ -226,7 +228,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 reply["token"] = json!(token);
                 reply["user"] = json!(user);
                 reply["name"] = json!(name);
-                *ctx.state.permission_schema.write().await = schema;
+                *held = schema;
                 Ok(reply)
             },
         )
@@ -262,7 +264,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(json!({ "token": "ci-bot" }), json!({ "token": "sk-cluaiz-77e2…", "name": "ci-bot", "tokens": [shown()], "api_auth_required": false, "key_storage": "hash" })),
             |ctx: CallCtx, _: Call, p: Rotate| async move {
                 let target = target_of(p.index, p.token)?;
-                let mut schema = ctx.state.permission_schema.read().await.clone();
+                // Held to the end: two changes at once would lose one of them
+                let mut held = ctx.state.permission_schema.write().await;
+                let mut schema = held.clone();
                 let pos = schema.api_auth.position(&target).map_err(|e| CepError::not_found("token_not_found", e))?;
                 let now = chrono::Utc::now();
                 let old = schema.api_auth.tokens[pos].clone();
@@ -291,7 +295,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let mut reply = keys(&schema.api_auth);
                 reply["token"] = json!(token);
                 reply["name"] = json!(old.name);
-                *ctx.state.permission_schema.write().await = schema;
+                *held = schema;
                 Ok(reply)
             },
         )
@@ -307,12 +311,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(json!({ "index": 1 }), json!({ "revoked": "ci-bot", "tokens": [], "api_auth_required": true, "key_storage": "hash" })),
             |ctx: CallCtx, _: Call, p: Target| async move {
                 let target = target_of(p.index, p.token)?;
-                let mut schema = ctx.state.permission_schema.read().await.clone();
+                // Held to the end: two changes at once would lose one of them
+                let mut held = ctx.state.permission_schema.write().await;
+                let mut schema = held.clone();
                 let revoked = schema.api_auth.remove_token(&target).map_err(|e| CepError::not_found("token_not_found", e))?;
                 schema.save().map_err(save_error)?;
                 let mut reply = keys(&schema.api_auth);
                 reply["revoked"] = json!(revoked.name);
-                *ctx.state.permission_schema.write().await = schema;
+                *held = schema;
                 Ok(reply)
             },
         );

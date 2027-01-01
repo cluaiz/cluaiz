@@ -69,12 +69,12 @@ struct MemberParams {
     role: Option<String>,
 }
 
-fn failed(e: impl std::fmt::Display) -> CepError {
+pub(super) fn failed(e: impl std::fmt::Display) -> CepError {
     tracing::warn!("⚠️ [Orgs] {}", e);
     CepError::internal("organisation store")
 }
 
-fn not_found(id: &str) -> CepError {
+pub(super) fn not_found(id: &str) -> CepError {
     CepError::not_found("org_not_found", format!("No organisation '{id}'"))
 }
 
@@ -84,7 +84,7 @@ fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
 }
 
 /// The organisation if the caller is one of its admins
-fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
+pub(super) fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
     let org = member_org(user, id)?;
     if !org.is_admin(user) {
         return Err(CepError::forbidden("org_admin"));
@@ -98,7 +98,7 @@ fn org_json(org: &Org) -> Value {
     value
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
+pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
     tokio::task::spawn_blocking(f).await.map_err(|_| CepError::internal("organisations"))?
 }
 
@@ -296,17 +296,26 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32003, "forbidden", "The caller is not an admin of the organisation")
                 .error(-32602, "invalid_params", "A personal organisation is not deleted")
                 .example(json!({ "org_id": "org_acme" }), json!({ "id": "org_acme", "deleting_after": "2027-01-02T10:00:00.000Z" })),
-            |_: CallCtx, call: Call, p: OrgId| async move {
+            |ctx: CallCtx, call: Call, p: OrgId| async move {
                 let user = user_of(&call);
-                blocking(move || {
+                // Held to the end, so that no invitation is made or accepted in between
+                let mut held = ctx.state.permission_schema.write().await;
+                let id = blocking(move || {
                     let org = admin_org(&user, &p.org_id)?;
                     if org.id == directory::personal_org(&org.owner) {
                         return Err(CepError::invalid_params("A personal organisation is not deleted", Vec::new(), None));
                     }
-                    let org = directory::mark_deleting(&org.id).map_err(failed)?;
-                    Ok(org_json(&org))
+                    Ok(org.id)
                 })
-                .await
+                .await?;
+                // An invitation left here would open a later organisation with the same id
+                if held.api_auth.invites.iter().any(|invite| invite.org == id) {
+                    let mut schema = held.clone();
+                    schema.api_auth.invites.retain(|invite| invite.org != id);
+                    schema.save().map_err(super::tokens::save_error)?;
+                    *held = schema;
+                }
+                blocking(move || Ok(org_json(&directory::mark_deleting(&id).map_err(failed)?))).await
             },
         );
 }

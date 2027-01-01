@@ -1292,6 +1292,31 @@
             "file_path": "docs/api/cep/system/storage/storage.usage.md"
           },
           {
+            "slug": "cep-invites-accept",
+            "title": "invites.accept",
+            "file_path": "docs/api/cep/system/invites/invites.accept.md"
+          },
+          {
+            "slug": "cep-invites-cancel",
+            "title": "invites.cancel",
+            "file_path": "docs/api/cep/system/invites/invites.cancel.md"
+          },
+          {
+            "slug": "cep-invites-create",
+            "title": "invites.create",
+            "file_path": "docs/api/cep/system/invites/invites.create.md"
+          },
+          {
+            "slug": "cep-invites-list",
+            "title": "invites.list",
+            "file_path": "docs/api/cep/system/invites/invites.list.md"
+          },
+          {
+            "slug": "cep-invites-show",
+            "title": "invites.show",
+            "file_path": "docs/api/cep/system/invites/invites.show.md"
+          },
+          {
             "slug": "cep-tokens-create",
             "title": "tokens.create",
             "file_path": "docs/api/cep/system/tokens/tokens.create.md"

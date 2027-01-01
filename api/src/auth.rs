@@ -23,6 +23,9 @@ pub enum Caller {
     Token(KeyCaller),
     /// A user signed in by OpenID Connect (`auth_oidc`): their memory user id
     Oidc(String),
+    /// A person who holds an open invitation and no key yet: the invitation's id. They are no user, and
+    /// reach nothing but `invites.show` and `invites.accept`
+    Invited(String),
 }
 
 /// A request signed in with an API key: the key's name, its user and what it may call
@@ -62,6 +65,15 @@ impl Caller {
                 on_denied: cluaiz_cep::OnDenied::Error,
                 owner: false,
             },
+            Caller::Invited(invite) => cluaiz_cep::Principal {
+                groups: Some(vec!["invites".into()]),
+                id: format!("invite:{invite}"),
+                user: self.user(),
+                scopes: vec![cluaiz_cep::Scope::Read, cluaiz_cep::Scope::Write],
+                roots: None,
+                on_denied: cluaiz_cep::OnDenied::Error,
+                owner: false,
+            },
             Caller::Oidc(user) => cluaiz_cep::Principal {
                 groups: None,
                 id: format!("oidc:{}", user.trim_start_matches("u_oidc_")),
@@ -80,6 +92,8 @@ impl Caller {
             Caller::Owner => cluaiz_agents::memory::directory::LOCAL_USER.to_string(),
             Caller::Token(key) => key.user.clone(),
             Caller::Oidc(user) => user.clone(),
+            // Not a valid user id, so nothing can be made or found for it
+            Caller::Invited(_) => String::new(),
         }
     }
 }
@@ -194,7 +208,18 @@ pub async fn auth_middleware(
                     window = guard::check_key(&settings, &client, key)?;
                     (true, Caller::Token(KeyCaller::of(key)))
                 }
-                None => (false, Caller::Owner),
+                None => match schema.api_auth.open_invite(token, chrono::Utc::now()) {
+                    // The OpenAI style routes know no method groups, so the code is good at CEP only
+                    Some(_) if !matches!(req.uri().path(), "/v1/cep" | "/health") => {
+                        client.log(&settings, "invite", "invite_denied");
+                        return Err(guard::refuse(StatusCode::FORBIDDEN, "invitation", "This is an invitation code. Accept it with invites.accept to get a key"));
+                    }
+                    Some(invite) => {
+                        client.log(&settings, "invite", "ok");
+                        (true, Caller::Invited(invite.id.clone()))
+                    }
+                    None => (false, Caller::Owner),
+                },
             },
             None => (false, Caller::Owner),
         };

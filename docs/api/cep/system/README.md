@@ -10,6 +10,11 @@
 | [`activity.rebuild`](./activity/activity.rebuild.md) | admin | sync | Makes every month's totals and the overview again from the day files |
 | [`config.get`](./config/config.get.md) | read | sync | The saved settings: one section, or all of them |
 | [`config.set`](./config/config.set.md) | write | sync | Changes the given fields of one settings section; answers with the section as saved |
+| [`invites.accept`](./invites/invites.accept.md) | write | sync | Accepts an invitation, once. A caller with a key joins the organisation as the user they are. A person without a key sends the code as the Bearer token: they get a user and an API key, which is in this reply |
+| [`invites.cancel`](./invites/invites.cancel.md) | write | sync | Ends an open invitation of an organisation (admins): its code stops working at once |
+| [`invites.create`](./invites/invites.create.md) | write | sync | Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet |
+| [`invites.list`](./invites/invites.list.md) | read | sync | The open invitations of an organisation (admins); never a code |
+| [`invites.show`](./invites/invites.show.md) | read | sync | What an invitation code is for, before it is accepted: the organisation, the role and the end date |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
 | [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
 | [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay |

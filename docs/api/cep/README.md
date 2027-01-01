@@ -31,7 +31,7 @@ flowchart LR
     HTTP --> Engine["CEP engine: parse, principal, scope"]
     FFI --> Engine
     MCP --> Engine
-    Engine --> Registry["Method registry (206 methods)"]
+    Engine --> Registry["Method registry (211 methods)"]
     Registry -->|"sync"| Result["result"]
     Registry -->|"task"| Tasks["tasks.get / tasks.result"]
     Registry -->|"outside roots, system.exec"| Approvals["approvals.approve"]
@@ -53,7 +53,7 @@ Every method has its own page, grouped like the App's API sidebar:
 | Agents, MCP & Tools | `agents`, `tools`, `approvals`, `work` | [agents-tools/](agents-tools/README.md) |
 | Filesystem & Workspace | `fs`, `workspace`, `projects`, `artifacts`, `web` | [filesystem/](filesystem/README.md) |
 | Models & Engine Vault | `models`, `providers` | [models/](models/README.md) |
-| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `security`, `users`, `orgs`, `activity`, `usage`, `tasks`, `rpc` | [system/](system/README.md) |
+| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `security`, `users`, `orgs`, `invites`, `activity`, `usage`, `tasks`, `rpc` | [system/](system/README.md) |
 | Automation | `automations` | [automation methods](../../automation/methods/README.md) |
 
 The machine-readable list of every method is [openrpc.json](openrpc.json), the same document `rpc.discover` returns.
@@ -211,7 +211,7 @@ console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 })
 ### Changes from 0.2.0 to the beta freeze
 
 Version 1 is frozen from the beta on. These are all the changes to methods between the `v0.2.0` tag and
-the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (206 methods).
+the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (211 methods).
 
 | In 0.2.0 | Now |
 |---|---|
@@ -222,7 +222,7 @@ the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the
 | `kv.delete` param `chat_id` | `kv.delete` param `session_id` (required) |
 | `chat.import_app` | removed; sessions are imported with `sessions.import` |
 
-The method groups added since 0.2.0: `activity.*`, `agents.*`, `artifacts.*`, `automations.*`, `embeddings.*`, `orgs.*`,
+The method groups added since 0.2.0: `activity.*`, `agents.*`, `artifacts.*`, `automations.*`, `embeddings.*`, `invites.*`, `orgs.*`,
 `projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, `voice.*`, `work.*`, the rest of
 `sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `system.terminal_input`, `storage.usage`, `tokens.rotate` and `tokens.show`. Their pages are
 listed in [the method list](#the-methods).

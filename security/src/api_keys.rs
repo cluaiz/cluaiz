@@ -178,14 +178,17 @@ pub struct ApiAuth {
     pub required: bool,
     #[serde(default)]
     pub tokens: Vec<ApiToken>,
+    /// Open invitations to organisations (`invites.*`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub invites: Vec<crate::invites::Invite>,
 }
 
 impl ApiAuth {
     /// The login switch and the keys as `config.get` shows them: the stored record without the key
-    /// and without its hash
+    /// and without its hash. Invitations are shown by `invites.list` only
     pub fn shown(&self) -> Self {
         let hide = |key: &ApiToken| ApiToken { token: None, hash: None, hint: key.shown_hint(), ..key.clone() };
-        Self { required: self.required, tokens: self.tokens.iter().map(hide).collect() }
+        Self { required: self.required, tokens: self.tokens.iter().map(hide).collect(), invites: Vec::new() }
     }
 
     /// Reads the switch from an `api_auth` settings patch. Keys are made, replaced and removed only by

@@ -792,7 +792,7 @@
  },
  {
   "title": "projects.list",
-  "description": "The caller's projects and those of its organisations, newest change first",
+  "description": "The caller's projects and those opened to them, newest change first",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.list.md",
   "metadata": true
@@ -820,7 +820,7 @@
  },
  {
   "title": "projects.update",
-  "description": "Renames a project or changes the app's fields; names the revision it read",
+  "description": "Renames a project, changes the app's fields or who may open it; names the revision it read",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.update.md",
   "metadata": true

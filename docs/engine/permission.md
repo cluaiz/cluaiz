@@ -103,6 +103,7 @@ make it with `tokens.create`.
 | `auth.access_log` | `denials` | `denials`, `all` or `off`: what goes into `access.jsonl` in the Cluaiz home |
 | `auth.alert_bad_keys_per_minute` | `10` | Wrong keys from one address in one minute that raise a `bad_key_burst` alert |
 | `auth.alert_expiry_days` | `7` | A key used within this many days of its expiry raises an `expires_soon` alert |
+| `auth.invite_days` | `7` | Days an invitation to an organisation is good for when `invites.create` names no other number (1 to 365) |
 | `auth.app_access` | `true` | Off: requests whose `Origin` is the App's window (`tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`) get HTTP 403 `app_access_off` |
 
 Per key (`tokens.create`):
@@ -125,6 +126,14 @@ backup path. Delete that backup when you no longer need it: it holds the plain k
 `hash` to `plain` cannot bring keys back, because a hash cannot be turned into a key: hashed keys stay hashed
 and keep working, and new or rotated keys are stored plain. A lost hashed key is replaced with
 `tokens.rotate`, the way GitHub, Stripe and OpenAI handle lost keys.
+
+**Invitations.** An organisation's admin invites a person with [`invites.create`](../api/cep/system/invites/invites.create.md)
+and gives them the code (`inv-cluaiz-…`). The code works once and ends after `auth.invite_days`. A person who has a
+key accepts it with [`invites.accept`](../api/cep/system/invites/invites.accept.md) and joins as the user they are. A
+person without a key sends the code as the Bearer token of the same call and gets a user and an API key; only the
+Engine's owner makes invitations that do this. Until it is accepted, a code opens `invites.show` and `invites.accept`
+and nothing else: any other method is `forbidden`, any other route answers HTTP 403 `invitation`. `permission.json`
+keeps only the SHA-256 of a code.
 
 **Request limits.** The limits use fixed windows counted from the Unix epoch: a window of 3600 seconds runs
 from one full hour to the next. The reset time is therefore exact and the same for every client. Up to twice

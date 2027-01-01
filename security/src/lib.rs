@@ -7,6 +7,7 @@ pub mod alerts;
 pub mod api_keys;
 pub mod key_usage;
 pub mod rate_limit;
+pub mod invites;
 pub mod permission_schema;
 pub mod audit;
 

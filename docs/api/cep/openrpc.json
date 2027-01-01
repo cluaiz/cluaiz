@@ -6968,6 +6968,496 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "invite_not_found"
+          },
+          "message": "The code is wrong, used, cancelled or has ended, or the one who made it is no longer an admin"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "already_member"
+          },
+          "message": "The caller is in the organisation already; the invitation stays open"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "sign_in_first"
+          },
+          "message": "Only a person who already has a key can accept this invitation; it stays open"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "token_limit"
+          },
+          "message": "The Engine has no free API key (`auth.max_api_keys`); the invitation stays open"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "No `code` was sent, or a new person has no name"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_not_saved"
+          },
+          "message": "permission.json could not be written"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "Sita"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "key_name": "sita",
+              "org_id": "org_acme",
+              "org_name": "Acme",
+              "role": "member",
+              "token": "sk-cluaiz-1f0c…",
+              "user": "u_3f9ac01d5e7b2468"
+            }
+          }
+        }
+      ],
+      "name": "invites.accept",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "code",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The invitation code. Left out when the code is the Bearer token of the call",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The name of a new person, at most 100 characters. Default: the name in the invitation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Accepts an invitation, once. A caller with a key joins the organisation as the user they are. A person without a key sends the code as the Bearer token: they get a user and an API key, which is in this reply",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "invite_not_found"
+          },
+          "message": "The organisation has no open invitation with this id"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_not_saved"
+          },
+          "message": "permission.json could not be written"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "invite_id",
+              "value": "inv_5c0e7a91b2d4"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "cancelled": "inv_5c0e7a91b2d4"
+            }
+          }
+        }
+      ],
+      "name": "invites.cancel",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "invite_id",
+          "required": true,
+          "schema": {
+            "description": "The invitation's `id` in `invites.list`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Ends an open invitation of an organisation (admins): its code stops working at once",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "invite_limit"
+          },
+          "message": "The organisation has 100 open invitations: cancel one first"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "org_deleting"
+          },
+          "message": "The organisation is marked for deletion"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The role, name or number of days is not valid, or the organisation is a personal one"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_not_saved"
+          },
+          "message": "permission.json could not be written"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "role",
+              "value": "member"
+            },
+            {
+              "name": "name",
+              "value": "Sita"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "code": "inv-cluaiz-1f0c…9a1f",
+              "created_at": "2027-01-01T10:00:00+00:00",
+              "created_by": "u_owner",
+              "expires_at": "2027-01-08T10:00:00+00:00",
+              "hint": "inv-cluaiz-…9a1f",
+              "id": "inv_5c0e7a91b2d4",
+              "keys_left": 3,
+              "name": "Sita",
+              "new_user": true,
+              "org_id": "org_acme",
+              "role": "member"
+            }
+          }
+        }
+      ],
+      "name": "invites.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "expires_in_days",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Days until the invitation ends, 1 to 365. Default: the setting `auth.invite_days` (7)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The person's name, at most 100 characters; they may change it when they accept",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`admin`, `member` or `viewer` (default member)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "invites": [
+                {
+                  "created_at": "2027-01-01T10:00:00+00:00",
+                  "created_by": "u_owner",
+                  "expires_at": "2027-01-08T10:00:00+00:00",
+                  "hint": "inv-cluaiz-…9a1f",
+                  "id": "inv_5c0e7a91b2d4",
+                  "name": "Sita",
+                  "new_user": true,
+                  "org_id": "org_acme",
+                  "role": "member"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "invites.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The open invitations of an organisation (admins); never a code",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "invite_not_found"
+          },
+          "message": "The code is wrong, used, cancelled or has ended, or the one who made it is no longer an admin"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "No `code` was sent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "code",
+              "value": "inv-cluaiz-1f0c…9a1f"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "expires_at": "2027-01-08T10:00:00+00:00",
+              "name": "Sita",
+              "new_user": true,
+              "org_id": "org_acme",
+              "org_name": "Acme",
+              "role": "member"
+            }
+          }
+        }
+      ],
+      "name": "invites.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "code",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The invitation code. Left out when the code is the Bearer token of the call",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "What an invitation code is for, before it is accepted: the organisation, the role and the end date",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -9399,7 +9889,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The caller's projects and those of its organisations, newest change first",
+      "summary": "The caller's projects and those opened to them, newest change first",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9609,7 +10099,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The caller only reads the project (`data.needs: \"write\"`)"
+          "message": "The caller only reads the project (`data.needs: \"write\"`), or is neither its owner nor an admin and names `share` or `members` (`org_admin`)"
         }
       ],
       "examples": [
@@ -9659,6 +10149,21 @@
           }
         },
         {
+          "name": "members",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The user ids it is opened to with `members`, replaced whole; only people of its organisation",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "name",
           "required": false,
           "schema": {
@@ -9679,6 +10184,18 @@
             "minimum": 0,
             "type": "integer"
           }
+        },
+        {
+          "name": "share",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Who may open it besides its owner and the admins of its organisation: `owner` (nobody, the\ndefault), `members` (those in `members`) or `org` (everybody in the organisation)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       ],
       "result": {
@@ -9687,7 +10204,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Renames a project or changes the app's fields; names the revision it read",
+      "summary": "Renames a project, changes the app's fields or who may open it; names the revision it read",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

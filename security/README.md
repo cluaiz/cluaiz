@@ -41,7 +41,8 @@ Two copies of the settings exist at run time:
 | `get_active_{chat,embedding,vision,audio}_model()` | fn | The model ID of a slot (`chat_slot`, `embed_slot`, ...), else the older `chat_models` / `vector_models` field |
 | `set_active_{chat,embedding}_model(id)` | fn | Loads, sets slot and old field, saves |
 | `ApiToken` (`api_keys.rs`) | struct | One key: `name`, then `token` (stored plain) or `hash` (SHA-256 hex) with `hint` (`sk-cluaiz-…abcd`), `created_at`, `expires_at`, `sources` (`any` / `loopback`), `scopes`, `groups`, `rate_limits`. `new(name, key, storage, now)`, `is_expired`, `hash_in_place`, `public` (the `tokens.list` view: never the key or its hash) |
-| `ApiAuth` (`api_keys.rs`) | struct | `required` (default `false`) and `tokens`; `generate_token`, `add`, `next_name` (`key<N>`), `find` (compares every key in constant time), `name_of`, `hash_all`, `position` / `remove_token` (position, name, key or hint) |
+| `Invite` (`invites.rs`) | struct | One open invitation to an organisation: `id`, `hash` (SHA-256 hex of the code), `hint`, `org`, `role`, `name`, `created_by`, `new_user` (a person without a key may accept it), `created_at`, `expires_at`. `public` is the `invites.list` view; `ApiAuth::open_invite` finds one by its code, in constant time; `ApiAuth::name_for` makes a key name from a person's name |
+| `ApiAuth` (`api_keys.rs`) | struct | `required` (default `false`), `tokens` and `invites`; `generate_token`, `add`, `next_name` (`key<N>`), `find` (compares every key in constant time), `name_of`, `hash_all`, `position` / `remove_token` (position, name, key or hint) |
 | `Limiter` (`rate_limit.rs`) | struct | "At most N per window" counters per caller, several windows at once; `take`, `blocked`, `peek` with exact `reset_at` |
 | `AccessLog` (`access_log.rs`) | struct | `access.jsonl`: `record`, `query` (filters), `summary`, `seen_ips`; rotated like the audit file |
 | `Alerts` (`alerts.rs`) | struct | `security-alerts.json` (newest 500): `raise` (also the event `security.alert_raised`; no repeat within 10 minutes), `list`, `mark_read` |
@@ -110,6 +111,12 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
   - **Why `find` compares every key:** stopping at the first match would make the time depend on the
     position of the matching key.
   - **Why a broken `expires_at` counts as expired:** a hand-edited date must never make a key live forever.
+- `src/invites.rs`
+  - **Why beside the keys and not in the organisation's record:** an accepted invitation becomes a key, and both
+    are then one save of one file; a crash in between cannot leave a used code open with its key made.
+  - **Why only the hash of a code is kept, whatever `auth.key_storage` says:** a code is given to one person once
+    and never has to be shown again.
+  - **Why an own prefix (`inv-cluaiz-`):** a person sees that it is not a key. The check does not depend on it.
 - `src/rate_limit.rs`
   - **Fixed windows from the Unix epoch** (window `k*w .. (k+1)*w`): the reset time is exact and the same
     for every client, and the state is one counter per key and window. Not chosen: a token bucket (its
@@ -156,6 +163,7 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `api_keys::tests::the_public_view_never_holds_the_key_or_its_hash` | the `tokens.list` view of plain and hashed keys holds neither | same |
 | `api_keys::tests::keys_are_found_by_position_name_key_or_hint` | position from 1, name, full key, `sk-****1111`, `sk-cluaiz-…2222`; short or shared hints refused | same |
 | `api_keys::tests::names_are_checked` | used or invalid names refused | same |
+| `invites::tests::*` | a code opens only its own invitation until it ends, is not a key and is in no saved or shown text; a key name made from a person's name is valid and free | same |
 | `api_keys::tests::sanitize_drops_records_without_a_usable_key` | short plain keys and non-hex hashes are dropped | same |
 | `rate_limit::tests::a_fixed_window_refuses_past_the_limit_and_names_the_exact_reset` | 3 per 60 s: the 4th at second 1010 is refused with reset 1020 and Retry-After 10; the next window starts empty; callers are separate | same |
 | `rate_limit::tests::several_limits_apply_at_once_and_a_refusal_counts_nothing` | per minute and per day together; a refused request counts nothing; 100 per 7 days resets at 604800 | same |

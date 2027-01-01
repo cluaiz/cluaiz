@@ -32,6 +32,7 @@ Authorization: Bearer <TOKEN>
 1. **Configured API Key (`sk-cluaiz-...`):** Created with `cluaiz token` or in the App's Settings; saved in `permission.json`.
 2. **Local Session Token:** Automatically generated on boot and stored in `~/.cluaiz/session.token` with restricted (`0600`) POSIX permissions.
 3. **OpenID Connect token:** with `auth.oidc` set (`config.set` section `auth`: `issuer` (https), `audience`, optional `role_claim`, `jwks_cache_seconds` default 3600), a JWT that the issuer signed (RS256, checked against the keys its `/.well-known/openid-configuration` names) with that audience, not expired, is the user `u_oidc_<hash of sub>`. The App or a proxy signs the user in and sends the token; the Engine has no login page. Off while `issuer` is empty.
+4. **Invitation code (`inv-cluaiz-...`):** made with [`invites.create`](./cep/system/invites/invites.create.md). It opens only `invites.show` and `invites.accept` at `/v1/cep`, once; accepting it gives a person their own API key.
 
 API keys a user may hold are limited by `auth.max_api_keys` (default 5). Roles inside an organisation (`orgs.add_member`): `owner`, `admin`, `member`, `viewer` (reads what is shared, writes nothing).
 
@@ -103,7 +104,7 @@ Invoke-RestMethod "$base/v1/embeddings" -Method Post -Headers $headers `
   * [Agents, MCP & Tools](./cep/agents-tools/README.md): `tools.*`, `agents.*`, `work.*`, `approvals.*`
   * [Filesystem & Workspace](./cep/filesystem/README.md): `fs.*`, `workspace.*`, `projects.*`, `artifacts.*`, `web.*`
   * [Models & Engine Vault](./cep/models/README.md): `models.*`, `providers.*`
-  * [System & Infrastructure](./cep/system/README.md): `system.*`, `config.*`, `storage.*`, `tokens.*`, `security.*`, `users.*`, `orgs.*`, `activity.*`, `usage.get`, `tasks.*`, `rpc.discover`
+  * [System & Infrastructure](./cep/system/README.md): `system.*`, `config.*`, `storage.*`, `tokens.*`, `security.*`, `users.*`, `orgs.*`, `invites.*`, `activity.*`, `usage.get`, `tasks.*`, `rpc.discover`
   * [Automation](../automation/methods/README.md): `automations.*`
 * [openrpc.json](./cep/openrpc.json): every method, machine-readable.
 
