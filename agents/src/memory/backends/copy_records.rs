@@ -13,11 +13,11 @@ use serde_json::{json, Value};
 pub type Row = (String, String, String);
 
 /// Kinds whose native files have a snapshot and a merge function.
-const NATIVE: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "prompt"];
+const NATIVE: &[&str] = &["user", "user_picture", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "prompt"];
 
 fn native_rows(kind: &str) -> Result<Vec<Row>> {
     Ok(match kind {
-        "user" | "org" | "org_rules" => directory::native_records(kind)?,
+        "user" | "user_picture" | "org" | "org_rules" => directory::native_records(kind)?,
         "agent" => agents::native_records()?,
         "project" => crate::workspace::projects::Projects::shared().native_records()?,
         "activity" => activity::native_snapshot()?.into_iter().map(|line| {
@@ -41,7 +41,7 @@ fn native_rows(kind: &str) -> Result<Vec<Row>> {
 /// `sequence` is the copied `note_sequence` row, merged together with the notes.
 fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
     match kind {
-        "user" | "org" | "org_rules" => for (id, org, body) in rows { directory::merge_native(kind, id, org, body)? },
+        "user" | "user_picture" | "org" | "org_rules" => for (id, org, body) in rows { directory::merge_native(kind, id, org, body)? },
         "agent" => for (id, org, body) in rows { agents::merge_native(id, org, body)? },
         "project" => for (id, org, body) in rows { crate::workspace::projects::Projects::shared().merge_native(id, org, body)?; },
         "activity" => activity::merge_native(&rows.iter().map(|row| Ok(serde_json::from_str(&row.2)?)).collect::<Result<Vec<Value>>>()?)?,

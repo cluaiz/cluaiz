@@ -139,8 +139,8 @@ file. The explicit storage-copy step owns moving existing data.
 
 `backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
 `storage.switch_primary` run after the sessions. Between two database stores every kind in
-`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, nine
-record kinds (user, org, org_rules, activity, note, note_sequence, agent,
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, ten
+record kinds (user, user_picture, org, org_rules, activity, note, note_sequence, agent,
 project, prompt) go through their `native_records` / `native_snapshot` and `merge_native`
 functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
 home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); copying another organisation's prompts to this home stops the copy, and a history stamp must be letters, digits, `.` or `_`.
@@ -257,6 +257,7 @@ replicas and failed-enqueue retry are detailed in
           session.json, events.jsonl, ledger.jsonl, kv/    its own conversation, same files as a chat
           agents/<child>/          an agent of that agent (nested), same files again
   users/<user-id>/user.json        one user
+  users/<user-id>/picture.txt      their picture as a data URL
   orgs/<org-id>/org.json           one organisation and its settings (+ AGENTS.md, its instructions)
   activity/<yyyy-mm>/<date>.jsonl  one line per action; month.json and overview.json are totals
   notes/notes.jsonl                facts and preferences that outlive a chat
@@ -373,6 +374,7 @@ Details are in `backends/` under [Files](#files).
 | `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
+| `directory_picture.rs` | the name and picture a user gives themselves. The picture is a data URL in a record of its own (`user_picture`): `user.json` is read at every access check and stays small, and a blob belongs to a chat with that chat's rights. `User::picture` is its version (a hash) and says whether there is one. `may_see_picture`: the user, and the people of an organisation the user owns or is in `joined` for. Tests: `test_directory_picture.rs` |
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `role` is the one access rule for sessions, projects, runs, sources, artifacts and connections; `may_open` / `may_write` / `may_manage` ask it with a header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner`. `update_user` changes one user under a lock, and a new user is made under the same lock, so first requests that come together lose nothing. `User::joined` names the organisations of others the user came into by their own act (`invites.accept`, `users.switch`) or by the Engine's owner; anybody can add anybody to an organisation of their own, so being a member alone says nothing about the user's wish. `remove_org` takes the id out again, as a later organisation may get it. Tests: `test_directory_joined.rs` |
 | `backup.rs` | `create` (one zip of `memory/` and `config/` with a `backup.json` manifest; saved KV only when asked) and `restore` (what the home held moves to `<part>.before-restore-<time>` first); CEP `system.backup`, CLI `cluaiz restore`. Test: `a_backup_restores_every_file_and_moves_the_old_home_aside` |
 | `activity.rs` | `usage(from, to, org, user)`: model calls per user and model for `usage.get`; one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |

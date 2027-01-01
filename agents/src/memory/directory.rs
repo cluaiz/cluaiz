@@ -2,7 +2,8 @@
 //!
 //! ```text
 //! <CLUAIZ_HOME>/memory/
-//!   users/<user id>/user.json          id, name, created, active_org, joined
+//!   users/<user id>/user.json          id, name, created, active_org, picture (its version), joined
+//!   users/<user id>/picture.txt        the picture as a data URL
 //!   users/<user id>/memory/            the user's own notes
 //!   orgs/<org id>/org.json             id, name, owner, members (user + role), created, deleting_after
 //!   orgs/<org id>/AGENTS.md            rules for everything in the organisation
@@ -33,6 +34,10 @@ static ORG_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Taken after `ORG_FILES` where both are held
 static USER_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+#[path = "directory_picture.rs"]
+mod picture;
+pub use picture::{change_profile, may_see_picture, picture, shows_picture};
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
     pub id: String,
@@ -44,8 +49,11 @@ pub struct User {
     /// personal organisation
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_org: Option<String>,
-    /// Organisations of others the user came into by their own act or by the Engine's owner. One that only
-    /// added the user is not here
+    /// Changes with every new picture; None: no picture. The picture itself is a record of its own
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
+    /// Organisations of others the user came into by their own act or by the Engine's owner. Their people see the
+    /// user's picture ([`shows_picture`]); one that only added the user is not here
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub joined: Vec<String>,
     /// Fields of a later version, kept as they are
@@ -299,9 +307,10 @@ pub fn save_org(org: &Org) -> Result<()> {
 /// Explicit native-file records for offline copy; ignores configured primary and replicas.
 /// All other writers, including other processes, must be stopped by the caller.
 pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
-    anyhow::ensure!(matches!(kind, "user" | "org" | "org_rules"), "Not a directory record kind");
+    anyhow::ensure!(matches!(kind, "user" | "user_picture" | "org" | "org_rules"), "Not a directory record kind");
+    let of_user = kind.starts_with("user");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
-    let dir = if kind == "user" { users_dir() } else { orgs_dir() };
+    let dir = if of_user { users_dir() } else { orgs_dir() };
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -313,13 +322,13 @@ pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
         if !entry.file_type()?.is_dir() { continue; }
         let id = entry.file_name().into_string().map_err(|_| anyhow::anyhow!("Invalid native directory id"))?;
         anyhow::ensure!(valid_id(&id), "Invalid native directory id");
-        let metadata = entry.path().join(if kind == "user" { "user.json" } else { "org.json" });
+        let metadata = entry.path().join(if of_user { "user.json" } else { "org.json" });
         let body = match std::fs::read_to_string(metadata) {
             Ok(body) => body,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => return Err(error.into()),
         };
-        let org = if kind == "user" {
+        let org = if of_user {
             anyhow::ensure!(serde_json::from_str::<User>(&body)?.id == id, "Native user identity mismatch");
             personal_org(&id)
         } else {
@@ -332,6 +341,9 @@ pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
                 Err(error) => return Err(error.into()),
             }
+        } else if kind == picture::KIND {
+            let Some(text) = picture::native(&id)? else { continue };
+            text
         } else { body };
         anyhow::ensure!(kind != "org_rules" || body.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
         rows.push((id, org, body));
@@ -341,7 +353,7 @@ pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
 }
 
 /// Imports one native record without routing, replica writes or implicit migration.
-/// Requires idle writers; the matching metadata must be copied before organisation rules.
+/// Requires idle writers; the matching metadata must be copied before pictures and organisation rules.
 pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
     anyhow::ensure!(valid_id(id), "Invalid native directory id");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
@@ -349,6 +361,11 @@ pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
         "user" => {
             anyhow::ensure!(serde_json::from_str::<User>(body)?.id == id && org == personal_org(id), "Native user identity mismatch");
             write_native_json(&users_dir().join(id).join("user.json"), body)?;
+        }
+        picture::KIND => {
+            let metadata: User = serde_json::from_slice(&std::fs::read(users_dir().join(id).join("user.json"))?)?;
+            anyhow::ensure!(metadata.id == id && org == personal_org(id), "Native user identity mismatch");
+            picture::write_native(id, body)?;
         }
         "org" => {
             anyhow::ensure!(serde_json::from_str::<Org>(body)?.id == id && org == id, "Native organisation identity mismatch");
@@ -731,6 +748,10 @@ mod rules_primary_tests;
 #[cfg(test)]
 #[path = "test_directory_joined.rs"]
 mod joined_tests;
+
+#[cfg(test)]
+#[path = "test_directory_picture.rs"]
+mod picture_tests;
 
 #[cfg(test)]
 #[path = "test_directory_copy.rs"]
