@@ -418,6 +418,15 @@ pub fn role(thing: &Thing, caller: &str) -> Result<Option<String>> {
     Ok(if lost { local() } else { None })
 }
 
+/// Whether `user` is in the organisation `org`, in any role. One that is gone, or whose record cannot be
+/// read, has nobody in it; an error says that the store is away
+pub fn in_org(org: &str, user: &str) -> Result<bool> {
+    match self::org(org) {
+        Err(error) if super::unreadable::is(&error) => Ok(false),
+        found => Ok(found?.is_some_and(|org| org.role_of(user).is_some())),
+    }
+}
+
 /// Whether `caller` is the owner or an admin of the organisation `org`
 pub fn manages(org: &str, caller: &str) -> Result<bool> {
     let role = role(&Thing { owner: None, org: org.into(), share: None, members: &[] }, caller)?;

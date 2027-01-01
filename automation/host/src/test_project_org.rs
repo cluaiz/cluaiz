@@ -50,6 +50,8 @@ async fn a_run_is_only_for_those_who_may_open_its_project() -> Result<()> {
     let (mine, anns) = (make(directory::LOCAL_USER, "Mine").await?, make("u_ann", "Secret plan").await?);
     call("u_ann", "users.switch", json!({ "org_id": "org_team" })).await?;
     let teams = make("u_ann", "Teams").await?;
+    assert!(call("u_bob", "automations.list", json!({ "project": teams })).await.is_err(), "closed until it is opened");
+    call("u_ann", "projects.update", json!({ "id": teams, "revision": 1, "share": "org" })).await?;
     let service = service::get(&state);
     for (run, project) in [("run_aaaa0001", &mine), ("run_aaaa0002", &anns), ("run_aaaa0003", &teams)] {
         let store = service.store_at(project)?;
@@ -95,6 +97,7 @@ async fn a_run_is_of_who_saved_the_automation_and_names_who_started_it() -> Resu
     };
     call("u_ann", "users.switch", json!({ "org_id": "org_team" })).await?;
     let project = call("u_ann", "projects.create", json!({ "name": "Teams" })).await?["id"].as_str().context("project")?.to_string();
+    call("u_ann", "projects.update", json!({ "id": project, "revision": 1, "share": "org" })).await?;
     let automation = json!({ "automation": "cluaiz.automation/1", "name": "daily", "on": [{ "schedule": "0 9 * * *" }], "steps": [{ "set": { "value": 2 } }] });
     let saved = call("u_ann", "automations.save", json!({ "project": project, "automation": automation, "permissions_confirmed": true })).await?;
     assert_eq!(saved["automation"]["made_by"], "u_ann", "{saved}");

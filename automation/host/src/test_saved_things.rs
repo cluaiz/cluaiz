@@ -90,6 +90,7 @@ impl Things {
 
         it.call(&ann, "users.switch", json!({ "org_id": it.org })).await?;
         it.project = text(&it.call(&ann, "projects.create", json!({ "name": "Plan" })).await?, "id")?;
+        it.call(&ann, "projects.update", json!({ "id": it.project, "revision": 1, "share": "org" })).await?;
         it.chat = text(&it.call(&ann, "sessions.create", json!({ "title": "Prices", "project_id": it.project, "share": "org" })).await?, "id")?;
         for (user, says) in [(&ann, "The price is 12"), (&bob, "The price is 14")] {
             store_for(&it.chat).append(&it.chat, vec![NewEvent::new("message", json!({ "role": "user", "text": says, "author": { "user": user } }))])?;

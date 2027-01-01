@@ -224,6 +224,7 @@ fn an_item_is_only_for_its_owner() -> Result<()> {
         directory::save_org(&personal)?;
         w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
         let project = w.ok(OWNER, "projects.create", json!({ "name": "Launch" })).await?["id"].as_str().context("project")?.to_string();
+        w.ok(OWNER, "projects.update", json!({ "id": project, "revision": 1, "share": "org" })).await?;
         let start = w.ok(OWNER, "system.events", json!({ "limit": 1 })).await?["latest_seq"].clone();
 
         // Everybody saves into the shared project, and has what is their own
@@ -299,6 +300,7 @@ fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": "u_token_ann", "role": "member" })).await?;
         w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
         let project = w.ok(OWNER, "projects.create", json!({ "name": "Launch" })).await?["id"].as_str().context("project")?.to_string();
+        w.ok(OWNER, "projects.update", json!({ "id": project, "revision": 1, "share": "org" })).await?;
         let chat = w.chat("ann", Some(&project)).await?;
         let id = w.page("ann", &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
         let kept = record(&id)?;

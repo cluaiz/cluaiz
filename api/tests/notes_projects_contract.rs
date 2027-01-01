@@ -122,7 +122,8 @@ fn a_project_is_for_its_owner_and_organisation() -> Result<()> {
         }
         w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
         let team = w.ok(OWNER, "projects.create", json!({ "name": "Team plan" })).await?;
-        let (team, revision) = (id(&team)?, team["revision"].clone());
+        let team = id(&team)?;
+        let revision = w.ok(OWNER, "projects.update", json!({ "id": team, "revision": 1, "share": "org" })).await?["revision"].clone();
         assert_eq!(listed("bob").await?, ["Team plan"]);
         let rename = |who: &'static str| w.reply(who, "projects.update", json!({ "id": team, "revision": revision, "name": "Team plan 2" }));
         assert_eq!(rename("bob").await?["error"]["data"]["type"], "forbidden");
@@ -138,6 +139,57 @@ fn a_project_is_for_its_owner_and_organisation() -> Result<()> {
             assert_eq!(w.ok(who, "projects.groups", json!({})).await?["groups"], groups, "{who}");
         }
         Ok(())
+    })
+}
+
+/// In an organisation a project is closed until it is opened, to the people listed or to everybody
+#[test]
+fn a_project_of_an_organisation_is_closed_until_it_is_opened() -> Result<()> {
+    isolated("a_project_of_an_organisation_is_closed_until_it_is_opened", |w| async move {
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        for who in [ANN, BOB] {
+            w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who })).await?;
+        }
+        // Ann, a plain member, makes it; the head of the organisation always reaches it
+        w.ok("ann", "users.switch", json!({ "org_id": "org_team" })).await?;
+        let made = w.ok("ann", "projects.create", json!({ "name": "Client A" })).await?;
+        assert_eq!(made["share"], "owner", "{made}");
+        let project = id(&made)?;
+        let change = |who: &'static str, revision: u64, mut with: Value| {
+            (with["id"], with["revision"]) = (json!(project), json!(revision));
+            w.reply(who, "projects.update", with)
+        };
+        let closed = || async {
+            assert_eq!(w.ok("bob", "projects.list", json!({})).await?["projects"], json!([]));
+            for (method, params) in [("projects.get", json!({ "id": project })), ("projects.open", json!({ "id": project })), ("sessions.create", json!({ "project_id": project })), ("projects.update", json!({ "id": project, "revision": 1, "share": "org" }))] {
+                assert_eq!(w.no("bob", method, params).await?, "project_not_found", "{method}");
+            }
+            anyhow::Ok(())
+        };
+        closed().await?;
+        assert_eq!(w.ok(OWNER, "projects.get", json!({ "id": project })).await?["name"], "Client A");
+
+        // Opened to Bob: he works in it, and does not decide who else may
+        let opened = change("ann", 1, json!({ "share": "members", "members": [BOB] })).await?["result"].clone();
+        assert_eq!((&opened["share"], &opened["members"]), (&json!("members"), &json!([BOB])), "{opened}");
+        assert_eq!(change("bob", 2, json!({ "name": "Client A 2" })).await?["result"]["name"], "Client A 2");
+        for with in [json!({ "share": "org" }), json!({ "members": [] })] {
+            assert_eq!(change("bob", 3, with).await?["error"]["data"]["type"], "forbidden");
+        }
+        // Only people of the organisation are listed, and a wrong word changes nothing
+        for with in [json!({ "members": ["u_stranger"] }), json!({ "share": "everyone" })] {
+            assert_eq!(change("ann", 3, with).await?["error"]["data"]["type"], "invalid_params");
+        }
+        assert_eq!(w.ok("bob", "projects.get", json!({ "id": project })).await?["revision"], 3);
+
+        // Out of the organisation he loses it at once, though he is still listed
+        w.ok(OWNER, "orgs.remove_member", json!({ "org_id": "org_team", "user_id": BOB })).await?;
+        closed().await?;
+        // Back in it: closed again for everybody
+        w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB })).await?;
+        assert_eq!(w.ok("bob", "projects.get", json!({ "id": project })).await?["name"], "Client A 2");
+        change("ann", 3, json!({ "share": "owner" })).await?;
+        closed().await
     })
 }
 

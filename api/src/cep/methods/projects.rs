@@ -7,7 +7,7 @@
 use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
 use cluaiz_agents::memory::{directory, unreadable};
-use cluaiz_agents::workspace::projects::{Found, Projects};
+use cluaiz_agents::workspace::projects::{Change, Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -50,6 +50,13 @@ struct Update {
     #[serde(default, deserialize_with = "some")]
     #[schemars(with = "Option<Value>")]
     app: Option<Option<Value>>,
+    /// Who may open it besides its owner and the admins of its organisation: `owner` (nobody, the
+    /// default), `members` (those in `members`) or `org` (everybody in the organisation)
+    #[serde(default)]
+    share: Option<String>,
+    /// The user ids it is opened to with `members`, replaced whole; only people of its organisation
+    #[serde(default)]
+    members: Option<Vec<String>>,
 }
 
 fn some<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
@@ -75,6 +82,7 @@ fn project_json(found: &Found) -> Value {
     let mut value = serde_json::to_value(found).unwrap_or(Value::Null);
     value["folder"] = json!(roots::display(&found.folder));
     value["work_dir"] = json!(roots::display(&found.work_dir));
+    value["share"] = json!(found.project.share.as_deref().unwrap_or("owner"));
     value
 }
 
@@ -117,7 +125,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "projects.list",
-            Meta::new(Scope::Read, "The caller's projects and those of its organisations, newest change first").example(
+            Meta::new(Scope::Read, "The caller's projects and those opened to them, newest change first").example(
                 json!({}),
                 json!({ "projects": [{ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/office-report", "work_dir": "C:/Users/me/.cluaiz/workspace/office-report", "revision": 1 }] }),
             ),
@@ -183,18 +191,23 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "projects.update",
-            Meta::new(Scope::Write, "Renames a project or changes the app's fields; names the revision it read")
+            Meta::new(Scope::Write, "Renames a project, changes the app's fields or who may open it; names the revision it read")
                 .error(-32004, "project_not_found", "No project with this id")
                 .error(-32005, "stale_revision", "The project changed since it was read")
-                .error(-32002, "forbidden", "The caller only reads the project (`data.needs: \"write\"`)")
+                .error(-32002, "forbidden", "The caller only reads the project (`data.needs: \"write\"`), or is neither its owner nor an admin and names `share` or `members` (`org_admin`)")
                 .example(json!({ "id": "office-report-a1b2c3", "revision": 1, "name": "Yearly report" }), json!({ "id": "office-report-a1b2c3", "name": "Yearly report", "revision": 2 })),
             |_: CallCtx, call: Call, p: Update| async move {
                 let user = user_of(&call);
                 blocking(move || {
-                    if open(&p.id, &user)?.1 == "viewer" {
+                    let role = open(&p.id, &user)?.1;
+                    if role == "viewer" {
                         return Err(CepError::forbidden("write"));
                     }
-                    Projects::shared().update(&p.id, p.revision, p.name.as_deref(), p.app).map(|f| project_json(&f)).map_err(failure)
+                    if (p.share.is_some() || p.members.is_some()) && !matches!(role.as_str(), "owner" | "admin") {
+                        return Err(CepError::forbidden("org_admin"));
+                    }
+                    let change = Change { name: p.name, app: p.app, share: p.share, members: p.members };
+                    Projects::shared().change(&p.id, p.revision, change).map(|f| project_json(&f)).map_err(failure)
                 })
                 .await
             },

@@ -44,6 +44,13 @@ pub struct Project {
     pub owner: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub org_id: Option<String>,
+    /// Who else of its organisation may open it, besides its owner and the admins: `members` (those
+    /// listed) or `org` (everybody in it). None: nobody
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share: Option<String>,
+    /// The people it is opened to with `members`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
     /// When it was last opened (IDE recent folders)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<String>,
@@ -69,10 +76,25 @@ impl Project {
         self.org_id.clone().unwrap_or_else(|| directory::personal_org(self.owner()))
     }
 
-    /// The role `user` has in it (`directory::role`): a project is for every member of its organisation
+    /// The role `user` has in it (`directory::role`). Being listed counts only while in the organisation:
+    /// who leaves it loses the project at once, without a change to the list
     pub fn role(&self, user: &str) -> Result<Option<String>> {
-        directory::role(&directory::Thing { owner: Some(self.owner()), org: self.org(), share: Some("org"), members: &[] }, user)
+        let org = self.org();
+        let listed = self.share.as_deref() == Some("members") && self.owner() != user && self.members.iter().any(|member| member == user);
+        let share = if listed && !directory::in_org(&org, user)? { None } else { self.share.as_deref() };
+        directory::role(&directory::Thing { owner: Some(self.owner()), org, share, members: &self.members }, user)
     }
+}
+
+/// What to change in a project; None keeps it
+#[derive(Debug, Clone, Default)]
+pub struct Change {
+    pub name: Option<String>,
+    pub app: Option<Option<Value>>,
+    /// `owner`, `members` or `org` (`Project::share`)
+    pub share: Option<String>,
+    /// The whole list for `members`
+    pub members: Option<Vec<String>>,
 }
 
 /// A project with where it is on disk
@@ -343,7 +365,7 @@ impl Projects {
         std::fs::create_dir_all(&self.root)?;
         let folder = self.free_folder(&kebab(&name));
         std::fs::create_dir_all(&folder)?;
-        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
+        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, share: None, members: Vec::new(), opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Self::read(&folder)?.context("project written")
     }
@@ -372,22 +394,41 @@ impl Projects {
         let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
         Self::read(&folder)?;
-        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
+        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, share: None, members: Vec::new(), opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Ok((Self::read(&folder)?.context("project written")?, true))
     }
 
-    /// Changes a project. `revision` must be the one the caller read; a stale change is refused.
-    /// A new name renames a dedicated project's folder.
+    /// Changes its name or the app's fields (`change`)
     pub fn update(&self, id: &str, revision: u64, name: Option<&str>, app: Option<Option<Value>>) -> Result<Found> {
+        self.change(id, revision, Change { name: name.map(str::to_string), app, ..Default::default() })
+    }
+
+    /// Changes a project. `revision` must be the one the caller read; a stale change is refused.
+    /// A new name renames a dedicated project's folder. Only people of its organisation can be listed.
+    pub fn change(&self, id: &str, revision: u64, change: Change) -> Result<Found> {
+        let Change { name, app, share, members } = change;
         let _guard = lock();
         let found = self.get_inner(id)?.context("project_not_found")?;
         anyhow::ensure!(found.project.revision == revision, "stale: the project changed since it was read (revision {} now)", found.project.revision);
         let mut project = found.project.clone();
         let next_revision = project.revision.checked_add(1).context("Project revision exhausted")?;
         let mut folder = found.folder.clone();
+        if let Some(share) = share {
+            anyhow::ensure!(matches!(share.as_str(), "owner" | "members" | "org"), "`share` is owner, members or org");
+            project.share = (share != "owner").then_some(share);
+        }
+        if let Some(mut members) = members {
+            members.sort();
+            members.dedup();
+            let org = project.org();
+            for member in &members {
+                anyhow::ensure!(directory::in_org(&org, member)?, "'{member}' is not in the organisation of this project");
+            }
+            project.members = members;
+        }
         if let Some(name) = name {
-            let name = check_name(name)?;
+            let name = check_name(&name)?;
             if project.kind == "dedicated" && kebab(&name) != kebab(&project.name) {
                 let target = self.free_folder(&kebab(&name));
                 if folder.exists() { std::fs::rename(&folder, &target).context("The project folder could not be renamed (a file in it may be open)")?; }
@@ -404,11 +445,13 @@ impl Projects {
         Self::read(&folder)?.context("project written")
     }
 
-    /// Puts the project into another organisation, which its owner is in. The lock is held.
+    /// Puts the project into another organisation, which its owner is in; the people it was opened to are
+    /// of the one it leaves. The lock is held.
     pub(super) fn move_to(&self, id: &str, org: &str) -> Result<()> {
         let found = self.get_inner(id)?.context("project_not_found")?;
         let mut project = found.project;
         project.org_id = Some(org.into());
+        (project.share, project.members) = (None, Vec::new());
         project.revision = project.revision.checked_add(1).context("Project revision exhausted")?;
         Self::write(&found.folder, &project)
     }
