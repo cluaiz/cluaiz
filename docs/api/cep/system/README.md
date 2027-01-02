@@ -15,6 +15,16 @@
 | [`invites.create`](./invites/invites.create.md) | write | sync | Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet |
 | [`invites.list`](./invites/invites.list.md) | read | sync | The open invitations of an organisation (admins); never a code |
 | [`invites.show`](./invites/invites.show.md) | read | sync | What an invitation code is for, before it is accepted: the organisation, the role and the end date |
+| [`lock.add`](./lock/lock.add.md) | write | sync | Locks a chat or project of the caller, or an organisation for the caller alone, at once. Nobody opens, reads, renames or deletes a locked chat or project, by the API, an AI tool or an automation either |
+| [`lock.change`](./lock/lock.change.md) | write | sync | A new PIN or pattern, with the one until now or with the recovery code. What is locked stays locked and keeps its content. After the recovery code there is a new code |
+| [`lock.check`](./lock/lock.check.md) | write | sync | Whether the PIN is right; opens nothing (the locked App asks) |
+| [`lock.close`](./lock/lock.close.md) | write | sync | Closes what the caller has opened: one thing, or all of them |
+| [`lock.delete`](./lock/lock.delete.md) | write | sync | Takes the lock off a thing for good |
+| [`lock.open`](./lock/lock.open.md) | write | sync | Opens a locked thing for the caller until they did not use it for `open_minutes`, called `lock.close`, or the Engine started again |
+| [`lock.set_up`](./lock/lock.set_up.md) | write | sync | The first PIN or pattern of the caller, for everything they lock. The recovery code in the reply is shown this once |
+| [`lock.settings`](./lock/lock.settings.md) | write | sync | Whether the App asks for the PIN at its start, and after how many minutes without use an open thing is locked again |
+| [`lock.status`](./lock/lock.status.md) | read | sync | Whether the caller has a PIN or pattern, and what they have locked with it; never the PIN |
+| [`lock.turn_off`](./lock/lock.turn_off.md) | write | sync | Ends the caller's PIN and takes the lock off everything they locked |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
 | [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
 | [`orgs.create_team`](./orgs/orgs.create_team.md) | write | sync | Makes a team in an organisation (admins). Its projects are open to everybody in it, and so is a chat with the team's id in its `members` |
@@ -22,7 +32,7 @@
 | [`orgs.delete_team`](./orgs/orgs.delete_team.md) | write | sync | Deletes a team (admins). Its users, projects and chats stay in the organisation; its own rules, skills and notes go with it. What was open through the team is closed to its users, unless it is open to them in another way |
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md) |
 | [`orgs.leave`](./orgs/orgs.leave.md) | write | sync | The caller leaves an organisation and its teams. Their own chats and projects stay theirs; what others shared there is closed to them |
-| [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to, with the names of their people |
+| [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to, with the names of their people. One the caller has locked has `locked` and no people, teams or text (`lock.open`) |
 | [`orgs.picture`](./orgs/orgs.picture.md) | read | sync | The logo or the banner of an organisation the caller belongs to; `orgs.update` sets them |
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere |
 | [`orgs.restore`](./orgs/orgs.restore.md) | write | sync | Takes back `orgs.delete` before its date (admins): the organisation is used again as before. Invitations that were open at the deletion stay ended |

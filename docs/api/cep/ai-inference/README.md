@@ -49,7 +49,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`sessions.import`](./sessions/sessions.import.md) | write | sync | Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over |
 | [`sessions.index`](./sessions/sessions.index.md) | read | sync | A session's cards (one per visible message, no text), episodes, tasks and graph |
 | [`sessions.item`](./sessions/sessions.item.md) | read | sync | The exact message behind a reference (m:<position>) |
-| [`sessions.list`](./sessions/sessions.list.md) | read | sync | Stored sessions (their headers), most recently updated first |
+| [`sessions.list`](./sessions/sessions.list.md) | read | sync | Stored sessions (their headers), most recently updated first. One that is locked now has no title of its own but `locked` and `locked_by` (`lock.open`) |
 | [`sessions.messages`](./sessions/sessions.messages.md) | read | sync | The app's messages of a session (newest version of each), oldest first; pages count from the end |
 | [`sessions.page`](./sessions/sessions.page.md) | read | sync | A page of a session's events from the end, oldest first within the page |
 | [`sessions.put_blob`](./sessions/sessions.put_blob.md) | write | sync | Stores bytes for a session (an attachment) by content; the same bytes are stored once |

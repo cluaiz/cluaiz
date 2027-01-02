@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it"
+summary: "The caller's projects and those opened to them, newest change first. One that is locked now has no name or folder but `locked` and `locked_by` (`lock.open`). `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it"
 scope: "read"
 execution: "sync"
 mcp: true

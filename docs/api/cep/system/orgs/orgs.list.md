@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Organisations the caller belongs to, with the names of their people"
+summary: "Organisations the caller belongs to, with the names of their people. One the caller has locked has `locked` and no people, teams or text (`lock.open`)"
 scope: "read"
 execution: "sync"
 mcp: true

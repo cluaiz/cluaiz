@@ -1387,6 +1387,56 @@
             "file_path": "docs/api/cep/system/rpc/rpc.discover.md"
           },
           {
+            "slug": "cep-lock-add",
+            "title": "lock.add",
+            "file_path": "docs/api/cep/system/lock/lock.add.md"
+          },
+          {
+            "slug": "cep-lock-change",
+            "title": "lock.change",
+            "file_path": "docs/api/cep/system/lock/lock.change.md"
+          },
+          {
+            "slug": "cep-lock-check",
+            "title": "lock.check",
+            "file_path": "docs/api/cep/system/lock/lock.check.md"
+          },
+          {
+            "slug": "cep-lock-close",
+            "title": "lock.close",
+            "file_path": "docs/api/cep/system/lock/lock.close.md"
+          },
+          {
+            "slug": "cep-lock-delete",
+            "title": "lock.delete",
+            "file_path": "docs/api/cep/system/lock/lock.delete.md"
+          },
+          {
+            "slug": "cep-lock-open",
+            "title": "lock.open",
+            "file_path": "docs/api/cep/system/lock/lock.open.md"
+          },
+          {
+            "slug": "cep-lock-set-up",
+            "title": "lock.set_up",
+            "file_path": "docs/api/cep/system/lock/lock.set_up.md"
+          },
+          {
+            "slug": "cep-lock-settings",
+            "title": "lock.settings",
+            "file_path": "docs/api/cep/system/lock/lock.settings.md"
+          },
+          {
+            "slug": "cep-lock-status",
+            "title": "lock.status",
+            "file_path": "docs/api/cep/system/lock/lock.status.md"
+          },
+          {
+            "slug": "cep-lock-turn-off",
+            "title": "lock.turn_off",
+            "file_path": "docs/api/cep/system/lock/lock.turn_off.md"
+          },
+          {
             "slug": "cep-orgs-add-member",
             "title": "orgs.add_member",
             "file_path": "docs/api/cep/system/orgs/orgs.add_member.md"

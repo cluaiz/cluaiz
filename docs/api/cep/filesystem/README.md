@@ -24,7 +24,7 @@
 | [`projects.get`](./projects/projects.get.md) | read | sync | One project by id |
 | [`projects.groups`](./projects/projects.groups.md) | read | sync | The caller's groups of the Work page |
 | [`projects.link`](./projects/projects.link.md) | write | sync | A folder as a project: the project that already has it, else a new linked project |
-| [`projects.list`](./projects/projects.list.md) | read | sync | The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it |
+| [`projects.list`](./projects/projects.list.md) | read | sync | The caller's projects and those opened to them, newest change first. One that is locked now has no name or folder but `locked` and `locked_by` (`lock.open`). `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it |
 | [`projects.open`](./projects/projects.open.md) | write | sync | Records that a project was opened (the IDE's recent folders) and returns it |
 | [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the caller's groups of the Work page (the whole list) |
 | [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |

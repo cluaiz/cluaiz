@@ -7635,6 +7635,790 @@
     {
       "errors": [
         {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet: `lock.set_up`"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "thing_not_found"
+          },
+          "message": "No such chat, project or organisation for the caller"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "Only the owner of a chat or project locks it (`data.needs: \"owner\"`)"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Personal is not locked as an organisation; the App has its own lock (`lock.settings`)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "thing",
+              "value": "project:prj_9d41f0a7c3be2586"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "locked": true,
+              "thing": "project:prj_9d41f0a7c3be2586"
+            }
+          }
+        }
+      ],
+      "name": "lock.add",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "thing",
+          "required": true,
+          "schema": {
+            "description": "`chat:<session id>`, `project:<id>` or `org:<id>`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Locks a chat or project of the caller, or an organisation for the caller alone, at once. Nobody opens, reads, renames or deletes a locked chat or project, by the API, an AI tool or an automation either",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Send `secret` or `recovery_code`, not both; or the new one has the wrong form"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "kind",
+              "value": "pattern"
+            },
+            {
+              "name": "new_secret",
+              "value": "14789"
+            },
+            {
+              "name": "recovery_code",
+              "value": "7KQM-2FXD-PA9R-WT4H"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "changed": true,
+              "recovery_code": "M3VC-8HTE-XJ6Y-RB2N"
+            }
+          }
+        }
+      ],
+      "name": "lock.change",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "description": "`pin` or `pattern`, for the new one",
+            "enum": [
+              "pin",
+              "pattern"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "name": "new_secret",
+          "required": true,
+          "schema": {
+            "description": "The new PIN or pattern",
+            "type": "string"
+          }
+        },
+        {
+          "name": "recovery_code",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "In place of `secret`: the recovery code from `lock.set_up`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "secret",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The PIN or pattern until now",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A new PIN or pattern, with the one until now or with the recovery code. What is locked stays locked and keeps its content. After the recovery code there is a new code",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "secret",
+              "value": "4821"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "right": true
+            }
+          }
+        }
+      ],
+      "name": "lock.check",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN or pattern",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Whether the PIN is right; opens nothing (the locked App asks)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "closed": true
+            }
+          }
+        }
+      ],
+      "name": "lock.close",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "thing",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`chat:<session id>`, `project:<id>` or `org:<id>`; everything the caller has open when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Closes what the caller has opened: one thing, or all of them",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "not_locked"
+          },
+          "message": "The caller has not locked it"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "thing",
+              "value": "project:prj_9d41f0a7c3be2586"
+            },
+            {
+              "name": "secret",
+              "value": "4821"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "locked": false,
+              "thing": "project:prj_9d41f0a7c3be2586"
+            }
+          }
+        }
+      ],
+      "name": "lock.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN or pattern",
+            "type": "string"
+          }
+        },
+        {
+          "name": "thing",
+          "required": true,
+          "schema": {
+            "description": "`chat:<session id>`, `project:<id>` or `org:<id>`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes the lock off a thing for good",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "not_locked"
+          },
+          "message": "The caller has not locked it"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "thing",
+              "value": "chat:s_20270102_101500_k3p9"
+            },
+            {
+              "name": "secret",
+              "value": "4821"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "open_minutes": 15,
+              "thing": "chat:s_20270102_101500_k3p9"
+            }
+          }
+        }
+      ],
+      "name": "lock.open",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN or pattern",
+            "type": "string"
+          }
+        },
+        {
+          "name": "thing",
+          "required": true,
+          "schema": {
+            "description": "`chat:<session id>`, `project:<id>` or `org:<id>`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Opens a locked thing for the caller until they did not use it for `open_minutes`, called `lock.close`, or the Engine started again",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32005,
+          "data": {
+            "type": "pin_exists"
+          },
+          "message": "There is one already: `lock.change`"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Not 4 to 12 digits, or not 4 to 9 different dots"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "kind",
+              "value": "pin"
+            },
+            {
+              "name": "secret",
+              "value": "4821"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "recovery_code": "7KQM-2FXD-PA9R-WT4H"
+            }
+          }
+        }
+      ],
+      "name": "lock.set_up",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "description": "`pin` or `pattern`",
+            "enum": [
+              "pin",
+              "pattern"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN (4 to 12 digits), or the dots of the pattern in their order (4 to 9 different digits 1 to 9)",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The first PIN or pattern of the caller, for everything they lock. The recovery code in the reply is shown this once",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "secret",
+              "value": "4821"
+            },
+            {
+              "name": "app",
+              "value": true
+            },
+            {
+              "name": "open_minutes",
+              "value": 30
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "saved": true
+            }
+          }
+        }
+      ],
+      "name": "lock.settings",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Whether the App asks for it at its start",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "open_minutes",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Minutes without use until an open thing is locked again (1 to 1440, at first 15)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN or pattern",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Whether the App asks for the PIN at its start, and after how many minutes without use an open thing is locked again",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "app": false,
+              "kind": "pin",
+              "open_minutes": 15,
+              "things": [
+                {
+                  "open": false,
+                  "since": "2027-01-02T10:20:00.000Z",
+                  "thing": "chat:s_20270102_101500_k3p9"
+                }
+              ],
+              "wait_seconds": 0
+            }
+          }
+        }
+      ],
+      "name": "lock.status",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Whether the caller has a PIN or pattern, and what they have locked with it; never the PIN",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "wrong_pin"
+          },
+          "message": "The PIN or pattern is wrong; `data.tries_left` before a wait"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "pin_wait"
+          },
+          "message": "Too many wrong tries: nothing is looked at for `data.wait_seconds` (30 s after the fifth, then 1, 5, 15 and 60 minutes)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "no_pin"
+          },
+          "message": "The caller has no PIN yet"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "secret",
+              "value": "4821"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "turned_off": true
+            }
+          }
+        }
+      ],
+      "name": "lock.turn_off",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The PIN or pattern",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Ends the caller's PIN and takes the lock off everything they locked",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32004,
           "data": {
             "type": "model_not_found"
@@ -9823,7 +10607,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Organisations the caller belongs to, with the names of their people",
+      "summary": "Organisations the caller belongs to, with the names of their people. One the caller has locked has `locked` and no people, teams or text (`lock.open`)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10792,7 +11576,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it",
+      "summary": "The caller's projects and those opened to them, newest change first. One that is locked now has no name or folder but `locked` and `locked_by` (`lock.open`). `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -13351,7 +14135,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Stored sessions (their headers), most recently updated first",
+      "summary": "Stored sessions (their headers), most recently updated first. One that is locked now has no title of its own but `locked` and `locked_by` (`lock.open`)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

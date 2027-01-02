@@ -53,7 +53,7 @@ Every method has its own page, grouped like the App's API sidebar:
 | Agents, MCP & Tools | `agents`, `tools`, `approvals`, `work` | [agents-tools/](agents-tools/README.md) |
 | Filesystem & Workspace | `fs`, `workspace`, `projects`, `artifacts`, `web` | [filesystem/](filesystem/README.md) |
 | Models & Engine Vault | `models`, `providers` | [models/](models/README.md) |
-| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `security`, `users`, `orgs`, `invites`, `activity`, `usage`, `tasks`, `rpc` | [system/](system/README.md) |
+| System & Infrastructure | `system`, `config`, `storage`, `tokens`, `security`, `users`, `lock`, `orgs`, `invites`, `activity`, `usage`, `tasks`, `rpc` | [system/](system/README.md) |
 | Automation | `automations` | [automation methods](../../automation/methods/README.md) |
 
 The machine-readable list of every method is [openrpc.json](openrpc.json), the same document `rpc.discover` returns.
@@ -222,7 +222,7 @@ the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the
 | `kv.delete` param `chat_id` | `kv.delete` param `session_id` (required) |
 | `chat.import_app` | removed; sessions are imported with `sessions.import` |
 
-The method groups added since 0.2.0: `activity.*`, `agents.*`, `artifacts.*`, `automations.*`, `embeddings.*`, `invites.*`, `orgs.*`,
+The method groups added since 0.2.0: `activity.*`, `agents.*`, `artifacts.*`, `automations.*`, `embeddings.*`, `invites.*`, `lock.*`, `orgs.*`,
 `projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, `voice.*`, `work.*`, the rest of
 `sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `system.terminal_input`, `storage.usage`, `tokens.rotate` and `tokens.show`. Their pages are
 listed in [the method list](#the-methods).

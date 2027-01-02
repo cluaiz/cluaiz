@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "sessions"
-summary: "Stored sessions (their headers), most recently updated first"
+summary: "Stored sessions (their headers), most recently updated first. One that is locked now has no title of its own but `locked` and `locked_by` (`lock.open`)"
 scope: "read"
 execution: "sync"
 mcp: true

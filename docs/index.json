@@ -519,7 +519,7 @@
  },
  {
   "title": "sessions.list",
-  "description": "Stored sessions (their headers), most recently updated first",
+  "description": "Stored sessions (their headers), most recently updated first. One that is locked now has no title of its own but locked and lockedby (lock.open)",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/sessions/sessions.list.md",
   "metadata": true
@@ -792,7 +792,7 @@
  },
  {
   "title": "projects.list",
-  "description": "The caller's projects and those opened to them, newest change first. homes: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a...",
+  "description": "The caller's projects and those opened to them, newest change first. One that is locked now has no name or folder but locked and lockedby (lock.open). homes: the folders with agent files of their...",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.list.md",
   "metadata": true
@@ -1106,6 +1106,76 @@
   "metadata": true
  },
  {
+  "title": "lock.add",
+  "description": "Locks a chat or project of the caller, or an organisation for the caller alone, at once. Nobody opens, reads, renames or deletes a locked chat or project, by the API, an AI tool or an automation...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.add.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.change",
+  "description": "A new PIN or pattern, with the one until now or with the recovery code. What is locked stays locked and keeps its content. After the recovery code there is a new code",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.change.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.check",
+  "description": "Whether the PIN is right; opens nothing (the locked App asks)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.check.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.close",
+  "description": "Closes what the caller has opened: one thing, or all of them",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.close.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.delete",
+  "description": "Takes the lock off a thing for good",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.open",
+  "description": "Opens a locked thing for the caller until they did not use it for openminutes, called lock.close, or the Engine started again",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.open.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.setup",
+  "description": "The first PIN or pattern of the caller, for everything they lock. The recovery code in the reply is shown this once",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.set_up.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.settings",
+  "description": "Whether the App asks for the PIN at its start, and after how many minutes without use an open thing is locked again",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.settings.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.status",
+  "description": "Whether the caller has a PIN or pattern, and what they have locked with it; never the PIN",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.status.md",
+  "metadata": true
+ },
+ {
+  "title": "lock.turnoff",
+  "description": "Ends the caller's PIN and takes the lock off everything they locked",
+  "kind": "docs",
+  "path": "docs/api/cep/system/lock/lock.turn_off.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.addmember",
   "description": "Adds a user to an organisation, or changes their role (admins)",
   "kind": "docs",
@@ -1156,7 +1226,7 @@
  },
  {
   "title": "orgs.list",
-  "description": "Organisations the caller belongs to, with the names of their people",
+  "description": "Organisations the caller belongs to, with the names of their people. One the caller has locked has locked and no people, teams or text (lock.open)",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.list.md",
   "metadata": true
