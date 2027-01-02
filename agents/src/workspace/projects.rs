@@ -19,7 +19,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use crate::memory::{backends::records, directory, unreadable};
+use crate::memory::{backends::records, directory, lock as locks, unreadable};
 use cluaiz_core::later::saved;
 
 pub const FILE: &str = "project.json";
@@ -79,8 +79,13 @@ impl Project {
     }
 
     /// The role `user` has in it (`directory::role`). Being listed counts only while in the organisation:
-    /// who leaves it loses the project at once, without a change to the list
+    /// who leaves it loses the project at once, without a change to the list. None too while a lock closes it
     pub fn role(&self, user: &str) -> Result<Option<String>> {
+        Ok(self.role_behind_lock(user)?.filter(|_| locks::of_project(self, user).is_none()))
+    }
+
+    /// The same without the lock: a list shows that something is there
+    pub fn role_behind_lock(&self, user: &str) -> Result<Option<String>> {
         if self.kind == super::homes::KIND { return super::homes::role(&self.id, user); }
         let org = self.org();
         if self.owner() != user && self.in_its_teams(&org, user)? {

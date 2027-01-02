@@ -347,6 +347,36 @@ artifacts and chats stay where they are.
 Tests: `teams_contract`, `members_contract`, `profile_contract` in `api/tests/`, and `directory::` and
 `workspace::` of this crate.
 
+## The lock of a user
+
+A user has one PIN (4 to 12 digits) or one pattern (4 to 9 of nine dots) for everything they lock: a chat, a
+project, an organisation, and the App. `lock.rs` keeps it, `lock.*` of CEP sets it.
+
+```text
+<CLUAIZ_HOME>/config/locks.json     per user: the kind, the hash of the PIN, the hash of the recovery code, wrong
+                                    tries, the settings; and what is locked, by whom, since when
+```
+
+| Decision | Why | Not taken |
+|---|---|---|
+| The lock is asked inside `directory::access` and `Project::role` | the API, the AI tools, the automations, the search, the file index and the sandbox ask these two already, so none of them can forget it | a check in each method |
+| A locked chat or project is closed to everybody, and to its owner until the PIN was given | who shares a chat and locks it wants it closed | closing it only for the owner |
+| An organisation is locked for one user alone; while its owner has it locked, nobody else renames or deletes it | the others have to go on working | closing it for everybody in it |
+| What is open now is only in memory and ends after `open_minutes` without use (15, each user chooses 1 to 1440) | a start of the Engine locks everything again, and nobody has to remember to close | a saved state |
+| Argon2id for the PIN and the recovery code; the fifth wrong try waits 30 s, then 1, 5, 15 and 60 minutes, for the PIN and the code together | four digits are 10,000 tries: the waits make the difference, and they stay over a start of the Engine because they are in the file | a wait in memory only |
+| A recovery code is shown once and gives a new PIN; after its use there is a new one | the Engine runs without an account or a mail address to ask | a master key, security questions |
+| A closed chat or project stands in the lists with `locked`, `locked_by` and no name; the chats of a closed project or organisation are not named | the App can show that it is there and ask for the PIN | hiding it: it looks deleted |
+| The lock does not encrypt | other users, programs and AI tools are kept out by the Engine; who can read the disk of the machine can read the files | encryption with four digits, which is tried out in seconds |
+| None of `lock.*` is offered as an MCP tool, and `locks.json` and the folders of closed things are sealed for file tools and for the sandbox | an AI tool must not ask for the PIN or change the file | trust in the prompt |
+
+Facts remembered from a chat before it was locked stay in the user's memory. An automation of a locked project does
+not run until the project is open. While `locks.json` cannot be read, what was known before counts, nothing is opened
+and the file is not written over; an Engine that starts with such a file knows of no lock and says so in its log.
+
+Tests: `memory::lock` in this crate (the forms, the waits, the recovery code, a file that cannot be read) and
+`api/tests/lock_contract.rs` (a chat, a project and an organisation through every door: `cargo test -p cluaiz-api
+--test lock_contract`).
+
 ## How a message is saved
 
 ![A chat request is compared with the log (new, edited, retracted), secrets are redacted, and events are appended; large payloads go to blobs; KV and ledger sit in the same chat folder](../../../docs/assets/engine/memory-store.png)
@@ -424,6 +454,7 @@ Details are in `backends/` under [Files](#files).
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
 | `directory_picture.rs` | the name, picture and banner a user gives themselves. A picture is an image file of its own (in a database a data URL: records `user_picture` and `user_banner`): `user.json` is read at every access check and stays small, and a blob belongs to a chat with that chat's rights. `User::picture` is its version (a hash) and says whether there is one. `may_see_picture`: the user, and the people of an organisation the user owns or is in `joined` for. Tests: `test_directory_picture.rs` |
+| `lock.rs` | the PIN or pattern of a user and what it stands before ([above](#the-lock-of-a-user)). Tests: `test_lock.rs` |
 | `directory_org.rs` | `listed` (is somebody named in a `members` list, alone or through a team), `change_org` (read, change and save an organisation under one lock), and its logo and banner (`OrgPicture`, records `org_logo` and `org_banner`). A team opens something only to people who are still in the organisation. Tests: `test_directory_org.rs` |
 | `directory_home.rs` | the folder of an organisation in `organisations/` and its parts; `make_home` makes what is missing |
 | `directory_team.rs` | a team and its file `team.json` (record `team`). `fill` puts the teams into an organisation that is read, `save` writes those that changed before `org.json` gets its new number, so a stop in between is seen |

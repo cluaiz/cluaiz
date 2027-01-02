@@ -21,7 +21,7 @@ pub use folder::Version;
 pub use removed::forget as forget_chat;
 
 use super::projects::{self, Project, Projects};
-use crate::memory::{directory, store_for};
+use crate::memory::{directory, lock, store_for};
 use folder::Record;
 use serde::{Deserialize, Serialize};
 use std::cell::{OnceCell, RefCell};
@@ -218,9 +218,13 @@ impl Viewer {
     }
 
     /// Its owner sees an item, and who may open the chat it is from when that chat was shared. Every version
-    /// must be from such a chat: one made later in a private chat closes the item again
+    /// must be from such a chat: one made later in a private chat closes the item again. What was made in a locked
+    /// chat, project or organisation is behind that lock
     fn sees(&self, item: &Item) -> bool {
         let shared = |v: &Version| v.session_id.as_deref().is_some_and(|session| self.chat(session) == (true, true));
+        let org = item.record.org_id.clone().unwrap_or_else(|| directory::personal_org(item.owner()));
+        let chats = item.versions().iter().filter_map(|version| version.session_id.as_deref());
+        if lock::of_item(&self.user, chats, item.record.project_id.as_deref(), &org).is_some() { return false; }
         self.owns(item) || (!item.versions().is_empty() && item.versions().iter().all(shared))
     }
 

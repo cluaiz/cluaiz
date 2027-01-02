@@ -632,8 +632,13 @@ pub fn may_write(header: &SessionHeader, user: &str) -> bool {
 }
 
 /// The caller's role towards a session it may open (`owner` of the session, or its role in the
-/// session's organisation), None when it may not open it
+/// session's organisation), None when it may not open it, or not now because of a lock ([`super::lock`])
 pub(crate) fn access(header: &SessionHeader, user: &str) -> Option<String> {
+    access_behind_lock(header, user).filter(|_| super::lock::of(header, user).is_none())
+}
+
+/// The same without the lock: a list shows that something is there
+pub fn access_behind_lock(header: &SessionHeader, user: &str) -> Option<String> {
     let owner = owner_of(header);
     if owner == user {
         return Some("owner".into());
@@ -715,6 +720,7 @@ pub fn remove_org(id: &str) -> Result<()> {
         }
     }
     super::backends::records::delete("org", id)?;
+    super::lock::forget(&super::lock::Thing::Org(id.into()));
     Ok(())
 }
 

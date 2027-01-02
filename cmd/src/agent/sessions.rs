@@ -164,6 +164,8 @@ pub fn list(folder: &Path) -> Vec<Saved> {
     let mut all: Vec<Saved> = cluaiz_agents::memory::all_sessions(None)
         .iter()
         .filter(|h| h.app.as_ref().is_some_and(|a| matches!(a["source"].as_str(), Some("cli" | "agent")) && a["folder_key"] == key.as_str()))
+        // A locked chat is opened in the App or with `lock.open`, which hold for the server alone
+        .filter(|h| cluaiz_agents::memory::lock::of(h, cluaiz_agents::memory::directory::owner_of(h)).is_none())
         .filter_map(|h| read(&h.id, h))
         .collect();
     all.sort_by(|a, b| b.id.cmp(&a.id));

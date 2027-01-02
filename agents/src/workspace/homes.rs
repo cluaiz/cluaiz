@@ -59,6 +59,8 @@ pub(super) fn get(id: &str) -> Result<Option<Found>> {
 /// team's are its users' (a viewer of the organisation only reads); what is a user's own is nobody else's
 pub(super) fn role(id: &str, user: &str) -> Result<Option<String>> {
     let Some(home) = find(id)? else { return Ok(None) };
+    let (Home::Org(org) | Home::Team(org, _) | Home::User(org, _)) = &home;
+    if crate::memory::lock::of_org(&org.id, user).is_some() { return Ok(None); }
     let role = match &home {
         Home::User(_, own) => (own == user).then_some("owner"),
         Home::Org(org) => org.role_of(user).map(|_| if org.is_admin(user) { "admin" } else { "viewer" }),

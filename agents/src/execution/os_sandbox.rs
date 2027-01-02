@@ -448,6 +448,7 @@ fn secrets() -> Vec<PathBuf> {
     hidden.extend(cluaiz_home());
     // Inside the default workspace, which a command may have as its own
     hidden.extend(crate::workspace::artifacts::roots());
+    hidden.extend(crate::memory::lock::folders(None));
     hidden.retain(|path| path.exists());
     hidden
 }
