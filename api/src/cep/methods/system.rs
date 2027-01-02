@@ -40,7 +40,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         "system.backup",
         Meta::new(
             Scope::Admin,
-            "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped",
+            "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity), config, and the work in workspace and organisations (projects, artifacts, agent files), with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped",
         )
         .owner_only()
         .no_mcp()

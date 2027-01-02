@@ -6,7 +6,7 @@
 |---|---|---|---|
 | [`artifacts.delete`](./artifacts/artifacts.delete.md) | write | sync | Deletes an item with all its versions |
 | [`artifacts.get`](./artifacts/artifacts.get.md) | read | sync | One item with its versions and its content; the owner on this machine also gets the path of the file |
-| [`artifacts.list`](./artifacts/artifacts.list.md) | read | sync | The items the caller may see, newest content first, in pages |
+| [`artifacts.list`](./artifacts/artifacts.list.md) | read | sync | The items of the caller and of the chats that were shared with them, newest content first, in pages |
 | [`artifacts.restore`](./artifacts/artifacts.restore.md) | write | sync | Makes the content of an old version the newest version; the versions in between stay |
 | [`artifacts.save`](./artifacts/artifacts.save.md) | write | sync | Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item |
 | [`artifacts.separate`](./artifacts/artifacts.separate.md) | write | sync | Makes one version of an item an item of its own; the other versions stay |

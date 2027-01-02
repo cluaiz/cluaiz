@@ -1324,7 +1324,7 @@
  },
  {
   "title": "system.backup",
-  "description": "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in ops.backupdir. Sessions kept in a database or object...",
+  "description": "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity), config, and the work in workspace and organisations (projects, artifacts, agent files), with a backup.json manifest, in ops.backupdir. Sessions kept in a database or object...",
   "kind": "docs",
   "path": "docs/api/cep/system/system/system.backup.md",
   "metadata": true

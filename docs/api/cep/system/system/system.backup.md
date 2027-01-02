@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "system"
-summary: "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped"
+summary: "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity), config, and the work in workspace and organisations (projects, artifacts, agent files), with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -45,17 +45,17 @@ errors:
 
 # system.backup
 
-Writes one zip of the home's `memory/` (sessions with their vectors, notes, users, organisations, activity) and `config/` (settings, storage rules, keys) into `ops.backup_dir` (default `<CLUAIZ_HOME>/backups`), with a `backup.json` manifest: format, time, Engine version, file count and the stores of `config/storage.json` other than the built-in files. The zip holds the keys of `permission.json` and the store URLs of `storage.json`: keep it as safely as the home.
+Writes one zip of the home's `memory/` (sessions with their vectors, notes, users, organisations, activity), `config/` (settings, storage rules, keys), `workspace/` (projects, artifacts and agent files of Personal) `organisations/` (the same of each organisation) and `CLUAIZ.md` (the rules for every project) into `ops.backup_dir` (default `<CLUAIZ_HOME>/backups`), with a `backup.json` manifest: format, time, Engine version, file count and the stores of `config/storage.json` other than the built-in files. The zip holds the keys of `permission.json` and the store URLs of `storage.json`: keep it as safely as the home.
 
 ## How it works
 
-1. Every file under `memory/` and `config/` goes in; each session's saved KV cache (`kv/`) only with `with_kv: true` (large; the model makes it again).
+1. Every file under `memory/`, `config/`, `workspace/` and `organisations/` goes in, and `CLUAIZ.md`; each session's saved KV cache (`kv/`) only with `with_kv: true` (large; the model makes it again). In a project, `node_modules`, `target`, `.venv` and `__pycache__` stay out (its tools make them again), and so does a folder that only a link leads to. A project whose folder lies outside the home is not in the zip. Models are never in it.
 2. Logs are append-only and a line cut while it was written is skipped on read, so a backup taken while the Engine runs holds every whole line up to that moment.
 3. Sessions kept in a database or an object store are not in the zip: back those up with the store's own tools (`pg_dump`, `mongodump`, bucket versioning); the manifest and `external_stores` name them.
 
 ## Restore
 
-`cluaiz restore <file>` with the server of that home stopped (it refuses while `/health` answers). What the home held of `memory/` and `config/` moves to `<part>.before-restore-<time>` first; nothing is deleted.
+`cluaiz restore <file>` with the server of that home stopped (it refuses while `/health` answers). What the home held of each part in the zip moves to `<part>.before-restore-<time>` first; nothing is deleted. A zip of Engine 0.4.0 or older holds only `memory/` and `config/`, and `workspace/` and `organisations/` stay as they are.
 
 ## Errors and recovery
 
@@ -86,7 +86,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 ## How it works
 
 1. Pick the folder: settings `ops.backup_dir`, else `backups` in the home
-2. Write one zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a `backup.json` manifest
+2. Write one zip of the home's memory (sessions with their vectors, notes, users, organisations, activity), config, and the work in workspace and organisations, with a `backup.json` manifest
 3. Return its path, file count, size and the external stores it did not include
 
 ```mermaid
