@@ -20,11 +20,11 @@
 | [`fs.read`](./fs/fs.read.md) | read | sync | Reads a UTF-8 file, or returns base64 for binary data |
 | [`fs.rename`](./fs/fs.rename.md) | write | sync | Moves a file or directory between authorized paths; a link is moved itself |
 | [`fs.write`](./fs/fs.write.md) | write | sync | Writes exactly one of text or data_base64 to a file |
-| [`projects.create`](./projects/projects.create.md) | write | sync | Creates a project with its own folder in the workspace |
+| [`projects.create`](./projects/projects.create.md) | write | sync | Creates a project with its own folder: in the workspace, or in the organisation the caller works in |
 | [`projects.get`](./projects/projects.get.md) | read | sync | One project by id |
 | [`projects.groups`](./projects/projects.groups.md) | read | sync | The caller's groups of the Work page |
 | [`projects.link`](./projects/projects.link.md) | write | sync | A folder as a project: the project that already has it, else a new linked project |
-| [`projects.list`](./projects/projects.list.md) | read | sync | The caller's projects and those opened to them, newest change first |
+| [`projects.list`](./projects/projects.list.md) | read | sync | The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it |
 | [`projects.open`](./projects/projects.open.md) | write | sync | Records that a project was opened (the IDE's recent folders) and returns it |
 | [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the caller's groups of the Work page (the whole list) |
 | [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
@@ -37,7 +37,7 @@
 | [`web.request`](./web/web.request.md) | exec | sync | Call an external API; a write, and any call with a saved key, asks the user first. No plugin is needed |
 | [`workspace.forget`](./workspace/workspace.forget.md) | write | sync | Deletes a fact of the project's memory (`.agents/memory/<name>.md`) the user wants gone |
 | [`workspace.get`](./workspace/workspace.get.md) | read | sync | Returns the current workspace directory; for a caller whose roots hold them, also the Cluaiz home (its CLUAIZ.md is read in every chat) and the default workspace (the agent files used with no project, in its `.agents/`) |
-| [`workspace.index`](./workspace/workspace.index.md) | read | sync | A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs) |
+| [`workspace.index`](./workspace/workspace.index.md) | read | sync | A project's agent files: AGENTS.md instructions, rules with their trigger, skills, memory facts and kept agents, with name and description, and its sources (saved websites and external APIs) |
 | [`workspace.item`](./workspace/workspace.item.md) | read | sync | The text of one rule, skill, memory fact, instruction file, saved web page or external API of a project, without its front matter |
 | [`workspace.memory`](./workspace/workspace.memory.md) | read | sync | A project's memory facts (`.agents/memory/`), live and replaced, with their text |
 | [`workspace.remember`](./workspace/workspace.remember.md) | write | sync | Saves a fact the user confirmed in the project's memory (`.agents/memory/<name>.md`). With `replaces`, that fact's file gets the new text; without, nothing is replaced and `similar` lists facts that may be about the same thing |

@@ -5,7 +5,9 @@
 //!   overview.json                 all-time totals
 //!   <yyyy-mm>/month.json          the month's totals
 //!   <yyyy-mm>/<yyyy-mm-dd>.jsonl  one line per action of that day (UTC)
+//! <CLUAIZ_HOME>/memory/orgs/<org id>/activity/     the same three, of what was done in the organisation
 //! ```
+//! Every reading takes all of them together. Lines of an organisation from before 0.5.0 stay in the first folder.
 //!
 //! A line carries numbers and a pointer (session, seq), never the text of a message:
 //! `{ id, ts, kind, session, org, user, agent, model, automation, project, where, input_tokens,
@@ -30,6 +32,20 @@ thread_local! {
 
 fn root() -> PathBuf {
     TEST_ROOT.with(|r| r.borrow().clone()).unwrap_or_else(|| super::memory_root().join("activity"))
+}
+
+/// The folder of the lines of `org`: its own beside `org.json` while the organisation is there
+fn root_of(org: &str) -> PathBuf {
+    let own = super::directory::org_dir(org);
+    if super::directory::valid_id(org) && !super::directory::is_personal_org(org) && own.join("org.json").is_file() { own.join("activity") } else { root() }
+}
+
+/// Every folder with lines
+fn roots() -> Vec<PathBuf> {
+    let orgs = std::fs::read_dir(super::directory::org_dir("")).into_iter().flatten().flatten().map(|entry| entry.path().join("activity")).filter(|dir| dir.is_dir());
+    let mut roots: Vec<PathBuf> = std::iter::once(root()).chain(orgs).collect();
+    roots.sort();
+    roots
 }
 
 fn now() -> String {
@@ -76,7 +92,8 @@ fn write(line: Value) -> Result<()> {
     let (month, day) = (ts.get(..7).unwrap_or("0000-00").to_string(), ts.get(..10).unwrap_or("0000-00-00").to_string());
     let line = Value::Object(line);
     let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-    let dir = root().join(&month);
+    let root = root_of(line["org"].as_str().unwrap_or_default());
+    let dir = root.join(&month);
     std::fs::create_dir_all(&dir)?;
     let mut file = std::fs::OpenOptions::new().create(true).append(true).read(true).open(dir.join(format!("{day}.jsonl")))?;
     // A line that a stop cut off must not take this one with it
@@ -87,7 +104,7 @@ fn write(line: Value) -> Result<()> {
     }
     let start = if last == *b"\n" { "" } else { "\n" };
     writeln!(file, "{start}{}", serde_json::to_string(&line)?)?;
-    for path in [dir.join("month.json"), root().join("overview.json")] {
+    for path in [dir.join("month.json"), root.join("overview.json")] {
         let mut totals: Value = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
         add(&mut totals, &line);
         save(&path, &totals)?;
@@ -145,6 +162,32 @@ fn add(totals: &mut Value, line: &Value) {
     }
 }
 
+/// Adds the totals of one folder to those of another: numbers are added, the first and the last time kept
+fn join(into: &mut Value, from: &Value) {
+    let Some(fields) = from.as_object() else { return };
+    if !into.is_object() { *into = json!({}); }
+    for (key, value) in fields {
+        let slot = &mut into[key.as_str()];
+        if let Some(more) = value.as_u64() {
+            *slot = json!(slot.as_u64().unwrap_or(0) + more);
+        } else if let Some(ts) = value.as_str() {
+            let keep = slot.as_str().is_some_and(|known| if key == "first" { known <= ts } else { known >= ts });
+            if !keep { *slot = json!(ts); }
+        } else if value.is_object() {
+            join(slot, value);
+        }
+    }
+}
+
+/// A file of totals of every folder, together
+fn read_totals(file: impl AsRef<std::path::Path>) -> Value {
+    let mut all = json!({});
+    for root in roots() {
+        if let Some(totals) = std::fs::read(root.join(file.as_ref())).ok().and_then(|body| serde_json::from_slice(&body).ok()) { join(&mut all, &totals); }
+    }
+    all
+}
+
 /// The lines of one day (`yyyy-mm-dd`), oldest first
 fn database_lines() -> Result<Option<Vec<Value>>> {
     if super::backends::records::default_files_primary()? { return Ok(None); }
@@ -179,18 +222,20 @@ fn native_identity(line: &Value) -> Result<(&str, &str)> {
 }
 
 fn native_lines() -> Result<(Vec<Value>, Vec<PathBuf>)> {
-    let months = match std::fs::read_dir(root()) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
-        Err(error) => return Err(error.into()),
-    };
     let mut paths = Vec::new();
-    for month in months {
-        let month = month?;
-        if !month.file_type()?.is_dir() { continue; }
-        for day in std::fs::read_dir(month.path())? {
-            let day = day?;
-            if day.file_type()?.is_file() && day.path().extension().is_some_and(|extension| extension == "jsonl") { paths.push(day.path()); }
+    for root in roots() {
+        let months = match std::fs::read_dir(root) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        for month in months {
+            let month = month?;
+            if !month.file_type()?.is_dir() { continue; }
+            for day in std::fs::read_dir(month.path())? {
+                let day = day?;
+                if day.file_type()?.is_file() && day.path().extension().is_some_and(|extension| extension == "jsonl") { paths.push(day.path()); }
+            }
         }
     }
     paths.sort();
@@ -247,9 +292,12 @@ pub fn merge_native(incoming: &[Value]) -> Result<()> {
     for field in ["input_tokens", "output_tokens", "ms", "added", "removed"] {
         all.iter().try_fold(0u64, |sum, line| sum.checked_add(line[field].as_u64().unwrap_or(0)).context("Activity totals overflow"))?;
     }
+    let mut folders: std::collections::BTreeMap<PathBuf, Vec<Value>> = [(root(), Vec::new())].into();
     for line in &all {
         let (_, date) = native_identity(line)?;
-        let month = root().join(date.get(..7).context("Activity month")?);
+        let root = root_of(line["org"].as_str().unwrap_or_default());
+        folders.entry(root.clone()).or_default().push(line.clone());
+        let month = root.join(date.get(..7).context("Activity month")?);
         days.entry(month.join(format!("{date}.jsonl"))).or_default().push(line.clone());
         months.entry(month).or_default().push(line.clone());
     }
@@ -262,8 +310,7 @@ pub fn merge_native(incoming: &[Value]) -> Result<()> {
         std::fs::rename(temporary, path)?;
     }
     for (dir, lines) in months { std::fs::create_dir_all(&dir)?; save(&dir.join("month.json"), &native_totals(&lines))?; }
-    std::fs::create_dir_all(root())?;
-    save(&root().join("overview.json"), &native_totals(&all))?;
+    for (root, lines) in folders { std::fs::create_dir_all(&root)?; save(&root.join("overview.json"), &native_totals(&lines))?; }
     Ok(())
 }
 
@@ -285,8 +332,10 @@ pub fn day(date: &str) -> Result<Vec<Value>> {
     if let Some(lines) = database_lines()? {
         return Ok(lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(date))).collect());
     }
-    let path = root().join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl"));
-    Ok(day_lines(&path))
+    let mut lines: Vec<Value> = roots().iter().flat_map(|root| day_lines(&root.join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl")))).collect();
+    // By the moment, as times may name different zones; what has the same one stays in the order of its file
+    lines.sort_by_cached_key(|line| line["ts"].as_str().and_then(|ts| chrono::DateTime::parse_from_rfc3339(ts).ok()).map(|time| time.timestamp_micros()));
+    Ok(lines)
 }
 
 /// Model use from `from` to `to` (days, both included): one row per user and model with the model
@@ -330,32 +379,36 @@ pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, 
 /// The totals of one month (`yyyy-mm`)
 pub fn month(month: &str) -> Result<Value> {
     if let Some(lines) = database_lines()? { return Ok(totals(&lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(month))).collect::<Vec<_>>())); }
-    Ok(std::fs::read(root().join(month).join("month.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})))
+    Ok(read_totals(PathBuf::from(month).join("month.json")))
 }
 
 /// All-time totals
 pub fn overview() -> Result<Value> {
     if let Some(lines) = database_lines()? { return Ok(totals(&lines)); }
-    Ok(std::fs::read(root().join("overview.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})))
+    Ok(read_totals("overview.json"))
 }
 
 /// Rebuilds local totals from the current primary's activity lines; returns the lines read.
 pub fn rebuild() -> Result<u64> {
     let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(lines) = database_lines()? {
-        let mut months: std::collections::BTreeMap<String, Vec<Value>> = Default::default();
+        let mut files: std::collections::BTreeMap<PathBuf, Vec<Value>> = [(root().join("overview.json"), Vec::new())].into();
         for line in &lines {
             let month = line["ts"].as_str().and_then(|ts| ts.get(..7)).context("Activity timestamp")?;
-            months.entry(month.into()).or_default().push(line.clone());
+            let root = root_of(line["org"].as_str().unwrap_or_default());
+            for file in [root.join(month).join("month.json"), root.join("overview.json")] { files.entry(file).or_default().push(line.clone()); }
         }
-        std::fs::create_dir_all(root())?;
-        for (month, items) in months { let dir = root().join(month); std::fs::create_dir_all(&dir)?; save(&dir.join("month.json"), &totals(&items))?; }
-        save(&root().join("overview.json"), &totals(&lines))?;
+        for (file, items) in files { std::fs::create_dir_all(file.parent().context("Activity folder")?)?; save(&file, &totals(&items))?; }
         return Ok(lines.len() as u64);
     }
+    roots().iter().map(|root| rebuild_folder(root)).sum()
+}
+
+/// The totals of one folder from its day files
+fn rebuild_folder(root: &std::path::Path) -> Result<u64> {
     let mut overview = json!({});
     let mut lines = 0;
-    let mut months: Vec<PathBuf> = std::fs::read_dir(root()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    let mut months: Vec<PathBuf> = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
     months.sort();
     for dir in months {
         let mut totals = json!({});
@@ -370,7 +423,7 @@ pub fn rebuild() -> Result<u64> {
         }
         save(&dir.join("month.json"), &totals)?;
     }
-    save(&root().join("overview.json"), &overview)?;
+    if lines > 0 || root.is_dir() { save(&root.join("overview.json"), &overview)?; }
     Ok(lines)
 }
 

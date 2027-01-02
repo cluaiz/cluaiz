@@ -442,7 +442,7 @@
  },
  {
   "title": "sessions.create",
-  "description": "Makes a new session with an id from the Engine (s); clients never make session ids",
+  "description": "Makes a new session with an id from the Engine (: s, ps in a project, as with the Assistant, and os, ops, ots of a team, oas in an organisation); clients never make session ids",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/sessions/sessions.create.md",
   "metadata": true
@@ -764,7 +764,7 @@
  },
  {
   "title": "projects.create",
-  "description": "Creates a project with its own folder in the workspace",
+  "description": "Creates a project with its own folder: in the workspace, or in the organisation the caller works in",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.create.md",
   "metadata": true
@@ -792,7 +792,7 @@
  },
  {
   "title": "projects.list",
-  "description": "The caller's projects and those opened to them, newest change first",
+  "description": "The caller's projects and those opened to them, newest change first. homes: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a...",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.list.md",
   "metadata": true
@@ -883,7 +883,7 @@
  },
  {
   "title": "workspace.index",
-  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)",
+  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills, memory facts and kept agents, with name and description, and its sources (saved websites and external APIs)",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.index.md",
   "metadata": true
@@ -1071,6 +1071,41 @@
   "metadata": true
  },
  {
+  "title": "invites.accept",
+  "description": "Accepts an invitation, once. A caller with a key joins the organisation as the user they are. A person without a key sends the code as the Bearer token: they get a user and an API key, which is in...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.accept.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.cancel",
+  "description": "Ends an open invitation of an organisation (admins): its code stops working at once",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.cancel.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.create",
+  "description": "Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.create.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.list",
+  "description": "The open invitations of an organisation (admins); never a code",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.list.md",
+  "metadata": true
+ },
+ {
+  "title": "invites.show",
+  "description": "What an invitation code is for, before it is accepted: the organisation, the role and the end date",
+  "kind": "docs",
+  "path": "docs/api/cep/system/invites/invites.show.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.addmember",
   "description": "Adds a user to an organisation, or changes their role (admins)",
   "kind": "docs",
@@ -1085,10 +1120,24 @@
   "metadata": true
  },
  {
+  "title": "orgs.createteam",
+  "description": "Makes a team in an organisation (admins). Its projects are open to everybody in it, and so is a chat with the team's id in its members",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.create_team.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.delete",
   "description": "Marks an organisation for deletion after its deleteafterdays setting (default 30) (admins); nothing is removed now, users and their other organisations stay",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.deleteteam",
+  "description": "Deletes a team (admins). Its users, projects and chats stay in the organisation; its own rules, skills and notes go with it. What was open through the team is closed to its users, unless it is open...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.delete_team.md",
   "metadata": true
  },
  {
@@ -1099,10 +1148,24 @@
   "metadata": true
  },
  {
+  "title": "orgs.leave",
+  "description": "The caller leaves an organisation and its teams. Their own chats and projects stay theirs; what others shared there is closed to them",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.leave.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.list",
   "description": "Organisations the caller belongs to, with the names of their people",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.list.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.picture",
+  "description": "The logo or the banner of an organisation the caller belongs to; orgs.update sets them",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.picture.md",
   "metadata": true
  },
  {
@@ -1113,10 +1176,24 @@
   "metadata": true
  },
  {
+  "title": "orgs.restore",
+  "description": "Takes back orgs.delete before its date (admins): the organisation is used again as before. Invitations that were open at the deletion stay ended",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.restore.md",
+  "metadata": true
+ },
+ {
   "title": "orgs.update",
   "description": "Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.update.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.updateteam",
+  "description": "Changes a team's name, task, lead, users or projects (admins; the owner of a project gives it to a team or takes it back themselves). Who comes in opens at once what the team has, who goes out loses...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.update_team.md",
   "metadata": true
  },
  {
@@ -1232,6 +1309,13 @@
   "metadata": true
  },
  {
+  "title": "storage.usage",
+  "description": "Disk space and Engine storage use by kind; counts in the background and never waits",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.usage.md",
+  "metadata": true
+ },
+ {
   "title": "system.audit",
   "description": "The newest lines of the CEP audit log, newest first",
   "kind": "docs",
@@ -1285,6 +1369,13 @@
   "description": "Loaded model execution plan and hardware snapshot",
   "kind": "docs",
   "path": "docs/api/cep/system/system/system.ps.md",
+  "metadata": true
+ },
+ {
+  "title": "system.terminalinput",
+  "description": "Sends keys to a command the caller started with system.exec and interactive",
+  "kind": "docs",
+  "path": "docs/api/cep/system/system/system.terminal_input.md",
   "metadata": true
  },
  {
@@ -1365,6 +1456,13 @@
   "metadata": true
  },
  {
+  "title": "users.assistant",
+  "description": "The settings of the caller's Assistant, as the App saved them; null when there are none yet",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.assistant.md",
+  "metadata": true
+ },
+ {
   "title": "users.list",
   "description": "Every user this Engine knows",
   "kind": "docs",
@@ -1379,10 +1477,31 @@
   "metadata": true
  },
  {
+  "title": "users.picture",
+  "description": "The picture or banner of the caller, or of a user in one of the caller's organisations; with a banner comes pattern, the word it is drawn from while there is no picture",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.picture.md",
+  "metadata": true
+ },
+ {
+  "title": "users.setassistant",
+  "description": "Keeps the settings of the caller's Assistant for all their devices; nobody else reads them",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.set_assistant.md",
+  "metadata": true
+ },
+ {
   "title": "users.switch",
   "description": "Switches the organisation the caller works in (profile switch); new sessions go there",
   "kind": "docs",
   "path": "docs/api/cep/system/users/users.switch.md",
+  "metadata": true
+ },
+ {
+  "title": "users.update",
+  "description": "Changes the caller's own name, picture and banner, which their devices and colleagues see",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.update.md",
   "metadata": true
  },
  {
@@ -2496,6 +2615,13 @@
   "description": "Every test of the Engine written up, one file per test type, latest results only, with links to the raw logs.",
   "kind": "readme",
   "path": "test/benchmarks/README.md",
+  "metadata": true
+ },
+ {
+  "title": "Saved homes of released Engines",
+  "description": "Homes filled by a released Engine; a check opens each with the Engine of today and compares what every person sees.",
+  "kind": "readme",
+  "path": "test/cep/saved_home/README.md",
   "metadata": true
  },
  {

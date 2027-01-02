@@ -20,7 +20,7 @@ params:
   - name: "org_id"
     type: "string | null"
     req: false
-    desc: "Id (`org_` and letters, digits, `_`, `-`); made from the name when left out"
+    desc: "Id (`org_` and letters, digits, `_`, `-`). Leave it out: then it is random and says nothing of the name"
     example: null
 request_payload: |
   {
@@ -64,7 +64,7 @@ errors:
 
 # orgs.create
 
-Makes an organisation. The caller is its owner and admin. Without `org_id` the id is made from the name (`Acme` becomes `org_acme`). Sessions join it with `sessions.set_header` (`org_id`).
+Makes an organisation. The caller is its owner and admin. Without `org_id` it gets a random id, which says nothing of the name, so a new name changes nothing else. The Engine makes its work folder `<CLUAIZ_HOME>/organisations/<id>/` with an empty `CLUAIZ.md` and `.agents/`. Sessions join it with `sessions.set_header` (`org_id`).
 
 ## Endpoint, execution and permissions
 
@@ -82,20 +82,22 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 ## How it works
 
 1. Refuse a name outside 1 to 200 characters
-2. Take `org_id`, or make one from the name (`org_` and the name in lowercase letters, digits and `-`)
+2. Take `org_id`, or make a random one
 3. Refuse an id that exists (`org_exists`)
 4. Save the organisation with the caller as owner
-5. Return it
+5. Make its work folder
+6. Return it
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Refuse a name outside 1 to 200 characters"]
-    P0 --> P1["Take org_id, or make one from the name (org_ and the name in …"]
+    P0 --> P1["Take org_id, or make a random one"]
     P1 --> P2["Refuse an id that exists (org_exists)"]
     P2 --> P3["Save the organisation with the caller as owner"]
-    P3 --> P4["Return it"]
-    P4 --> R["JSON-RPC result or error"]
+    P3 --> P4["Make its work folder"]
+    P4 --> P5["Return it"]
+    P5 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
@@ -103,7 +105,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `name` | string | Yes | Shown name |
-| `org_id` | string \| null | No | Id (`org_` and letters, digits, `_`, `-`); made from the name when left out |
+| `org_id` | string \| null | No | Id (`org_` and letters, digits, `_`, `-`). Leave it out: then it is random and says nothing of the name |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -155,8 +157,7 @@ The result holds what the last step of How it works returns. The example shows t
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
-| `-32602` / `invalid_params` | The name is empty or the id is not valid | Fix the value named in the message; the same request fails again |
+| `-32602` / `invalid_params` | The name is empty, or the id is not valid or a personal one (`org_u_`…) | Fix the value named in the message; the same request fails again |
 | `-32009` / `org_exists` | An organisation with this id exists | Use another id, or read the existing item |
 
 Match on `error.code` and `error.data.type`, not on the message text.

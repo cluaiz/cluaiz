@@ -1,12 +1,13 @@
 //! The teams of an organisation, its logo and banner, leaving it, and taking back its deletion.
 //!
-//! A chat or project is shared with a team by the team's id in its `members` (`sessions.set_header`,
-//! `projects.update`); who opens it then is decided in one place, `directory::role`.
+//! A chat is shared with a team by the team's id in its `members` (`sessions.set_header`). A project is given to a
+//! team here, in the team's own file. Who opens it then is decided in one place, `directory::role`.
 
-use super::orgs::{admin_org, blocking, changed, failed, member_org, org_json};
+use super::orgs::{admin_org, blocking, changed, changed_by_member, failed, member_org, org_json};
 use super::sessions::user_of;
 use crate::cep::CallCtx;
 use cluaiz_agents::memory::directory::{self, Org, OrgPicture, Team};
+use cluaiz_agents::workspace::{memory, projects::Projects, Workspace};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -26,9 +27,18 @@ struct NewTeam {
     org_id: String,
     /// Shown name, 1 to 100 characters in one line; no other team of the organisation has it
     name: String,
-    /// The users in it, all of them people of the organisation
+    /// What the team is for, at most 2000 characters
     #[serde(default)]
-    members: Vec<String>,
+    task: String,
+    /// The user who leads it; is put into the team too
+    #[serde(default)]
+    lead: Option<String>,
+    /// The users in it, all of them users of the organisation
+    #[serde(default)]
+    users: Vec<String>,
+    /// The projects it works on, all of them of the organisation: each opens to every user of the team
+    #[serde(default)]
+    projects: Vec<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -41,21 +51,48 @@ struct ChangeTeam {
     /// New name; leave out to keep it
     #[serde(default)]
     name: Option<String>,
+    /// What the team is for, at most 2000 characters; empty removes it
+    #[serde(default)]
+    task: Option<String>,
+    /// The user who leads it, who is put into the team too; null: nobody; leave out to keep it
+    #[serde(default, deserialize_with = "super::profile::sent")]
+    #[schemars(with = "Option<String>")]
+    lead: Option<Option<String>>,
     /// Users to put into the team; who is in it already stays
     #[serde(default)]
     add: Vec<String>,
-    /// Users to take out of the team; who is not in it is passed over
+    /// Users to take out of the team; who is not in it is passed over. A lead who goes leads it no more
     #[serde(default)]
     remove: Vec<String>,
+    /// Projects to give to the team; one it has already stays
+    #[serde(default)]
+    add_projects: Vec<String>,
+    /// Projects to take from the team; one it does not have is passed over
+    #[serde(default)]
+    remove_projects: Vec<String>,
+}
+
+/// Where the notes of a team that is deleted go
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+enum Notes {
+    /// To the notes of the organisation, which everybody in it reads
+    Organisation,
+    /// They are deleted with the team
+    #[default]
+    Delete,
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct TeamId {
+struct DeleteTeam {
     /// The organisation
     org_id: String,
     /// The team
     team_id: String,
+    /// What becomes of the team's notes: `organisation` gives them to everybody in it, `delete` (default) deletes them
+    #[serde(default)]
+    notes: Notes,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
@@ -90,17 +127,49 @@ fn free_name(org: &Org, name: String, of: Option<&str>) -> Result<String, CepErr
     Ok(name)
 }
 
-/// Puts people of the organisation into the team, each once
+/// Puts users of the organisation into the team, each once
 fn put_in(org: &Org, team: &mut Team, users: Vec<String>) -> Result<(), CepError> {
     for user in users {
         if org.role_of(&user).is_none() {
             return Err(bad(format!("'{user}' is not in the organisation: nothing was changed")));
         }
-        if !team.members.contains(&user) {
-            team.members.push(user);
+        if !team.users.contains(&user) {
+            team.users.push(user);
         }
     }
     Ok(())
+}
+
+/// Names the lead, who is in the team then
+fn set_lead(org: &Org, team: &mut Team, lead: Option<String>) -> Result<(), CepError> {
+    put_in(org, team, lead.iter().cloned().collect())?;
+    team.lead = lead;
+    Ok(())
+}
+
+fn checked_task(task: String) -> Result<String, CepError> {
+    let task = task.trim().to_string();
+    if task.chars().count() > super::orgs::MAX_ABOUT { return Err(bad(format!("`task` is at most {} characters", super::orgs::MAX_ABOUT))); }
+    Ok(task)
+}
+
+/// Refuses a project that is not one of the organisation. True: all of them are the caller's own
+fn check_projects(caller: &str, org: &str, projects: &[String]) -> Result<bool, CepError> {
+    let mut own = true;
+    for id in projects {
+        let found = Projects::shared().get(id).map_err(failed)?.filter(|found| found.project.org() == org);
+        let Some(found) = found.filter(|found| found.project.role(caller).is_ok_and(|role| role.is_some())) else {
+            return Err(bad(format!("'{id}' is no project of the organisation that you can open: nothing was changed")));
+        };
+        own &= found.project.owner() == caller;
+    }
+    Ok(own)
+}
+
+fn give(team: &mut Team, projects: Vec<String>) {
+    for project in projects {
+        if !team.projects.contains(&project) { team.projects.push(project); }
+    }
 }
 
 fn place_of(org: &Org, team: &str) -> Result<usize, CepError> {
@@ -114,7 +183,7 @@ fn team_json(org: &Org, team: &str) -> Value {
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
-    let team = json!({ "id": "team_5b0c1e7d92af4836", "name": "Design", "members": ["u_sita"], "created": "2027-01-02T10:00:00.000Z" });
+    let team = json!({ "id": "team_5b0c1e7d92af4836", "name": "Design", "task": "Our website and its pictures", "lead": "u_sita", "users": ["u_sita"], "projects": ["prj_9d41f0a7c3be2586"], "created": "2027-01-02T10:00:00.000Z" });
     let org = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "owner_name": "Owner", "owner_picture": null, "members": [{ "user": "u_sita", "role": "member", "name": "Sita", "picture": null }], "teams": [team], "created": "2026-12-03T10:00:00.000Z", "settings": {}, "personal": false });
     let (mut made, mut without) = (org.clone(), org.clone());
     made["team_id"] = team["id"].clone();
@@ -126,22 +195,28 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "orgs.create_team",
-            Meta::new(Scope::Write, "Makes a team in an organisation (admins). Its id in the `members` of a chat or project opens that to everybody in the team")
+            Meta::new(Scope::Write, "Makes a team in an organisation (admins). Its projects are open to everybody in it, and so is a chat with the team's id in its `members`")
                 .error(-32004, "org_not_found", no_org)
                 .error(-32002, "forbidden", no_admin)
                 .error(-32005, "team_exists", "The organisation has a team with this name; upper and lower case are the same")
-                .error(-32602, "invalid_params", "The name is empty or too long, somebody in `members` is not in the organisation, or it is a personal one; nothing was changed")
-                .example(json!({ "org_id": "org_acme", "name": "Design", "members": ["u_sita"] }), made.clone()),
+                .error(-32602, "invalid_params", "The name is empty or too long, a user or project is not of the organisation, or it is a personal one; nothing was changed")
+                .example(json!({ "org_id": "org_acme", "name": "Design", "task": "Our website and its pictures", "lead": "u_sita", "projects": ["prj_9d41f0a7c3be2586"] }), made.clone()),
             |_: CallCtx, call: Call, p: NewTeam| async move {
                 let user = user_of(&call);
                 blocking(move || {
+                    member_org(&user, &p.org_id)?;
+                    let task = checked_task(p.task)?;
+                    check_projects(&user, &p.org_id, &p.projects)?;
                     let mut id = String::new();
                     let org = changed(&user, &p.org_id, |org| {
                         if org.id == directory::personal_org(&org.owner) {
                             return Err(bad("A personal organisation has no teams"));
                         }
                         let mut team = Team::new(free_name(org, p.name, None)?);
-                        put_in(org, &mut team, p.members)?;
+                        put_in(org, &mut team, p.users)?;
+                        set_lead(org, &mut team, p.lead)?;
+                        team.task = task;
+                        give(&mut team, p.projects);
                         id.clone_from(&team.id);
                         org.teams.push(team);
                         Ok(())
@@ -153,27 +228,43 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.update_team",
-            Meta::new(Scope::Write, "Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it")
+            Meta::new(Scope::Write, "Changes a team's name, task, lead, users or projects (admins; the owner of a project gives it to a team or takes it back themselves). Who comes in opens at once what the team has, who goes out loses it")
                 .error(-32004, "org_not_found", no_org)
                 .error(-32004, "team_not_found", "The organisation has no such team")
                 .error(-32002, "forbidden", no_admin)
                 .error(-32005, "team_exists", "Another team of the organisation has this name")
-                .error(-32602, "invalid_params", "The name is empty or too long, or somebody in `add` is not in the organisation; nothing was changed")
+                .error(-32602, "invalid_params", "The name is empty or too long, or a user or project is not of the organisation; nothing was changed")
                 .example(json!({ "org_id": "org_acme", "team_id": team["id"], "add": ["u_sita"] }), made),
             |_: CallCtx, call: Call, p: ChangeTeam| async move {
                 let user = user_of(&call);
                 blocking(move || {
-                    let org = changed(&user, &p.org_id, |org| {
+                    let admin = member_org(&user, &p.org_id)?.is_admin(&user);
+                    let task = p.task.map(checked_task).transpose()?;
+                    let own = check_projects(&user, &p.org_id, &p.add_projects)?;
+                    if !admin {
+                        // Not an admin: only their own projects, and nothing else of the team
+                        let rest = p.name.is_none() && task.is_none() && p.lead.is_none() && p.add.is_empty() && p.remove.is_empty();
+                        let named = !(p.add_projects.is_empty() && p.remove_projects.is_empty());
+                        if !(rest && named && own && check_projects(&user, &p.org_id, &p.remove_projects)?) {
+                            return Err(CepError::forbidden("org_admin"));
+                        }
+                    }
+                    let change = |org: &mut Org| {
                         let at = place_of(org, &p.team_id)?;
                         let mut team = org.teams[at].clone();
                         if let Some(name) = p.name {
                             team.name = free_name(org, name, Some(&p.team_id))?;
                         }
-                        team.members.retain(|member| !p.remove.contains(member));
+                        if let Some(task) = task { team.task = task; }
+                        p.remove.iter().for_each(|user| team.drop_user(user));
                         put_in(org, &mut team, p.add)?;
+                        if let Some(lead) = p.lead { set_lead(org, &mut team, lead)?; }
+                        team.projects.retain(|project| !p.remove_projects.contains(project));
+                        give(&mut team, p.add_projects);
                         org.teams[at] = team;
                         Ok(())
-                    })?;
+                    };
+                    let org = if admin { changed(&user, &p.org_id, change)? } else { changed_by_member(&user, &p.org_id, change)? };
                     Ok(team_json(&org, &p.team_id))
                 })
                 .await
@@ -181,14 +272,24 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.delete_team",
-            Meta::new(Scope::Write, "Deletes a team (admins). Its people stay in the organisation; what was shared with the team is closed to them, unless it is open to them in another way")
+            Meta::new(Scope::Write, "Deletes a team (admins). Its users, projects and chats stay in the organisation; its own rules, skills and notes go with it. What was open through the team is closed to its users, unless it is open to them in another way")
                 .error(-32004, "org_not_found", no_org)
                 .error(-32004, "team_not_found", "The organisation has no such team")
                 .error(-32002, "forbidden", no_admin)
-                .example(json!({ "org_id": "org_acme", "team_id": team["id"] }), without.clone()),
-            |_: CallCtx, call: Call, p: TeamId| async move {
+                .error(-32010, "notes_not_moved", "The notes could not be given to the organisation; nothing was deleted")
+                .example(json!({ "org_id": "org_acme", "team_id": team["id"], "notes": "organisation" }), without.clone()),
+            |_: CallCtx, call: Call, p: DeleteTeam| async move {
                 let user = user_of(&call);
                 blocking(move || {
+                    if p.notes == Notes::Organisation {
+                        // First of all the same questions as below: nobody else copies a note
+                        let org = admin_org(&user, &p.org_id)?;
+                        place_of(&org, &p.team_id)?;
+                        if let (Some(from), Some(to)) = (directory::team_home(&org.id, &p.team_id), directory::org_home(&org.id)) {
+                            let read = |folder| Workspace::for_folder_as(folder, &[], &user);
+                            memory::hand_over(&read(&from), &read(&to)).map_err(|error| CepError::unavailable("notes_not_moved", error))?;
+                        }
+                    }
                     let org = changed(&user, &p.org_id, |org| {
                         let at = place_of(org, &p.team_id)?;
                         org.teams.remove(at);

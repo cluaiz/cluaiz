@@ -60,7 +60,9 @@ fn a_project_goes_home_with_everything_when_its_organisation_ends() -> Result<()
     }
     let role = |user: &str| projects.get(&plan).unwrap().unwrap().project.role(user).unwrap();
     assert_eq!((role("u_ann").as_deref(), role("u_bob"), role(LOCAL_USER)), (Some("owner"), None, None));
-    assert_eq!(std::fs::read_to_string(folder.join("notes.txt"))?, "kept as it is");
+    let now = projects.get(&plan)?.unwrap().work_dir;
+    assert_eq!(std::fs::read_to_string(now.join("notes.txt"))?, "kept as it is");
+    assert!(!folder.exists() && now == Projects::default_root().join(&plan), "its folder is in the workspace");
 
     let header = |id: &str| store_for(id).header(id).unwrap().unwrap();
     for (id, org) in [("s_ann", "org_u_ann"), ("s_bob", "org_u_bob"), ("s_bob/agents/helper", "org_u_bob"), ("auto_plan_daily", "org_u_ann"), ("auto_plan_daily/runs/run_1", "org_u_ann")] {

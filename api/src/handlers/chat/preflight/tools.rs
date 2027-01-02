@@ -373,7 +373,7 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
     // agent_run, when the chat's session has agents (`agents.set`)
     let mut agent_tool = false;
     if tools_allowed && !lean_tools {
-        if let Some(schema) = ledger_chat.as_deref().map(super::super::agent_tool::schema).transpose().map_err(|error| error_response(request, request_id, format!("The agent store could not be read: {error}"), "server_error", Some("agents_unavailable")))?.flatten() {
+        if let Some(schema) = ledger_chat.as_deref().map(|chat| super::super::agent_tool::schema(chat, project.as_ref().map_or(&[][..], |project| &project.workspace.agents))).transpose().map_err(|error| error_response(request, request_id, format!("The agent store could not be read: {error}"), "server_error", Some("agents_unavailable")))?.flatten() {
             meta_schemas.push(schema);
             offer_meta_tools = true;
             agent_tool = true;

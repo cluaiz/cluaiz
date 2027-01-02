@@ -67,7 +67,7 @@ pub fn engine() -> CepEngine {
         cluaiz_core::VERSION,
     )
     .with_audit(Arc::new(KeyAudit(cluaiz_security::audit::AuditFile::in_home())))
-    .with_closed(roots::closed)
+    .with_closed(roots::closed_for)
 }
 
 /// The CEP audit file, plus a `scope_denied` line in the access log when an API key's call is refused

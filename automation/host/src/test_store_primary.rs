@@ -386,7 +386,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             write_steps(&record)?;
             let renamed = projects.update(&found.project.id, found.project.revision, Some("Renamed automation"), None)?;
             store.save("news", Format::Json, changed)?;
-            assert!(!found.work_dir.exists());
+            assert_eq!(found.work_dir, renamed.work_dir, "a name moves nothing");
             assert!(renamed.work_dir.join(".agents/automations/news.json").is_file());
             assert_eq!(store.find("news")?.context("renamed definition")?.text, changed);
             assert_eq!(store.settings("news")?["enabled"], true);

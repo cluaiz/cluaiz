@@ -1,8 +1,11 @@
-//! Artifacts: what the AI made for a user, one folder each in one place (README.md).
+//! Artifacts: what the AI made for a user, one folder each (README.md): in the `.artifact` of the workspace for
+//! Personal, in that of the organisation for work in one.
 //!
 //! ```text
 //! <CLUAIZ_HOME>/workspace/.artifact/<id>/<name>.<ext>, artifact.json, versions/<n>.<ext>
+//! <CLUAIZ_HOME>/organisations/<org id>/.artifact/<id>/…
 //! ```
+//! An item stays where it was made; whose it is stands in its record.
 //!
 //! The folders are the list: nothing else has to agree with them. Only an unchanged record is not
 //! read again (`known`). The folder says nothing about access: whose an item is stands in its record.
@@ -28,9 +31,20 @@ use std::path::PathBuf;
 /// In the workspace. No file method opens it (`cep::roots::closed`)
 pub const FOLDER: &str = ".artifact";
 
-/// The one place of every artifact, whoever made it
+/// The place of Personal, and of what organisations made before 0.5.0
 pub fn root() -> PathBuf {
     Projects::default_root().join(FOLDER)
+}
+
+/// Where new items of an organisation go
+fn root_of(org: &str) -> PathBuf {
+    directory::org_home(org).map_or_else(root, |home| home.join(FOLDER))
+}
+
+/// Every place with artifacts
+pub fn roots() -> Vec<PathBuf> {
+    let homes = std::fs::read_dir(directory::homes_root()).into_iter().flatten().flatten().map(|entry| entry.path().join(FOLDER));
+    std::iter::once(root()).chain(homes).collect()
 }
 
 /// The words of the `type` field and of the extension a file without a readable record has
@@ -128,6 +142,9 @@ pub struct Shown<'a> {
     pub extension: &'a str,
     pub size: u64,
     pub version: u32,
+    /// Who made it, and the organisation it belongs to (the personal one of its maker for Personal)
+    pub owner: &'a str,
+    pub org_id: String,
     pub project_id: Option<&'a str>,
     pub session_id: Option<&'a str>,
     pub message_id: Option<&'a str>,
@@ -236,6 +253,8 @@ impl Viewer {
             extension: v.map_or("", |v| &v.extension),
             size: v.map_or(0, |v| v.size),
             version: v.map_or(0, |v| v.number),
+            owner: item.owner(),
+            org_id: r.org_id.clone().unwrap_or_else(|| directory::personal_org(item.owner())),
             project_id: self.project(r.project_id.as_deref())?.map(|project| project.id.as_str()),
             session_id,
             message_id,
@@ -255,7 +274,7 @@ impl Viewer {
     }
 
     pub fn get(&self, id: &str) -> Result<Item, Error> {
-        folder::open(&root(), id).filter(|item| self.sees(item)).ok_or(Error::NotFound)
+        roots().iter().find_map(|root| folder::open(root, id)).filter(|item| self.sees(item)).ok_or(Error::NotFound)
     }
 
     fn all(&self) -> Vec<Item> {
@@ -265,14 +284,19 @@ impl Viewer {
 
 /// Every item of the machine
 fn scan() -> Vec<Item> {
-    let root = root();
-    let entries = std::fs::read_dir(&root).into_iter().flatten().flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+    roots().iter().flat_map(|root| scan_place(root)).collect()
+}
+
+fn scan_place(root: &std::path::Path) -> Vec<Item> {
+    let entries = std::fs::read_dir(root).into_iter().flatten().flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
     let folders = entries.filter_map(|entry| Some((entry.file_name().into_string().ok().filter(|name| names::is_id(name))?, entry.path()))).collect();
-    known::records(&root, folders).into_iter().map(|(folder, record)| Item { record, folder }).collect()
+    known::records(root, folders).into_iter().map(|(folder, record)| Item { record, folder }).collect()
 }
 
 #[derive(Default)]
 pub struct Filter {
+    /// Only items of this organisation (a Personal too)
+    pub org: Option<String>,
     pub project: Option<String>,
     /// Only items without a project the user may open
     pub personal: bool,
@@ -299,7 +323,8 @@ pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     let mut items = viewer.all();
     items.retain(|Item { record: r, .. }| {
         let mark = r.mark(&viewer.user);
-        filter.kind.is_none_or(|kind| kind == r.kind)
+        filter.org.as_ref().is_none_or(|org| r.org_id.clone().unwrap_or_else(|| directory::personal_org(r.owner.as_deref().unwrap_or(directory::LOCAL_USER))) == *org)
+            && filter.kind.is_none_or(|kind| kind == r.kind)
             && filter.starred.is_none_or(|starred| starred == mark.starred)
             && filter.pinned.is_none_or(|pinned| pinned == mark.pinned)
             && (query.is_empty() || r.title.to_lowercase().contains(&query))

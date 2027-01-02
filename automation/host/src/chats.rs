@@ -130,7 +130,7 @@ pub(crate) fn open(run: &RunInfo, name: &str) -> Result<ChatSession, AutomationE
     };
     let share = directory::org(&org).map_err(unavailable)?.and_then(|o| o.settings.default_share);
     // A project's automation makes a project chat; any other is the user's own
-    let id = memory::new_session_id();
+    let id = memory::new_session_id_in(memory::MadeIn { org: Some(&org), project: project.is_some(), ..Default::default() });
     if let Some(project) = &project {
         memory::backends::config::set_route(&id, Some(project)).map_err(unavailable)?;
     }

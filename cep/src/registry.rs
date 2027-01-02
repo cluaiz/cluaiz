@@ -134,7 +134,7 @@ pub struct Shared {
     /// Discovery entries, built once the registry is complete
     pub(crate) discovery: OnceLock<crate::discover::Discovery>,
     /// Files and folders only the owner may touch, asked for at every check (see `Engine::with_closed`)
-    pub(crate) closed: OnceLock<fn() -> Closed>,
+    pub(crate) closed: OnceLock<fn(&Principal) -> Closed>,
 }
 
 /// One call, as its method sees it: who calls, and the protocol services. A clone (for work
@@ -224,7 +224,7 @@ impl Call {
     }
 
     fn closed(&self) -> Option<&Closed> {
-        self.shared.closed.get().map(|paths| self.closed.get_or_init(paths))
+        self.shared.closed.get().map(|paths| self.closed.get_or_init(|| paths(&self.principal)))
     }
 
     fn check_sealed(&self, touches: impl Fn(&Closed) -> bool) -> Result<(), CepError> {

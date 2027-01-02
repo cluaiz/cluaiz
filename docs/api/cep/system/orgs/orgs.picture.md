@@ -18,7 +18,7 @@ params:
     desc: "The organisation"
     example: "org_acme"
   - name: "which"
-    type: "\"logo\" | \"banner\""
+    type: "\"picture\" | \"banner\""
     req: true
     desc: "`logo` or `banner`"
     example: "logo"
@@ -86,9 +86,9 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `org_id` | string | Yes | The organisation |
-| `which` | \"logo\" \| \"banner\" | Yes | `logo` or `banner` |
+| `which` | "picture" \| "banner" | Yes | `logo` or `banner` |
 
-Unknown parameters are refused (`-32602`).
+Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
@@ -196,7 +196,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-A picture is a PNG, JPEG or WebP image of at most `auth.max_picture_kb` (200) KB. It is kept in `memory/orgs/<id>/logo.txt` or `banner.txt`, and as the record `org_logo` or `org_banner` in a configured store.
+A picture is a PNG, JPEG or WebP image of at most `auth.max_picture_kb` (200) KB. It is kept as an image file in `memory/orgs/<id>/` (`logo.webp`, `banner.webp`, or `.png` and `.jpg`), and as the record `org_logo` or `org_banner` in a configured store.
 
 - [`orgs.add_member`](orgs.add_member.md)
 - [`orgs.create_team`](orgs.create_team.md)

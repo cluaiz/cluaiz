@@ -233,6 +233,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |ctx: CallCtx, call: Call, p: RunParams| async move {
                 check_path(&p.name)?;
                 gate_write(&call, &p.session_id).await?;
+                let (session, name) = (p.session_id.clone(), p.name.clone());
+                tokio::task::spawn_blocking(move || match agents::get(&session, &name).map_err(failed)? { None => take_kept(&session, &name).map(drop), Some(_) => Ok(()) })
+                    .await.map_err(|_| CepError::internal("agents.run"))??;
                 run(ctx.state.clone(), p.session_id, p.name, p.message, p.max_tokens, events::user_author(&user_of(&call)), None).await
             },
         );
@@ -268,6 +271,27 @@ pub(super) fn make_worker(session: &str, name: &str, label: &str, model: &str, u
         ..Default::default()
     };
     save(session, name, &def, label, user)
+}
+
+/// Puts an agent that is kept in the folders of a chat (`.agents/agents/<id>/AGENT.md` of its project, team or
+/// organisation, or of its owner) into the chat when it is first asked. From then on the chat has its own copy, with
+/// its conversation: a later change of the kept one does not change what was said here. False: there is none
+pub(crate) fn take_kept(session: &str, id: &str) -> Result<bool, CepError> {
+    use cluaiz_agents::workspace::{homes, projects::Projects, Workspace};
+    if session.contains("/agents/") { return Ok(false); }
+    let header = store_for(session).header(session).map_err(failed)?.unwrap_or_default();
+    let owner = directory::owner_of(&header).to_string();
+    let members = if header.share.as_deref() == Some("members") { &header.members[..] } else { &[] };
+    let place = match &header.project_id {
+        Some(project) => Some(project.clone()),
+        None => homes::for_chat(&directory::org_of(&header), members, &owner).map_err(failed)?,
+    };
+    let folder = place.map(|id| Projects::shared().get(&id)).transpose().map_err(failed)?.flatten().map_or_else(Projects::default_root, |found| found.work_dir);
+    let workspace = Workspace::for_folder_as(&folder, &[], &owner);
+    let Some(file) = workspace.agents.iter().find(|file| file.id == id) else { return Ok(false) };
+    let title = if file.def.name.is_empty() { id } else { &file.def.name };
+    save(session, id, &file.for_chat(), title, owner)?;
+    Ok(true)
 }
 
 /// The agents directly in the chat

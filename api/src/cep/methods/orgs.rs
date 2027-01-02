@@ -12,11 +12,11 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// Longest `about` of an organisation, in characters
-const MAX_ABOUT: usize = 2000;
+pub(super) const MAX_ABOUT: usize = 2000;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct Empty {}
+pub(super) struct Empty {}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -30,7 +30,7 @@ struct OrgId {
 struct Create {
     /// Shown name
     name: String,
-    /// Id (`org_` and letters, digits, `_`, `-`); made from the name when left out
+    /// Id (`org_` and letters, digits, `_`, `-`). Leave it out: then it is random and says nothing of the name
     #[serde(default)]
     org_id: Option<String>,
 }
@@ -136,6 +136,12 @@ pub(super) fn changed(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Res
     changed.map_err(failed)?.ok_or_else(|| not_found(id))?
 }
 
+/// The same for a change any member may make; `change` has checked what it is
+pub(super) fn changed_by_member(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Result<(), CepError>) -> Result<Org, CepError> {
+    let changed = directory::change_org(id, |org| if org.role_of(user).is_some_and(|role| role != "viewer") { change(org) } else { Err(CepError::forbidden("write")) });
+    changed.map_err(failed)?.ok_or_else(|| not_found(id))?
+}
+
 /// Organisations as their own members see them: each person with the name they have on this Engine, and the
 /// version of their picture when it is shown there (`users.picture`). Only for a caller who belongs to every
 /// one of them
@@ -146,6 +152,7 @@ fn orgs_json(orgs: &[Org]) -> Vec<Value> {
     let name = |user: &User| (!user.name.is_empty()).then(|| user.name.clone());
     let shown = orgs.iter().map(|org| {
         let mut value = serde_json::to_value(org).unwrap_or(Value::Null);
+        value.as_object_mut().map(|fields| fields.remove("teams_version"));
         value["personal"] = json!(org.id == directory::personal_org(&org.owner));
         let owner = person(&org.owner);
         (value["owner_name"], value["owner_picture"]) = (json!(name(&owner)), json!(owner.picture));
@@ -311,10 +318,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if name.is_empty() || name.len() > 200 {
                     return Err(CepError::invalid_params("A name is 1 to 200 characters", Vec::new(), None));
                 }
-                let id = p.org_id.unwrap_or_else(|| {
-                    let slug: String = name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-                    format!("org_{}", slug.trim_matches('-').chars().take(50).collect::<String>())
-                });
+                let id = p.org_id.unwrap_or_else(directory::new_org_id);
                 if !id.starts_with("org_") || !directory::valid_id(&id) {
                     return Err(CepError::invalid_params("An organisation id is org_ followed by letters, digits, _ or -", Vec::new(), None));
                 }
@@ -516,12 +520,20 @@ pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String
     removed
 }
 
-/// At start and then every hour: removes organisations past their deletion date
+/// At start and then every hour: removes organisations past their deletion date, and what users had in one that they
+/// left as long ago
 pub async fn removal_job() {
     let mut tick = tokio::time::interval(REMOVAL_CHECK);
     loop {
         tick.tick().await;
-        let _ = tokio::task::spawn_blocking(|| remove_due_orgs(chrono::Utc::now())).await;
+        let _ = tokio::task::spawn_blocking(|| {
+            let now = chrono::Utc::now();
+            remove_due_orgs(now);
+            match directory::remove_left(now) {
+                Ok(gone) => gone.iter().for_each(|folder| tracing::info!("🗑️ [Orgs] {} removed: its user left", folder.display())),
+                Err(error) => tracing::warn!("⚠️ [Orgs] Folders of users who left were not removed: {error:#}"),
+            }
+        }).await;
     }
 }
 

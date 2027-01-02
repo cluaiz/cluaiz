@@ -1,4 +1,4 @@
-//! `projects.*`: the projects in `<CLUAIZ_HOME>/workspace/` (`cluaiz_agents::workspace::projects`).
+//! `projects.*`: the projects of Personal and of the organisations (`cluaiz_agents::workspace::projects`).
 //! Work, the IDE and chats share them by id: the IDE's "Open Folder" links a folder as a project,
 //! Work shows it, and a chat request names it with `project_id`. A caller sees the projects it has a role
 //! in (`Project::role`); any other does not exist for it. The groups of the Work page are per person: those
@@ -7,6 +7,7 @@
 use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
 use cluaiz_agents::memory::{directory, unreadable};
+use cluaiz_agents::workspace::homes;
 use cluaiz_agents::workspace::projects::{Change, Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
@@ -16,7 +17,7 @@ use serde_json::{json, Value};
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Create {
-    /// The project's name; its folder is named after it in kebab case
+    /// The project's name; its folder is named after its id
     name: String,
     /// The app's own fields (icon, cover, theme, favorite, groups)
     #[serde(default)]
@@ -43,7 +44,7 @@ struct Update {
     id: String,
     /// The revision the caller read; a change to a newer project is refused
     revision: u64,
-    /// New name (a dedicated project's folder is renamed with it)
+    /// New name; its folder stays
     #[serde(default)]
     name: Option<String>,
     /// The app's own fields, replaced whole; null clears them; leave out to keep them
@@ -54,7 +55,7 @@ struct Update {
     /// default), `members` (those in `members`) or `org` (everybody in the organisation)
     #[serde(default)]
     share: Option<String>,
-    /// The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation
+    /// The user ids it is opened to with `members`, replaced whole; only users of its organisation. A team gets it with `orgs.update_team`
     #[serde(default)]
     members: Option<Vec<String>>,
 }
@@ -82,6 +83,8 @@ fn project_json(found: &Found) -> Value {
     let mut value = serde_json::to_value(found).unwrap_or(Value::Null);
     value["folder"] = json!(roots::display(&found.folder));
     value["work_dir"] = json!(roots::display(&found.work_dir));
+    // The teams that work on it; what cannot be read is said by the calls of the organisation
+    value["teams"] = json!(found.project.teams().unwrap_or_default());
     value["share"] = json!(found.project.share.as_deref().unwrap_or("owner"));
     value
 }
@@ -125,9 +128,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "projects.list",
-            Meta::new(Scope::Read, "The caller's projects and those opened to them, newest change first").example(
+            Meta::new(Scope::Read, "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it").example(
                 json!({}),
-                json!({ "projects": [{ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/office-report", "work_dir": "C:/Users/me/.cluaiz/workspace/office-report", "revision": 1 }] }),
+                json!({ "projects": [{ "id": "prj_9d41f0a7c3be2586", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586", "work_dir": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586", "revision": 1 }] }),
             ),
             |_: CallCtx, call: Call, _: NoParams| async move {
                 let user = user_of(&call);
@@ -138,7 +141,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                             projects.push(project_json(&found));
                         }
                     }
-                    Ok(json!({ "projects": projects, "root": roots::display(&Projects::default_root()) }))
+                    let homes: Vec<Value> = homes::of_user(&user).map_err(failure)?.into_iter().map(|(found, role)| {
+                        let mut home = project_json(&found);
+                        home["role"] = json!(role);
+                        home
+                    }).collect();
+                    Ok(json!({ "projects": projects, "homes": homes, "root": roots::display(&Projects::default_root()) }))
                 })
                 .await
             },
@@ -147,7 +155,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "projects.get",
             Meta::new(Scope::Read, "One project by id")
                 .error(-32004, "project_not_found", "No project with this id")
-                .example(json!({ "id": "office-report-a1b2c3" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
+                .example(json!({ "id": "prj_9d41f0a7c3be2586" }), json!({ "id": "prj_9d41f0a7c3be2586", "name": "Office report", "kind": "dedicated", "revision": 1 })),
             |_: CallCtx, call: Call, p: Id| async move {
                 let user = user_of(&call);
                 blocking(move || open(&p.id, &user).map(|(found, _)| project_json(&found))).await
@@ -155,9 +163,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "projects.create",
-            Meta::new(Scope::Write, "Creates a project with its own folder in the workspace")
+            Meta::new(Scope::Write, "Creates a project with its own folder: in the workspace, or in the organisation the caller works in")
                 .error(-32602, "invalid_params", "The name is empty or too long")
-                .example(json!({ "name": "Office report" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
+                .example(json!({ "name": "Office report" }), json!({ "id": "prj_9d41f0a7c3be2586", "name": "Office report", "kind": "dedicated", "revision": 1 })),
             |_: CallCtx, call: Call, p: Create| async move {
                 let user = user_of(&call);
                 let root = Projects::default_root();
@@ -171,7 +179,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .idempotent(true)
                 .error(-32602, "invalid_params", "Not an absolute path to a folder, or this folder cannot be used")
                 .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
-                .example(json!({ "path": "C:/Users/me/Downloads" }), json!({ "created": true, "project": { "id": "downloads-a1b2c3", "kind": "linked", "path": "C:/Users/me/Downloads" } })),
+                .example(json!({ "path": "C:/Users/me/Downloads" }), json!({ "created": true, "project": { "id": "prj_27c8b3e6a0f15d94", "kind": "linked", "path": "C:/Users/me/Downloads" } })),
             |_: CallCtx, call: Call, p: Link| async move {
                 let path = std::path::PathBuf::from(&p.path);
                 if !path.is_absolute() {
@@ -195,7 +203,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "project_not_found", "No project with this id")
                 .error(-32005, "stale_revision", "The project changed since it was read")
                 .error(-32002, "forbidden", "The caller only reads the project (`data.needs: \"write\"`), or is neither its owner nor an admin and names `share` or `members` (`org_admin`)")
-                .example(json!({ "id": "office-report-a1b2c3", "revision": 1, "name": "Yearly report" }), json!({ "id": "office-report-a1b2c3", "name": "Yearly report", "revision": 2 })),
+                .example(json!({ "id": "prj_9d41f0a7c3be2586", "revision": 1, "name": "Yearly report" }), json!({ "id": "prj_9d41f0a7c3be2586", "name": "Yearly report", "revision": 2 })),
             |_: CallCtx, call: Call, p: Update| async move {
                 let user = user_of(&call);
                 blocking(move || {
@@ -216,7 +224,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "projects.open",
             Meta::new(Scope::Write, "Records that a project was opened (the IDE's recent folders) and returns it")
                 .error(-32004, "project_not_found", "No project with this id")
-                .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "opened": "2026-12-03T10:00:00.000Z" })),
+                .example(json!({ "id": "prj_27c8b3e6a0f15d94" }), json!({ "id": "prj_27c8b3e6a0f15d94", "opened": "2026-12-03T10:00:00.000Z" })),
             |_: CallCtx, call: Call, p: Id| async move {
                 let user = user_of(&call);
                 blocking(move || {
@@ -231,7 +239,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Takes a project out of the list; no file is deleted (its project.json is renamed)")
                 .error(-32004, "project_not_found", "No project with this id")
                 .error(-32002, "forbidden", "The caller is neither its owner nor an admin of its organisation (`data.needs: \"org_admin\"`)")
-                .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "removed": true, "files_kept": true })),
+                .example(json!({ "id": "prj_27c8b3e6a0f15d94" }), json!({ "id": "prj_27c8b3e6a0f15d94", "removed": true, "files_kept": true })),
             |_: CallCtx, call: Call, p: Id| async move {
                 let user = user_of(&call);
                 blocking(move || {

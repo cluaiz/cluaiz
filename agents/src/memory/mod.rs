@@ -62,13 +62,50 @@ pub(crate) fn write_whole(path: &std::path::Path, body: &[u8]) -> std::io::Resul
     std::fs::rename(part, path)
 }
 
-/// A new session id, made only by the Engine: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`
-/// (local time, so ids sort by start time; the random part keeps two sessions of the same second apart)
+/// Where a chat is made; only its id says it afterwards, and the id never changes. What the chat belongs to now
+/// stands in its header, and nobody gets a right from the letters
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MadeIn<'a> {
+    /// None: Personal
+    pub org: Option<&'a str>,
+    pub project: bool,
+    pub team: bool,
+    pub assistant: bool,
+}
+
+impl MadeIn<'_> {
+    /// `s` chat, `ps` of a project, `as` with the Assistant; in an organisation with an `o` before it, and `ots`
+    /// of a team. An automation has `auto_` and `oauto_` (`automation/host/src/runs.rs`)
+    fn prefix(self) -> &'static str {
+        match (self.org.is_some_and(|org| !directory::is_personal_org(org)), self) {
+            (false, Self { assistant: true, .. }) => "as",
+            (true, Self { assistant: true, .. }) => "oas",
+            (false, Self { project: true, .. }) => "ps",
+            (true, Self { project: true, .. }) => "ops",
+            (true, Self { team: true, .. }) => "ots",
+            (true, _) => "os",
+            (false, _) => "s",
+        }
+    }
+}
+
+/// Whether the chat was made with the Assistant of a user, which nobody else is given
+pub fn is_assistant_chat(id: &str) -> bool {
+    id.starts_with("as_") || id.starts_with("oas_")
+}
+
+/// The id of a new chat without project in Personal
 pub fn new_session_id() -> String {
+    new_session_id_in(MadeIn::default())
+}
+
+/// A new session id, made only by the Engine: `<where it is made>_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or
+/// digits>` (local time, so ids sort by start time; the random part keeps two sessions of the same second apart)
+pub fn new_session_id_in(made: MadeIn) -> String {
     const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
     let random = uuid::Uuid::new_v4();
     let tail: String = random.as_bytes()[..4].iter().map(|b| ALPHABET[usize::from(*b) % ALPHABET.len()] as char).collect();
-    format!("s_{}_{}", chrono::Local::now().format("%Y%m%d_%H%M%S"), tail)
+    format!("{}_{}_{}", made.prefix(), chrono::Local::now().format("%Y%m%d_%H%M%S"), tail)
 }
 
 /// Folder name for a session id: the id itself when it is a plain name, else its hash
@@ -130,6 +167,16 @@ mod id_tests {
         assert!(parts[2].len() == 6 && parts[2].bytes().all(|c| c.is_ascii_digit()), "{a}");
         assert!(parts[3].len() == 4 && parts[3].bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()), "{a}");
         assert_eq!(super::session_stem(&a), a, "a new id is its own folder name");
+    }
+
+    #[test]
+    fn a_new_id_says_where_the_chat_is_made() {
+        use super::MadeIn;
+        let id = |org, project, team, assistant| super::new_session_id_in(MadeIn { org, project, team, assistant }).split('_').next().unwrap_or_default().to_string();
+        let (personal, org) = (Some("org_u_ann"), Some("org_7f3a91c2"));
+        assert_eq!([id(None, false, false, false), id(personal, false, false, false), id(personal, true, false, false), id(personal, false, false, true)], ["s", "s", "ps", "as"]);
+        assert_eq!([id(org, false, false, false), id(org, true, false, false), id(org, false, true, false), id(org, true, true, false), id(org, true, false, true)], ["os", "ops", "ots", "ops", "oas"]);
+        assert!(super::is_assistant_chat("as_1") && super::is_assistant_chat("oas_1") && !super::is_assistant_chat("s_1"));
     }
 }
 

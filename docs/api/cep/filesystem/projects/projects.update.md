@@ -21,16 +21,16 @@ params:
     type: "string"
     req: true
     desc: "The project's id"
-    example: "office-report-a1b2c3"
+    example: "prj_9d41f0a7c3be2586"
   - name: "members"
     type: "array | null"
     req: false
-    desc: "The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation"
+    desc: "The user ids it is opened to with `members`, replaced whole; only users of its organisation. A team gets it with `orgs.update_team`"
     example: null
   - name: "name"
     type: "string | null"
     req: false
-    desc: "New name (a dedicated project's folder is renamed with it)"
+    desc: "New name; its folder stays"
     example: "Yearly report"
   - name: "revision"
     type: "integer"
@@ -48,7 +48,7 @@ request_payload: |
     "jsonrpc": "2.0",
     "method": "projects.update",
     "params": {
-      "id": "office-report-a1b2c3",
+      "id": "prj_9d41f0a7c3be2586",
       "name": "Yearly report",
       "revision": 1
     }
@@ -58,7 +58,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "id": "office-report-a1b2c3",
+      "id": "prj_9d41f0a7c3be2586",
       "name": "Yearly report",
       "revision": 2
     }
@@ -113,8 +113,10 @@ flowchart TD
 |---|---|---|---|
 | `app` | any | No | The app's own fields, replaced whole; null clears them; leave out to keep them |
 | `id` | string | Yes | The project's id |
-| `name` | string \| null | No | New name (a dedicated project's folder is renamed with it) |
+| `members` | array \| null | No | The user ids it is opened to with `members`, replaced whole; only users of its organisation. A team gets it with `orgs.update_team` |
+| `name` | string \| null | No | New name; its folder stays |
 | `revision` | integer | Yes | The revision the caller read; a change to a newer project is refused |
+| `share` | string \| null | No | Who may open it besides its owner and the admins of its organisation: `owner` (nobody, the default), `members` (those in `members`) or `org` (everybody in the organisation) |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -128,7 +130,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "projects.update",
   "params": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "name": "Yearly report",
     "revision": 1
   }
@@ -144,7 +146,7 @@ The result holds what the last step of How it works returns. The example shows t
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "name": "Yearly report",
     "revision": 2
   }
@@ -159,6 +161,7 @@ The result holds what the last step of How it works returns. The example shows t
 | `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32004` / `project_not_found` | No project with this id | Check the id (list the items first); it may have been removed |
 | `-32005` / `stale_revision` | The project changed since it was read | Read the current state, then decide; do not retry in a loop |
+| `-32002` / `forbidden` | The caller only reads the project (`data.needs: "write"`), or is neither its owner nor an admin and names `share` or `members` (`org_admin`) | Call as the owner of the project, or as an admin of its organisation |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -183,7 +186,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "projects.update",
   "params": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "name": "Yearly report",
     "revision": 1
   }
@@ -210,7 +213,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "projects.update",
   "params": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "name": "Yearly report",
     "revision": 1
   }

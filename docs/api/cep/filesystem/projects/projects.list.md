@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "The caller's projects and those opened to them, newest change first"
+summary: "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -26,12 +26,12 @@ response: |
     "result": {
       "projects": [
         {
-          "folder": "C:/Users/me/.cluaiz/workspace/office-report",
-          "id": "office-report-a1b2c3",
+          "folder": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586",
+          "id": "prj_9d41f0a7c3be2586",
           "kind": "dedicated",
           "name": "Office report",
           "revision": 1,
-          "work_dir": "C:/Users/me/.cluaiz/workspace/office-report"
+          "work_dir": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586"
         }
       ]
     }
@@ -41,7 +41,7 @@ errors: []
 
 # projects.list
 
-Lists the projects in `<CLUAIZ_HOME>/workspace/`: every folder there with `.agents/project.json`. Nothing else stores the list. `folder` holds the project's agent files (`.agents/`); `work_dir` is where its files are: the folder itself, or the folder a linked project points at. A caller sees its own projects and those of the organisations it is a member of.
+Lists the caller's projects: those in `<CLUAIZ_HOME>/workspace/` and those of their organisations in `organisations/<org id>/projects/`, which are the folders with `.agents/project.json`. Nothing else stores the list. `folder` holds the project's agent files (`.agents/`); `work_dir` is where its files are: the folder itself, or the folder a linked project points at. `teams` are the teams that work on it. `homes` are the folders with agent files that are no projects: of each organisation of the caller, of the teams they are in and their own one there. A home is named in `path` or `project_id` of other methods like a project, and `role` says what the caller may do in it.
 
 ## Endpoint, execution and permissions
 
@@ -58,20 +58,22 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Read every project of the workspace
-2. Return them, newest change first, with the projects root
+1. Read every project, and the folders of the caller's organisations
+2. Keep those the caller may open
+3. Return them, newest change first, with the projects root
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Read every project of the workspace"]
-    P0 --> P1["Return them, newest change first, with the projects root"]
-    P1 --> R["JSON-RPC result or error"]
+    A --> P0["Read every project, and the folders of the caller's organisat …"]
+    P0 --> P1["Keep those the caller may open"]
+    P1 --> P2["Return them, newest change first, with the projects root"]
+    P2 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
 
-This method takes no parameters. Send `"params": {}`; any other field is refused (`-32602`).
+This method has no parameters; any other field is refused (`-32602`).
 
 ## Request examples
 
@@ -97,12 +99,12 @@ The result holds what the last step of How it works returns. The example shows t
   "result": {
     "projects": [
       {
-        "folder": "C:/Users/me/.cluaiz/workspace/office-report",
-        "id": "office-report-a1b2c3",
+        "folder": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586",
+        "id": "prj_9d41f0a7c3be2586",
         "kind": "dedicated",
         "name": "Office report",
         "revision": 1,
-        "work_dir": "C:/Users/me/.cluaiz/workspace/office-report"
+        "work_dir": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586"
       }
     ]
   }

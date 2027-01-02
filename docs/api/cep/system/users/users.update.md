@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "users"
-summary: "Changes the caller's own name and picture, which their devices and colleagues see"
+summary: "Changes the caller's own name, picture and banner, which their devices and colleagues see"
 scope: "write"
 execution: "sync"
 mcp: false
@@ -12,6 +12,16 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
+  - name: "banner"
+    type: "string | null"
+    req: false
+    desc: "The caller's banner, as `picture`"
+    example: null
+  - name: "banner_pattern"
+    type: "string | null"
+    req: false
+    desc: "A word the App draws the banner from while it has no picture, at most 200 bytes; the Engine only keeps it. Empty removes it"
+    example: null
   - name: "name"
     type: "string | null"
     req: false
@@ -48,15 +58,15 @@ response: |
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "Nothing was sent, the name is empty or too long, or the picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
+    when: "Nothing was sent, the name is empty or too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
   - code: -32006
     type: "too_large"
-    when: "The picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
+    when: "A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
 ---
 
 # users.update
 
-Changes the caller's own shown name, picture or both. The Engine keeps them, so every device of the person and every colleague sees the same ones. Nobody changes them for another person: there is no parameter for a user, and the Engine's owner changes only their own. The user id, the keys and the name of the personal organisation stay as they are.
+Changes the caller's own shown name, picture and banner, one or more of them. The Engine keeps them, so every device of the user and every colleague sees the same ones. Nobody changes them for another user: there is no parameter for it, and the Engine's owner changes only their own. The user id, the keys and the name of the personal organisation stay as they are.
 
 ## Endpoint, execution and permissions
 
@@ -73,17 +83,17 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Refuse an empty or too long name, and a call with neither field
-2. Check the picture: size, type by its first bytes, width and height
-3. Save the picture, then the user with the name and the picture's version
+1. Refuse an empty or too long name, and a call with no field
+2. Check each picture: size, type by its first bytes, width and height
+3. Save the pictures, then the user with the name and their versions
 4. Return the caller's user record
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Refuse an empty or too long name, and a call with neither fie …"]
-    P0 --> P1["Check the picture: size, type by its first bytes, width and h …"]
-    P1 --> P2["Save the picture, then the user with the name and the picture …"]
+    A --> P0["Refuse an empty or too long name, and a call with no field"]
+    P0 --> P1["Check each picture: size, type by its first bytes, width and …"]
+    P1 --> P2["Save the pictures, then the user with the name and their vers …"]
     P2 --> P3["Return the caller's user record"]
     P3 --> R["JSON-RPC result or error"]
 ```
@@ -92,6 +102,8 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
+| `banner` | string \| null | No | The caller's banner, as `picture` |
+| `banner_pattern` | string \| null | No | A word the App draws the banner from while it has no picture, at most 200 bytes; the Engine only keeps it. Empty removes it |
 | `name` | string \| null | No | The caller's shown name, 1 to 100 characters in one line; leave out to keep it |
 | `picture` | string \| null | No | The caller's picture: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it |
 
@@ -107,7 +119,8 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "name": "Sita Devi"
+    "name": "Sita Devi",
+    "picture": "data:image/webp;base64,UklGRh4AAABXRUJQ…"
   }
 }
 ```
@@ -136,9 +149,8 @@ The result holds what the last step of How it works returns. The example shows t
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
-| `-32602` / `invalid_params` | Nothing was sent, the name is empty or too long, or the picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed | Fix the request as the message says |
-| `-32006` / `too_large` | The picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed | Send a smaller picture, or the owner raises `auth.max_picture_kb` |
+| `-32602` / `invalid_params` | Nothing was sent, the name is empty or too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed | Fix the request as the message says |
+| `-32006` / `too_large` | A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed | Send a smaller picture, or the owner raises `auth.max_picture_kb` |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -163,7 +175,8 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "name": "Sita Devi"
+    "name": "Sita Devi",
+    "picture": "data:image/webp;base64,UklGRh4AAABXRUJQ…"
   }
 }''')
 response = requests.post(
@@ -188,7 +201,8 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "users.update",
   "params": {
-    "name": "Sita Devi"
+    "name": "Sita Devi",
+    "picture": "data:image/webp;base64,UklGRh4AAABXRUJQ…"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -203,7 +217,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-A picture is checked by its content: the bytes must be a PNG, JPEG or WebP image and the type in the data URL must be the same. SVG is refused because it can hold scripts. The size limit is the owner's setting `auth.max_picture_kb` (200, at most 2048). A refused call changes nothing. The picture is kept in `memory/users/<id>/picture.txt` and as the record `user_picture` in a configured store.
+A picture is checked by its content: the bytes must be a PNG, JPEG or WebP image and the type in the data URL must be the same. SVG is refused because it can hold scripts. The size limit is the owner's setting `auth.max_picture_kb` (200, at most 2048). A refused call changes nothing. Picture and banner are image files in `memory/users/<id>/` (`picture.webp`, `banner.webp`, or `.png` and `.jpg`), and the records `user_picture` and `user_banner` in a configured store.
 
 - [`users.me`](users.me.md)
 - [`users.picture`](users.picture.md)

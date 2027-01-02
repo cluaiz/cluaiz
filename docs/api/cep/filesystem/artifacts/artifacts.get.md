@@ -47,6 +47,8 @@ response: |
         "extension": "md",
         "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
         "message_id": "m7",
+        "org_id": "org_u_owner",
+        "owner": "u_owner",
         "pinned": false,
         "project_id": "office-report-a1b2c3",
         "session_id": "s_20261225_101500_k3p9",

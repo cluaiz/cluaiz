@@ -18,6 +18,10 @@ these folders. The methods `artifacts.*` ([reference](../../../../docs/api/cep/f
   .removed/<chat>.json         which saves of a chat were in items that are deleted
 ```
 
+What is made in an organisation is in `<CLUAIZ_HOME>/organisations/<org id>/.artifact/` in the same form. Items that
+organisations made before 0.5.0 stay in the first folder and are found there. A list reads both places, and every item says
+who made it (`owner`) and where it belongs (`org_id`), so a client shows those of the place somebody works in.
+
 ## Files
 
 | File | What it does |

@@ -44,7 +44,7 @@ async fn person(w: &World, name: &str) -> Result<Person> {
 /// `org_team` of the Engine's owner with a head, a member and a viewer, and two people outside
 async fn team(w: &World) -> Result<[Person; 5]> {
     w.ok(OWNER, "config.set", json!({ "section": "auth", "patch": { "max_api_keys": 12 } })).await?;
-    w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+    w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
     let people = [person(w, "sita").await?, person(w, "ravi").await?, person(w, "meera").await?, person(w, "ann").await?, person(w, "bob").await?];
     for (one, role) in people.iter().zip(["admin", "member", "viewer"]) {
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": one.id, "role": role })).await?;
@@ -130,7 +130,7 @@ fn only_colleagues_see_a_picture() -> Result<()> {
         assert_eq!(w.no(OWNER, "users.picture", json!({ "user_id": ann.id })).await?, "user_not_found");
 
         // Bob adds people to an organisation of his own: that alone shows him no picture
-        w.ok(&bob.key, "orgs.create", json!({ "name": "Trap" })).await?;
+        w.ok(&bob.key, "orgs.create", json!({ "name": "Trap", "org_id": "org_trap" })).await?;
         for user in [head.id.as_str(), "u_owner", &ann.id] {
             w.ok(&bob.key, "orgs.add_member", json!({ "org_id": "org_trap", "user_id": user })).await?;
             assert_eq!(w.no(&bob.key, "users.picture", json!({ "user_id": user })).await?, "user_not_found");

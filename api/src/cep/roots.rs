@@ -1,7 +1,8 @@
 //! Shared canonical filesystem paths for CEP and attachment consumers.
 //! Moved from `handlers/fs_jail.rs`; authorization belongs to `Call::check_path`.
 
-use cluaiz_cep::{Closed, CepError};
+use cluaiz_agents::{memory::directory, workspace::{artifacts, projects::Projects}};
+use cluaiz_cep::{CepError, Closed, Principal};
 use std::path::{Component, Path, PathBuf};
 
 /// Resolve relative paths against the workspace, including not-yet-created writes.
@@ -118,10 +119,13 @@ pub fn closed() -> Closed {
     let home = &env.global_dir;
     let full = |path: PathBuf| resolve(&path.to_string_lossy(), home, true).unwrap_or(path);
     // Its name in the workspace, and where a link in its place leads
-    let artifacts = cluaiz_agents::workspace::artifacts::root();
-    let name = artifacts.file_name().unwrap_or_default();
+    let mut sealed: Vec<PathBuf> = artifacts::roots().into_iter().map(full).collect();
+    sealed.push(full(env.default_workspace_dir()).join(artifacts::FOLDER));
+    // Who is in a team and what it opens: changed with `orgs.update_team`, never as a file
+    let homes = std::fs::read_dir(directory::homes_root()).into_iter().flatten().flatten();
+    sealed.extend(homes.flat_map(|home| std::fs::read_dir(home.path().join("teams")).into_iter().flatten().flatten()).map(|team| full(team.path().join("team.json"))));
     let mut closed = Closed {
-        sealed: vec![full(env.default_workspace_dir()).join(name), full(artifacts.clone())],
+        sealed,
         secret: vec![home.join("session.token"), env.config_dir(), home.join("config"), home.join("backups")],
         private: vec![home.clone(), home.join("memory")],
         open: vec![env.default_workspace_dir(), env.models_dir()],
@@ -155,6 +159,38 @@ pub fn closed() -> Closed {
         list.iter_mut().for_each(|path| *path = full(std::mem::take(path)));
     }
     closed
+}
+
+/// [`closed`] for a caller. Of the organisations, whose folders are closed like the rest of the home, a user gets what
+/// they have a role in: the organisation's own agent files, their teams, their own folder and the projects open to
+/// them; a viewer only to read. The owner of this machine is not asked about here.
+pub fn closed_for(caller: &Principal) -> Closed {
+    let mut closed = closed();
+    if caller.owner { return closed; }
+    if let Err(error) = open_to(&caller.user, &mut closed) { tracing::warn!("The folders of a user's organisations stay closed: {error:#}"); }
+    closed
+}
+
+fn open_to(user: &str, closed: &mut Closed) -> anyhow::Result<()> {
+    let full = |path: PathBuf| std::fs::canonicalize(&path).map(local).unwrap_or(path);
+    let mut give = |path: PathBuf, write: bool| if write { closed.open.push(full(path)) } else { closed.read_only.push(full(path)) };
+    let mut inside = false;
+    for org in directory::work_orgs()? {
+        let Some(role) = org.role_of(user) else { continue };
+        inside = true;
+        let (admin, writes) = (org.is_admin(user), role != "viewer");
+        if let Some(home) = directory::org_home(&org.id) { [".agents", "CLUAIZ.md"].map(|name| give(home.join(name), admin)); }
+        if let Some(own) = directory::user_home(&org.id, user) { give(own, true); }
+        for team in org.teams.iter().filter(|team| admin || team.users.iter().any(|one| one == user)) {
+            if let Some(home) = directory::team_home(&org.id, &team.id) { give(home, writes); }
+        }
+    }
+    if !inside { return Ok(()); }
+    for found in Projects::shared().list()? {
+        if directory::is_personal_org(&found.project.org()) { continue; }
+        if let Some(role) = found.project.role(user)? { give(found.folder, role != "viewer"); }
+    }
+    Ok(())
 }
 
 /// Human-readable output only: permission comparisons always use canonical paths.

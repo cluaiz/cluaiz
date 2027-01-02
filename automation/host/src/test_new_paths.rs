@@ -429,7 +429,7 @@ async fn written_places(w: &World) -> Result<()> {
     w.refused("told", &folder.join("b.txt"), "now leads to").await
 }
 
-/// Paths relative to the project go with it when it gets another name, and not when a link takes its place
+/// Paths relative to the project stay good when it gets another name, and not when a link takes its place
 async fn renamed_project(w: &World) -> Result<()> {
     let projects = Projects::shared();
     let made = projects.create("u_owner", "first", None)?;
@@ -438,7 +438,7 @@ async fn renamed_project(w: &World) -> Result<()> {
     let started = w.run("relative", Path::new("./notes/a.txt")).await?;
     ensure!(started["status"] == "succeeded", "{started}");
     let now = projects.update(&w.project, made.project.revision, Some("second"), None)?;
-    ensure!(now.work_dir != made.work_dir && !made.work_dir.exists());
+    ensure!(now.work_dir == made.work_dir, "a name moves nothing");
     let done = w.run("relative", Path::new("./notes/b.txt")).await?;
     ensure!(done["status"] == "succeeded" && now.work_dir.join("notes/b.txt").is_file(), "{done}");
 

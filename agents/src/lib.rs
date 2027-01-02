@@ -36,6 +36,8 @@ pub struct ProjectDirs {
     pub work: PathBuf,
     /// A linked project's own folder in the workspace (its `.agents/`), when it is not `work`
     pub agents_home: Option<PathBuf>,
+    /// The teams of an organisation the chat is for, whose agent files it reads too
+    pub teams: Vec<String>,
 }
 
 tokio::task_local! {

@@ -29,7 +29,7 @@ fn org_rules_across_two_homes() -> Result<()> {
             save_org(&Org { id:"org_rules_test".into(), owner:LOCAL_USER.into(), ..Default::default() })?;
             set_org_rules("org_rules_test", "Rules from home A\n")?;
             assert_eq!(org_rules("org_rules_test")?, "Rules from home A\n");
-            assert_eq!(std::fs::read_to_string(org_dir("org_rules_test").join("AGENTS.md"))?, "Rules from home A\n");
+            assert_eq!(std::fs::read_to_string(org_home("org_rules_test").context("home")?.join(".agents/AGENTS.md"))?, "Rules from home A\n");
         }
         Some("edit") => {
             assert!(!org_dir("org_rules_test").exists());
@@ -48,7 +48,7 @@ fn org_rules_across_two_homes() -> Result<()> {
             assert!(records::get_for_org("org_rules", "org_rules_test", "org_rules_test")?.is_none());
         }
         Some("verify") => {
-            assert!(org_dir("org_rules_test").join("AGENTS.md").exists());
+            assert!(org_home("org_rules_test").context("home")?.join(".agents/AGENTS.md").exists());
             assert_eq!(org_rules("org_rules_test")?, "");
             assert!(set_org_rules("org_rules_test", "must not revive").is_err());
         }
@@ -65,10 +65,10 @@ fn org_rules_across_two_homes() -> Result<()> {
         Some("down") => {
             let down: StorageConfig = serde_json::from_value(json!({"stores":{"offline":{"kind":"plugin","url":"http://127.0.0.1:1","connect_timeout_seconds":1}},"default":{"primary":"offline"}}))?;
             down.save()?;
-            let before = std::fs::read(org_dir("org_rules_test").join("AGENTS.md"))?;
+            let before = std::fs::read(org_home("org_rules_test").context("home")?.join(".agents/AGENTS.md"))?;
             assert!(org_rules("org_rules_test").is_err());
             assert!(set_org_rules("org_rules_test", "no stale write").is_err());
-            assert_eq!(std::fs::read(org_dir("org_rules_test").join("AGENTS.md"))?, before);
+            assert_eq!(std::fs::read(org_home("org_rules_test").context("home")?.join(".agents/AGENTS.md"))?, before);
         }
         _ => anyhow::bail!("Unknown organisation rules phase"),
     }

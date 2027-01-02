@@ -66,5 +66,5 @@ pub(super) fn holds(root: &Path, user: &str, seen: &Seen) -> bool {
 
 /// A chat that is gone saves nothing any more
 pub fn forget(session: &str) {
-    let _ = std::fs::remove_file(file(&super::root(), session));
+    for root in super::roots() { let _ = std::fs::remove_file(file(&root, session)); }
 }

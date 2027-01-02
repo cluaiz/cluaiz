@@ -47,6 +47,9 @@ struct Save {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct List {
+    /// Only this organisation (the caller's personal one for Personal)
+    #[serde(default)]
+    org_id: Option<String>,
     /// Only this project
     #[serde(default)]
     project_id: Option<String>,
@@ -171,7 +174,7 @@ pub(super) fn may_see_event(name: &str, data: &Value, user: &str) -> bool {
 }
 
 fn example() -> Value {
-    json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Quarterly report", "type": "document", "extension": "md", "size": 8120, "version": 2,
+    json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Quarterly report", "type": "document", "extension": "md", "size": 8120, "version": 2, "owner": "u_owner", "org_id": "org_u_owner",
         "project_id": "office-report-a1b2c3", "session_id": "s_20261225_101500_k3p9", "message_id": "m7", "created": "2026-12-25T10:15:02.000Z",
         "updated": "2026-12-25T10:21:40.000Z", "starred": false, "pinned": false })
 }
@@ -233,6 +236,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(json!({ "type": "document", "limit": 1 }), json!({ "artifacts": [example()], "total": 12, "next": "2026-12-25T10:21:40.000Z|a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" })),
             |_: CallCtx, call: Call, p: List| async move {
                 let filter = Filter {
+                    org: p.org_id,
                     project: p.project_id,
                     personal: p.personal,
                     kind: p.kind.as_deref().map(kind).transpose()?,

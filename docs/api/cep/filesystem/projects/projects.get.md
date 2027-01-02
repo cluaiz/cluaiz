@@ -16,14 +16,14 @@ params:
     type: "string"
     req: true
     desc: "The project's id"
-    example: "office-report-a1b2c3"
+    example: "prj_9d41f0a7c3be2586"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
     "method": "projects.get",
     "params": {
-      "id": "office-report-a1b2c3"
+      "id": "prj_9d41f0a7c3be2586"
     }
   }
 response: |
@@ -31,7 +31,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "id": "office-report-a1b2c3",
+      "id": "prj_9d41f0a7c3be2586",
       "kind": "dedicated",
       "name": "Office report",
       "revision": 1
@@ -91,7 +91,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "projects.get",
   "params": {
-    "id": "office-report-a1b2c3"
+    "id": "prj_9d41f0a7c3be2586"
   }
 }
 ```
@@ -105,7 +105,7 @@ The result holds what the last step of How it works returns. The example shows t
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "kind": "dedicated",
     "name": "Office report",
     "revision": 1
@@ -144,7 +144,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "projects.get",
   "params": {
-    "id": "office-report-a1b2c3"
+    "id": "prj_9d41f0a7c3be2586"
   }
 }''')
 response = requests.post(
@@ -169,7 +169,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "projects.get",
   "params": {
-    "id": "office-report-a1b2c3"
+    "id": "prj_9d41f0a7c3be2586"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {

@@ -129,9 +129,24 @@ struct CreateSession {
     /// Who may open it: `owner`, `members` or `org`; the organisation's `default_share` when left out
     #[serde(default)]
     share: Option<String>,
+    /// Users and teams of the organisation who may open it when `share` is `members`; a chat made for a team names
+    /// the team here
+    #[serde(default)]
+    members: Option<Vec<String>>,
+    /// A chat with the caller's Assistant: only the caller opens it, it is never shared
+    #[serde(default)]
+    assistant: bool,
     /// `chat` (default) or `run`; an agent's session is made by `agents.set`
     #[serde(default)]
     kind: Option<String>,
+}
+
+/// A list for `members`, which names users and teams by their ids
+fn check_members(members: &[String]) -> Result<(), CepError> {
+    match members.iter().any(|member| !directory::valid_id(member)) {
+        true => Err(CepError::invalid_params("A member is a user id or a team id", Vec::new(), None)),
+        false => Ok(()),
+    }
 }
 
 /// A field that is present (even as null) becomes `Some`
@@ -408,9 +423,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "sessions.create",
-            Meta::new(Scope::Write, "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids")
+            Meta::new(Scope::Write, "Makes a new session with an id from the Engine (`<where it is made>_<date>_<time>_<4 random>`: `s`, `ps` in a project, `as` with the Assistant, and `os`, `ops`, `ots` of a team, `oas` in an organisation); clients never make session ids")
                 .idempotent(false)
-                .error(-32602, "invalid_params", "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`")
+                .error(-32602, "invalid_params", "`project_id`, the title, `share`, `members` or `kind` is not valid, an Assistant's chat is shared, or the caller is not a member of `org_id`")
                 .error(-32004, "project_not_found", "No project with this id: the caller may not open the one that has it")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(
@@ -439,8 +454,18 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         Some(org) => return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None)),
                         None => cluaiz_agents::workspace::org_for_new(&user, p.project_id.as_deref()).map_err(store_error)?,
                     };
-                    let share = p.share.or(directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share));
-                    let session = cluaiz_agents::memory::new_session_id();
+                    let members = p.members.unwrap_or_default();
+                    check_members(&members)?;
+                    if p.assistant && (!members.is_empty() || p.share.as_deref().is_some_and(|share| share != "owner")) {
+                        return Err(CepError::invalid_params("A chat with the Assistant is not shared", Vec::new(), None));
+                    }
+                    let share = match p.assistant {
+                        true => None,
+                        false => p.share.or(directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share)),
+                    };
+                    let team = share.as_deref() == Some("members") && members.iter().any(|member| directory::is_team(member));
+                    let made = cluaiz_agents::memory::MadeIn { org: Some(&org), project: p.project_id.is_some(), team, assistant: p.assistant };
+                    let session = cluaiz_agents::memory::new_session_id_in(made);
                     if let Some(project) = &p.project_id {
                         cluaiz_agents::memory::backends::config::set_route(&session, Some(project.as_str())).map_err(store_error)?;
                     }
@@ -450,6 +475,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         owner: Some(Some(user)),
                         org_id: Some(Some(org)),
                         share: Some(share),
+                        members: (!members.is_empty()).then_some(members),
                         kind: Some(Some(p.kind.unwrap_or_else(|| "chat".into()))),
                         ..Default::default()
                     };
@@ -506,6 +532,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         if current.as_ref().is_some_and(|h| !directory::may_manage(h, &user)) {
                             return Err(CepError::forbidden("session_owner"));
                         }
+                        if cluaiz_agents::memory::is_assistant_chat(&session) && (p.members.as_ref().is_some_and(|members| !members.is_empty()) || p.share.as_deref().is_some_and(|share| share != "owner")) {
+                            return Err(CepError::invalid_params("A chat with the Assistant is not shared", Vec::new(), None));
+                        }
                         if let Some(org) = &p.org_id {
                             if !directory::orgs_of(&user).map_err(store_error)?.iter().any(|o| &o.id == org) {
                                 return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None));
@@ -519,9 +548,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                             change.share = Some(Some(share.clone()));
                         }
                         if let Some(members) = p.members {
-                            if members.iter().any(|m| !directory::valid_id(m)) {
-                                return Err(CepError::invalid_params("A member is a user id or a team id", Vec::new(), None));
-                            }
+                            check_members(&members)?;
                             change.members = Some(members);
                         }
                     }

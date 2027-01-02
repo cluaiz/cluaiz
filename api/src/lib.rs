@@ -57,6 +57,8 @@ pub async fn run_daemon_with_native_endpoint(endpoint: Option<String>) -> anyhow
     let host = state.host.clone();
     let perms = cluaiz_security::PermissionSchema::load();
     let session_token = state.session_token.clone();
+    // Before a chat or an automation of an organisation looks for its folder
+    let _ = tokio::task::spawn_blocking(cluaiz_agents::memory::directory::make_homes).await;
     cep::extensions::start(&state);
     cluaiz_cep::events::publish("engine.started", serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }));
     tokio::spawn(forward_load_events());

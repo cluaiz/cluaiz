@@ -43,7 +43,7 @@ response: |
     "result": {
       "created": true,
       "project": {
-        "id": "downloads-a1b2c3",
+        "id": "prj_27c8b3e6a0f15d94",
         "kind": "linked",
         "path": "C:/Users/me/Downloads"
       }
@@ -128,7 +128,7 @@ The result holds what the last step of How it works returns. The example shows t
   "result": {
     "created": true,
     "project": {
-      "id": "downloads-a1b2c3",
+      "id": "prj_27c8b3e6a0f15d94",
       "kind": "linked",
       "path": "C:/Users/me/Downloads"
     }
@@ -141,8 +141,7 @@ The result holds what the last step of How it works returns. The example shows t
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
-| `-32602` / `invalid_params` | Not an absolute path to a folder | Fix the value named in the message; the same request fails again |
+| `-32602` / `invalid_params` | Not an absolute path to a folder, or this folder cannot be used | Fix the value named in the message; the same request fails again |
 | `-32002` / `forbidden` | The folder is outside the caller's roots (`data.needs: "roots"`) | Call with a caller that has the needed rights |
 
 Match on `error.code` and `error.data.type`, not on the message text.

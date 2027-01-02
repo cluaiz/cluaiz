@@ -16,14 +16,14 @@ params:
     type: "string"
     req: true
     desc: "The project's id"
-    example: "downloads-a1b2c3"
+    example: "prj_27c8b3e6a0f15d94"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
     "method": "projects.unlink",
     "params": {
-      "id": "downloads-a1b2c3"
+      "id": "prj_27c8b3e6a0f15d94"
     }
   }
 response: |
@@ -32,7 +32,7 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "files_kept": true,
-      "id": "downloads-a1b2c3",
+      "id": "prj_27c8b3e6a0f15d94",
       "removed": true
     }
   }
@@ -95,7 +95,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "projects.unlink",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 }
 ```
@@ -110,7 +110,7 @@ The result holds what the last step of How it works returns. The example shows t
   "jsonrpc": "2.0",
   "result": {
     "files_kept": true,
-    "id": "downloads-a1b2c3",
+    "id": "prj_27c8b3e6a0f15d94",
     "removed": true
   }
 }
@@ -123,6 +123,7 @@ The result holds what the last step of How it works returns. The example shows t
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32004` / `project_not_found` | No project with this id | Check the id (list the items first); it may have been removed |
+| `-32002` / `forbidden` | The caller is neither its owner nor an admin of its organisation (`data.needs: "org_admin"`) | Call as the owner of the project, or as an admin of its organisation |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -147,7 +148,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "projects.unlink",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 }''')
 response = requests.post(
@@ -172,7 +173,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "projects.unlink",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {

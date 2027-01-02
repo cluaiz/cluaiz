@@ -1,14 +1,16 @@
-//! Projects: one folder each in `<CLUAIZ_HOME>/workspace/`, described by `.agents/project.json`.
+//! Projects: one folder each, described by `.agents/project.json`: those of Personal in `<CLUAIZ_HOME>/workspace/`,
+//! those of an organisation in `<CLUAIZ_HOME>/organisations/<org id>/projects/`.
 //! Files remain in the project. With database primary, metadata is also a project record and
 //! reads use that record; local files identify this machine's folder without overriding metadata.
 //!
-//! - A **dedicated** project keeps its files in its folder, named after the project in kebab case
-//!   (`office-report`). Renaming the project renames the folder.
-//! - A **linked** project points at a folder elsewhere (`path`). Its folder in the workspace is named
-//!   after its id (`downloads-a1b2c3`) and holds only its agent files and the link; the real files
-//!   stay at the linked path.
+//! - A **dedicated** project keeps its files in its folder.
+//! - A **linked** project points at a folder elsewhere (`path`). Its own folder holds only its agent files and
+//!   the link; the real files stay at the linked path.
 //!
-//! The id never changes, so chats that name a project (`project_id`) keep working after a rename.
+//! A folder is named after the id (`prj_9d41f0a7c3be2586`), which never changes: a new name of the project moves
+//! nothing, and chats that name a project (`project_id`) keep working. A project made before 0.5.0 keeps the id
+//! and the folder it has; a project is found by the id in its file, not by the folder's name.
+//! Which teams work on it stands in the teams' own files (`directory_team.rs`), not here.
 //! Each project folder has its own `.agents/` (AGENTS.md, rules, skills, memory).
 //! Removing a project never deletes the user's files: its `project.json` is renamed to
 //! `project.removed.json`, so the project leaves the list and can be added back.
@@ -48,7 +50,7 @@ pub struct Project {
     /// listed) or `org` (everybody in it). None: nobody
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub share: Option<String>,
-    /// The people and teams it is opened to with `members`
+    /// The users it is opened to with `members`, besides those of its teams
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<String>,
     /// When it was last opened (IDE recent folders)
@@ -79,10 +81,29 @@ impl Project {
     /// The role `user` has in it (`directory::role`). Being listed counts only while in the organisation:
     /// who leaves it loses the project at once, without a change to the list
     pub fn role(&self, user: &str) -> Result<Option<String>> {
+        if self.kind == super::homes::KIND { return super::homes::role(&self.id, user); }
         let org = self.org();
+        if self.owner() != user && self.in_its_teams(&org, user)? {
+            return directory::role(&directory::Thing { owner: Some(self.owner()), org, share: Some("org"), members: &[] }, user);
+        }
         let listed = self.share.as_deref() == Some("members") && self.owner() != user && directory::listed(&self.members, &org, user)?;
         let share = if listed && !directory::in_org(&org, user)? { None } else { self.share.as_deref() };
         directory::role(&directory::Thing { owner: Some(self.owner()), org, share, members: &self.members }, user)
+    }
+
+    fn in_its_teams(&self, org: &str, user: &str) -> Result<bool> {
+        if directory::is_personal_org(org) { return Ok(false); }
+        match directory::org(org) {
+            Err(error) if unreadable::is(&error) => Ok(false),
+            found => Ok(found?.is_some_and(|org| org.team_with_project(&self.id, user))),
+        }
+    }
+
+    /// The teams that work on it, by id
+    pub fn teams(&self) -> Result<Vec<String>> {
+        let org = self.org();
+        if directory::is_personal_org(&org) { return Ok(Vec::new()); }
+        Ok(directory::org(&org)?.map(|org| org.teams.into_iter().filter(|team| team.projects.contains(&self.id)).map(|team| team.id).collect()).unwrap_or_default())
     }
 }
 
@@ -93,7 +114,7 @@ pub struct Change {
     pub app: Option<Option<Value>>,
     /// `owner`, `members` or `org` (`Project::share`)
     pub share: Option<String>,
-    /// The whole list for `members`
+    /// The whole list for `members`; a team is given the project in its own record
     pub members: Option<Vec<String>>,
 }
 
@@ -131,9 +152,8 @@ pub fn kebab(name: &str) -> String {
     }
 }
 
-fn new_id(name: &str) -> String {
-    let short: String = uuid::Uuid::new_v4().simple().to_string().chars().take(6).collect();
-    format!("{}-{short}", kebab(name).chars().take(40).collect::<String>().trim_matches('-'))
+fn new_id() -> String {
+    directory::new_id("prj_")
 }
 
 /// The organisation the user has open. A project can be made while the database is away: then it is
@@ -151,9 +171,25 @@ fn check_name(name: &str) -> Result<String> {
     Ok(name.to_string())
 }
 
-/// The projects of one workspace folder
+/// The projects of a workspace folder and of the organisations beside it
 pub struct Projects {
     root: PathBuf,
+    /// `<CLUAIZ_HOME>/organisations`; None: only the workspace
+    homes: Option<PathBuf>,
+}
+
+/// A free folder in `place`: `base`, else `base-2`, `base-3`, …
+fn free_folder(place: &Path, base: &str) -> PathBuf {
+    let mut n = 1;
+    loop {
+        let name = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
+        let path = place.join(&name);
+        // `sources` in the workspace holds the Personal ones
+        if !path.exists() && name != super::sources::FOLDER {
+            return path;
+        }
+        n += 1;
+    }
 }
 
 /// Two paths name the same folder (case and `\\?\` on Windows, symlinks)
@@ -172,7 +208,7 @@ fn same_place(a: &Path, b: &Path) -> bool {
 
 impl Projects {
     pub fn new(root: PathBuf) -> Self {
-        Self { root }
+        Self { root, homes: None }
     }
 
     /// `<CLUAIZ_HOME>/workspace`
@@ -181,13 +217,52 @@ impl Projects {
     }
 
     pub fn shared() -> Self {
-        Self::new(Self::default_root())
+        Self { root: Self::default_root(), homes: Some(directory::homes_root()) }
+    }
+
+    /// Where the projects of an organisation are; None or Personal: the workspace
+    fn place(&self, org: Option<&str>) -> PathBuf {
+        match (&self.homes, org) {
+            (Some(homes), Some(org)) if directory::valid_id(org) && !directory::is_personal_org(org) => homes.join(org).join("projects"),
+            _ => self.root.clone(),
+        }
+    }
+
+    /// Every folder that holds projects
+    fn places(&self) -> std::io::Result<Vec<PathBuf>> {
+        let mut places = vec![self.root.clone()];
+        let Some(homes) = &self.homes else { return Ok(places) };
+        match std::fs::read_dir(homes) {
+            Ok(entries) => for entry in entries { places.push(entry?.path().join("projects")); },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        Ok(places)
+    }
+
+    /// The folders in them
+    fn folders(&self) -> std::io::Result<Vec<std::fs::DirEntry>> {
+        let mut folders = Vec::new();
+        for place in self.places()? {
+            match std::fs::read_dir(place) {
+                Ok(entries) => for entry in entries { folders.push(entry?); },
+                Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(folders)
     }
 
     fn read(folder: &Path) -> Result<Option<Found>> {
         // Its id is in the file, so a file that cannot be read is named by its folder
         let name = folder.file_name().unwrap_or_default().to_string_lossy();
-        let Some(project) = unreadable::file::<Project>("project", &name, &folder.join(".agents").join(FILE))? else { return Ok(None) };
+        let project: Project = match std::fs::read(folder.join(".agents").join(FILE)) {
+            Ok(body) => serde_json::from_slice(&body).map_err(|_| unreadable::name("project", &name))?,
+            Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) => return Ok(None),
+            Err(_) => return Err(unreadable::name("project", &name)),
+        };
+        // With a database this file is a copy: that it can be read says nothing about the record
+        if records::files_primary("project", &project.id).unwrap_or(false) { unreadable::forget("project", &name); }
         let work_dir = match (&project.kind[..], &project.path) {
             ("linked", Some(path)) => PathBuf::from(path),
             _ => folder.to_path_buf(),
@@ -213,10 +288,9 @@ impl Projects {
 
     /// Every project, newest change first
     pub(super) fn local(&self) -> Vec<Found> {
-        let mut found: Vec<Found> = std::fs::read_dir(&self.root)
+        let mut found: Vec<Found> = self.folders()
+            .unwrap_or_else(|error| { tracing::warn!("[Projects] A folder of projects cannot be read: {error}"); Vec::new() })
             .into_iter()
-            .flatten()
-            .flatten()
             .filter(|e| e.path().is_dir())
             .filter_map(|e| Self::read(&e.path()).ok().flatten())
             .collect();
@@ -228,12 +302,12 @@ impl Projects {
         let project: Project = unreadable::parse("project", id, body.as_bytes())?;
         Self::validate_record(id, &project)?;
         let local = self.local().into_iter().find(|f| f.project.id == id).map(|f| f.folder);
-        let folder = local.clone().unwrap_or_else(|| self.free_folder(id));
+        let folder = local.clone().unwrap_or_else(|| free_folder(&self.place(Some(&project.org())), id));
         let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
         anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
         if local.is_none() {
             // Its folder may be here with a file that cannot be read; a second folder would hide the first one's files
-            for name in [id.to_string(), kebab(&project.name)] { Self::read(&self.root.join(name))?; }
+            for name in [id.to_string(), kebab(&project.name)] { Self::read(&self.place(Some(&project.org())).join(name))?; }
             Self::write_file(&folder, &project)?;
         }
         Ok(Found { project, folder, work_dir })
@@ -250,14 +324,8 @@ impl Projects {
     }
 
     fn native_entries(&self, include_removed: bool) -> Result<std::collections::BTreeMap<String, (PathBuf, String)>> {
-        let entries = match std::fs::read_dir(&self.root) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
-            Err(error) => return Err(error.into()),
-        };
         let mut rows = std::collections::BTreeMap::new();
-        for entry in entries {
-            let entry = entry?;
+        for entry in self.folders()? {
             if !entry.file_type()?.is_dir() { continue; }
             let body = match std::fs::read_to_string(entry.path().join(".agents").join(FILE)) {
                 Ok(body) => body,
@@ -307,7 +375,7 @@ impl Projects {
             let local: Project = serde_json::from_str(saved)?;
             anyhow::ensure!(local.kind == "linked" && local.path == project.path, "Linked project folder mismatch");
         }
-        let folder = existing.get(id).map(|(path, _)| path.clone()).unwrap_or_else(|| self.free_folder(id));
+        let folder = existing.get(id).map(|(path, _)| path.clone()).unwrap_or_else(|| free_folder(&self.place(Some(org)), id));
         let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
         anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
         Self::write_native_file(&folder, body)?;
@@ -339,33 +407,27 @@ impl Projects {
     }
 
     pub(super) fn get_inner(&self, id: &str) -> Result<Option<Found>> {
+        if self.homes.is_some() {
+            if let Some(home) = super::homes::get(id)? { return Ok(Some(home)); }
+        }
+        self.own(id)
+    }
+
+    /// A project that has a record: what can be changed
+    fn own(&self, id: &str) -> Result<Option<Found>> {
         if records::files_primary("project", id)? { return Ok(self.local().into_iter().find(|f| f.project.id == id)); }
         records::get("project", id)?.map(|body| self.stored(id, &body)).transpose()
     }
 
-    /// A free folder name: `base`, else `base-2`, `base-3`, …
-    fn free_folder(&self, base: &str) -> PathBuf {
-        let mut n = 1;
-        loop {
-            let name = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
-            let path = self.root.join(&name);
-            // `sources` in the workspace holds the Personal ones
-            if !path.exists() && name != super::sources::FOLDER {
-                return path;
-            }
-            n += 1;
-        }
-    }
-
-    /// A new dedicated project of `user`, in the organisation the user has open: a new folder named after it
+    /// A new dedicated project of `user`, in the organisation the user has open: a new folder named after its id
     pub fn create(&self, user: &str, name: &str, app: Option<Value>) -> Result<Found> {
         let _guard = lock();
         let name = check_name(name)?;
         let (time, org) = (now(), open_org(user)?);
-        std::fs::create_dir_all(&self.root)?;
-        let folder = self.free_folder(&kebab(&name));
+        let id = new_id();
+        let folder = free_folder(&self.place(org.as_deref()), &id);
         std::fs::create_dir_all(&folder)?;
-        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, share: None, members: Vec::new(), opened: None, revision: 1, app, later: Default::default() };
+        let project = Project { id, name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, share: None, members: Vec::new(), opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Self::read(&folder)?.context("project written")
     }
@@ -384,14 +446,15 @@ impl Projects {
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
         anyhow::ensure!(!same_place(path, &self.root.join(super::sources::FOLDER)), "The folder of the Personal sources cannot be a project");
         anyhow::ensure!(!path.ancestors().any(|at| same_place(at, &super::artifacts::root())), "The folder of the artifacts cannot be a project");
+        anyhow::ensure!(!self.homes.as_ref().is_some_and(|homes| path.ancestors().any(|at| same_place(at, homes))), "A folder of an organisation cannot be a project: it holds the organisation's own files");
         let fallback = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Folder".into());
         let name = check_name(name.unwrap_or(&fallback))?;
-        let id = new_id(&name);
+        let id = new_id();
         let (time, org) = (now(), open_org(user)?);
-        std::fs::create_dir_all(&self.root)?;
-        // A folder directly in the workspace becomes a dedicated project in place
-        let inside = path.parent().is_some_and(|parent| same_place(parent, &self.root));
-        let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
+        let place = self.place(org.as_deref());
+        // A folder directly in the workspace becomes a dedicated project of Personal in place
+        let inside = place == self.root && path.parent().is_some_and(|parent| same_place(parent, &self.root));
+        let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (free_folder(&place, &id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
         Self::read(&folder)?;
         let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, share: None, members: Vec::new(), opened: None, revision: 1, app, later: Default::default() };
@@ -405,15 +468,15 @@ impl Projects {
     }
 
     /// Changes a project. `revision` must be the one the caller read; a stale change is refused.
-    /// A new name renames a dedicated project's folder. Only people of its organisation can be listed.
+    /// Only users of its organisation can be listed.
     pub fn change(&self, id: &str, revision: u64, change: Change) -> Result<Found> {
         let Change { name, app, share, members } = change;
         let _guard = lock();
-        let found = self.get_inner(id)?.context("project_not_found")?;
+        let found = self.own(id)?.context("project_not_found")?;
         anyhow::ensure!(found.project.revision == revision, "stale: the project changed since it was read (revision {} now)", found.project.revision);
         let mut project = found.project.clone();
         let next_revision = project.revision.checked_add(1).context("Project revision exhausted")?;
-        let mut folder = found.folder.clone();
+        let folder = found.folder.clone();
         if let Some(share) = share {
             anyhow::ensure!(matches!(share.as_str(), "owner" | "members" | "org"), "`share` is owner, members or org");
             project.share = (share != "owner").then_some(share);
@@ -423,18 +486,13 @@ impl Projects {
             members.dedup();
             let org = project.org();
             for member in &members {
-                anyhow::ensure!(directory::can_be_listed(&org, member)?, "'{member}' is not in the organisation of this project");
+                anyhow::ensure!(!directory::is_team(member), "'{member}' is a team: a project is given to it with orgs.update_team");
+                anyhow::ensure!(directory::in_org(&org, member)?, "'{member}' is not in the organisation of this project");
             }
             project.members = members;
         }
         if let Some(name) = name {
-            let name = check_name(&name)?;
-            if project.kind == "dedicated" && kebab(&name) != kebab(&project.name) {
-                let target = self.free_folder(&kebab(&name));
-                if folder.exists() { std::fs::rename(&folder, &target).context("The project folder could not be renamed (a file in it may be open)")?; }
-                folder = target;
-            }
-            project.name = name;
+            project.name = check_name(&name)?;
         }
         if let Some(app) = app {
             project.app = app;
@@ -446,20 +504,27 @@ impl Projects {
     }
 
     /// Puts the project into another organisation, which its owner is in; the people it was opened to are
-    /// of the one it leaves. The lock is held.
+    /// of the one it leaves. Its folder goes along. The lock is held.
     pub(super) fn move_to(&self, id: &str, org: &str) -> Result<()> {
-        let found = self.get_inner(id)?.context("project_not_found")?;
+        let found = self.own(id)?.context("project_not_found")?;
         let mut project = found.project;
         project.org_id = Some(org.into());
         (project.share, project.members) = (None, Vec::new());
         project.revision = project.revision.checked_add(1).context("Project revision exhausted")?;
-        Self::write(&found.folder, &project)
+        let (place, mut folder) = (self.place(Some(org)), found.folder);
+        if folder.exists() && !folder.parent().is_some_and(|parent| same_place(parent, &place)) {
+            let target = free_folder(&place, id);
+            std::fs::create_dir_all(&place)?;
+            std::fs::rename(&folder, &target).context("The project folder could not be moved (a file in it may be open)")?;
+            folder = target;
+        }
+        Self::write(&folder, &project)
     }
 
     /// Records that the project was opened (IDE recent folders)
     pub fn touch(&self, id: &str) -> Result<Found> {
         let _guard = lock();
-        let found = self.get_inner(id)?.context("project_not_found")?;
+        let found = self.own(id)?.context("project_not_found")?;
         let mut project = found.project.clone();
         project.opened = Some(now());
         Self::write(&found.folder, &project)?;
@@ -469,8 +534,12 @@ impl Projects {
     /// Takes the project out of the list; no file of the user is deleted
     pub fn remove(&self, id: &str) -> Result<Found> {
         let _guard = lock();
-        let found = self.get_inner(id)?.context("project_not_found")?;
+        let found = self.own(id)?.context("project_not_found")?;
         records::delete_native("project", id)?;
+        if !found.project.teams()?.is_empty() {
+            let without = |org: &mut directory::Org| { org.teams.iter_mut().for_each(|team| team.projects.retain(|one| one != id)); anyhow::Ok(()) };
+            directory::change_org(&found.project.org(), without)?.transpose()?;
+        }
         let dir = found.folder.join(".agents");
         std::fs::create_dir_all(&dir)?;
         let target = dir.join(REMOVED);
@@ -485,8 +554,9 @@ impl Projects {
     /// The working folder and the agent folder of a project, for a chat request
     pub fn dirs(&self, id: &str) -> Result<Option<crate::ProjectDirs>> {
         let Some(found) = self.get(id)? else { return Ok(None) };
+        std::fs::create_dir_all(&found.work_dir).ok();
         let agents_home = (found.work_dir != found.folder).then(|| found.folder.clone());
-        Ok(Some(crate::ProjectDirs { id: id.to_string(), work: found.work_dir, agents_home }))
+        Ok(Some(crate::ProjectDirs { id: id.to_string(), work: found.work_dir, agents_home, teams: Vec::new() }))
     }
 }
 
@@ -513,13 +583,13 @@ mod tests {
         let (projects, root) = temp();
         assert_eq!(kebab("  Office Report 2026! "), "office-report-2026");
         let office = projects.create("u_owner", "Office Report", None).unwrap();
-        assert!(office.folder.ends_with("office-report"));
-        // Same name again: a suffix
+        assert!(office.project.id.starts_with("prj_") && office.project.id.len() == 20 && office.folder.ends_with(&office.project.id));
+        // The same name again is another project
         let second = projects.create("u_owner", "Office report", None).unwrap();
-        assert!(second.folder.ends_with("office-report-2"));
-        // Rename: the folder follows, the id stays, a stale revision is refused
+        assert!(second.folder != office.folder && second.project.id != office.project.id);
+        // Rename: folder and id stay, a stale revision is refused
         let renamed = projects.update(&office.project.id, 1, Some("Yearly Report"), Some(Some(serde_json::json!({ "icon": "📊" })))).unwrap();
-        assert!(renamed.folder.ends_with("yearly-report"));
+        assert_eq!((&renamed.folder, renamed.project.name.as_str()), (&office.folder, "Yearly Report"));
         assert_eq!((renamed.project.id.as_str(), renamed.project.revision), (office.project.id.as_str(), 2));
         assert!(projects.update(&office.project.id, 1, Some("x"), None).is_err());
         // A folder elsewhere: a linked project, found again by path (any spelling)

@@ -10,6 +10,9 @@
 //!   in each `.agents/` (and `.agent/`) folder from the working folder up to the repository root,
 //!   then the Personal folder's `<CLUAIZ_HOME>/workspace/.agents/` (skills also in `<CLUAIZ_HOME>/tools/skills/`). A nearer
 //!   item hides a farther one of the same name.
+//! - In a chat of an **organisation** nothing of Personal is read. In its place come the `.agents/` of the
+//!   organisation, of the teams the chat or project is for, and the user's own there (`homes.rs`).
+//! - **Agents** `agents/<id>/AGENT.md` in the same folders: kept definitions, listed for the user.
 //! - **Memory** `memory/*.md` in the project's `.agents/` folders: facts the model saved with
 //!   `remember` and the user confirmed (`memory.rs`). Only the live ones are in the index; a
 //!   replaced fact stays on disk, marked `superseded`.
@@ -20,6 +23,7 @@
 //! the files each time; nobody writes or maintains it.
 
 pub mod artifacts;
+pub mod homes;
 mod instructions;
 pub mod matching;
 pub mod memory;
@@ -151,6 +155,41 @@ impl Item {
     }
 }
 
+/// An `AGENT.md` in an `.agents/agents/` folder
+pub struct AgentFile {
+    pub id: String,
+    pub def: crate::memory::agents::AgentDef,
+    pub path: PathBuf,
+    pub source: String,
+}
+
+impl AgentFile {
+    /// As an agent of a chat, which is called by its id; the name people know it by goes into what is said of it
+    pub fn for_chat(&self) -> crate::memory::agents::AgentDef {
+        let mut def = self.def.clone();
+        if !def.name.is_empty() && def.name != self.id {
+            def.description = [def.name.as_str(), def.description.as_str()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(": ");
+        }
+        def.name = self.id.clone();
+        def
+    }
+}
+
+/// The agents kept in one `.agents/` folder; one that cannot be read is named in `problems`
+fn agent_files(agents: &Path, source: &str, problems: &mut Vec<String>) -> Vec<AgentFile> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(agents.join("agents")).into_iter().flatten().flatten() {
+        let path = entry.path().join("AGENT.md");
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        match crate::memory::agents::parse_kept(&text) {
+            Ok(def) => found.push(AgentFile { id: entry.file_name().to_string_lossy().into_owned(), def, path, source: format!("{source}/agents") }),
+            Err(error) => problems.push(format!("{} is not used: {error:#}", path.display())),
+        }
+    }
+    found.sort_by(|a, b| a.id.cmp(&b.id));
+    found
+}
+
 /// Everything found for work in one folder
 #[derive(Default)]
 pub struct Workspace {
@@ -161,6 +200,8 @@ pub struct Workspace {
     pub skills: Vec<Item>,
     /// The project's memory, live and replaced facts
     pub memory: Vec<Item>,
+    /// Kept definitions of agents: the folder's name (the id), what its `AGENT.md` says, where it is
+    pub agents: Vec<AgentFile>,
     /// Saved websites and external APIs: knowledge, listed apart from the items above
     pub sources: sources::Sources,
     /// Files that could not be used as they are, and why
@@ -184,6 +225,8 @@ pub struct Homes<'a> {
     pub personal: Option<&'a Path>,
     /// A linked project's own folder in the workspace: its `.agents/` is the nearest
     pub project: Option<&'a Path>,
+    /// Of a chat of an organisation, nearest first; then `personal` is None
+    pub org: &'a [homes::Layer],
 }
 
 impl Workspace {
@@ -226,8 +269,17 @@ impl Workspace {
                 places.push((folder.join(name), relative.display().to_string().replace('\\', "/")));
             }
         }
+        for layer in homes.org {
+            places.push((layer.folder.join(".agents"), format!("{} .agents", layer.label)));
+        }
         if let Some(personal) = homes.personal {
             places.push((personal.join(".agents"), "~/.cluaiz/workspace/.agents".into()));
+        }
+        let mut agent_places: Vec<&PathBuf> = Vec::new();
+        for (place, label) in &places {
+            if agent_places.iter().any(|done| same_file(done, place)) { continue; }
+            agent_places.push(place);
+            workspace.agents.extend(agent_files(place, label, &mut workspace.problems));
         }
         for kind in [Kind::Rule, Kind::Skill, Kind::Memory] {
             let mut found: Vec<Item> = Vec::new();
@@ -283,7 +335,13 @@ impl Workspace {
                 Kind::Website | Kind::Api => {}
             }
         }
-        if let Err(error) = memory::load(&mut workspace, dir) {
+        // A database holds the facts of the folder itself; those of the layers are read from their files
+        let layered: Vec<Item> = workspace.memory.iter().filter(|fact| homes.org.iter().any(|layer| fact.path.starts_with(&layer.folder) && !same_file(&layer.folder, dir))).cloned().collect();
+        let loaded = memory::load(&mut workspace, dir);
+        for fact in layered {
+            if !workspace.memory.iter().any(|known| known.name.eq_ignore_ascii_case(&fact.name)) { workspace.memory.push(fact); }
+        }
+        if let Err(error) = loaded {
             workspace.memory.clear();
             workspace.problems.push(format!("Project memory store: {error}"));
             workspace.memory_error = Some(error);
@@ -304,15 +362,26 @@ impl Workspace {
     pub fn for_folder_as(dir: &Path, installed: &[String], user: &str) -> Self {
         let env = cluaiz_core::EnvironmentManager::current();
         let (cluaiz, personal) = (env.global_dir.clone(), env.default_workspace_dir());
-        let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
+        let current = crate::ToolsEngine::current_project();
+        let project = current.as_ref().and_then(|p| p.agents_home.clone());
         let (files, problem) = match cluaiz_core::AgentFiles::load() {
             Ok(files) => (files, None),
             Err(error) => (Default::default(), Some(format!("{error}; the defaults are used"))),
         };
         let project_id = (!no_project(dir, Some(&cluaiz))).then(|| project_id(dir).unwrap_or_default());
         let loads = files.for_chat(project_id.as_deref());
-        let mut workspace = Self::scan_with(dir, Homes { cluaiz: Some(&cluaiz), personal: Some(&personal), project: project.as_deref() }, installed, &loads);
-        workspace.problems.extend(problem);
+        let org = project_id.as_deref().map(find_project_org).transpose().and_then(|org| match org.flatten() {
+            Some(org) => homes::layers(&org, project_id.as_deref(), current.as_ref().map_or(&[], |p| &p.teams), user).map_err(|error| format!("{error:#}")),
+            None => Ok(None),
+        });
+        let (org, unread) = match org { Ok(org) => (org, None), Err(error) => (None, Some(format!("The organisation's files are not used: {error}"))) };
+        let layers = org.as_ref().map_or(&[][..], |(_, layers)| layers);
+        // A folder of an organisation never falls back to Personal, also when the organisation cannot be read
+        let homes = Homes { cluaiz: Some(&cluaiz), personal: Some(&*personal).filter(|_| org.is_none() && homes::base_of(dir).is_none()), project: project.as_deref(), org: layers };
+        let mut loads = loads;
+        if homes.personal.is_none() { loads.sources.personal = false; }
+        let mut workspace = Self::scan_with(dir, homes, installed, &loads);
+        workspace.problems.extend(problem.into_iter().chain(unread));
         workspace.sources = sources::Sources::of(&workspace.root, dir, &personal, &loads.sources, user, &mut workspace.problems);
         workspace
     }
@@ -468,9 +537,13 @@ pub fn project_folders(dir: &Path) -> (&Path, Vec<&Path>) {
 /// kept in git) never brings that repository's AGENTS.md and `.agents/` into every chat
 fn agent_folders<'a>(dir: &'a Path, cluaiz_home: Option<&Path>) -> (&'a Path, Vec<&'a Path>) {
     if no_project(dir, cluaiz_home) {
-        (dir, vec![dir])
-    } else {
-        project_folders(dir)
+        return (dir, vec![dir]);
+    }
+    let (root, folders) = project_folders(dir);
+    // A folder of an organisation: a repository that holds the whole home says nothing about it
+    match homes::base_of(dir).and_then(|base| dir.ancestors().find(|folder| same_file(folder, &base))).filter(|base| base.starts_with(root)) {
+        Some(base) => (base, folders.into_iter().filter(|folder| folder.starts_with(base)).collect()),
+        None => (root, folders),
     }
 }
 
@@ -509,7 +582,10 @@ pub fn project_operation(project: &str) -> Result<ProjectOperation, String> {
     let projects = projects::Projects::shared();
     let path = Path::new(project);
     let found = if path.is_absolute() {
-        projects.local().into_iter().find(|found| same_file(&found.work_dir, path))
+        match homes::id_of(path).map(|id| homes::get(&id)).transpose().map_err(|error| error.to_string())?.flatten() {
+            Some(home) => Some(home),
+            None => projects.local().into_iter().find(|found| same_file(&found.work_dir, path)),
+        }
     } else {
         match projects.local().into_iter().find(|found| found.project.id == project) { Some(found) => Some(found), None => projects.get_inner(project).map_err(|error| error.to_string())? }
     };

@@ -77,7 +77,7 @@ pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
 pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::Result<Option<Arc<cluaiz_agents::ProjectDirs>>> {
     let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
     let id = request.project_id.clone().or_else(|| chat.and_then(cluaiz_agents::memory::backends::config::route_of));
-    let Some(id) = id else { return Ok(None) };
+    let Some(id) = id else { return org_folder(request, chat) };
     if !opens_project(request, chat, &id)? {
         tracing::warn!("⚠️ [Projects] The caller has no project '{}'; the chat uses the open workspace", id);
         return Ok(None);
@@ -104,6 +104,23 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::R
     }
 }
 
+/// Where a chat of an organisation works that is in no project: in the team's folder or the user's own there, never
+/// in Personal. A temporary chat has no header; it is of the organisation its user has open
+fn org_folder(request: &types::ExternalChatRequest, chat: Option<&str>) -> anyhow::Result<Option<Arc<cluaiz_agents::ProjectDirs>>> {
+    use cluaiz_agents::{memory::{directory, store_for}, workspace::{homes, projects::Projects}};
+    let header = chat.map(|chat| store_for(chat).header(chat)).transpose()?.flatten();
+    let (org, members) = match &header {
+        Some(header) => (directory::org_of(header), if header.share.as_deref() == Some("members") { header.members.clone() } else { Vec::new() }),
+        None if request.temporary_chat.is_some() => (directory::working_org(request.caller_user.as_deref().unwrap_or(directory::LOCAL_USER))?, Vec::new()),
+        None => return Ok(None),
+    };
+    if directory::is_personal_org(&org) { return Ok(None); }
+    let user = request.caller_user.clone().unwrap_or_else(|| header.as_ref().map_or(directory::LOCAL_USER, directory::owner_of).to_string());
+    let Some(id) = homes::for_chat(&org, &members, &user)? else { return Ok(None) };
+    let teams = members.into_iter().filter(|member| directory::is_team(member)).collect();
+    Ok(Projects::shared().dirs(&id)?.map(|dirs| Arc::new(cluaiz_agents::ProjectDirs { teams, ..dirs })))
+}
+
 /// Whether the request's caller may open the project (`Project::role`). A request the Engine makes itself
 /// (an agent of a chat) asks for the owner of its session. An id that is no project is not refused here.
 fn opens_project(request: &types::ExternalChatRequest, chat: Option<&str>, id: &str) -> anyhow::Result<bool> {
@@ -125,12 +142,14 @@ fn opens_project(request: &types::ExternalChatRequest, chat: Option<&str>, id: &
 async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Response> {
     let chat = request.session_id.clone().filter(|_| request.temporary_chat.is_none() && request.storage.as_deref() != Some("none"))?;
     let lookup = chat.clone();
-    let user = request.caller_user.clone().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
+    let caller = request.caller_user.clone();
     let known = tokio::task::spawn_blocking(move || {
         use cluaiz_agents::memory::directory;
         let store = cluaiz_agents::memory::store_for(&lookup);
         Ok::<(bool, bool), anyhow::Error>(match store.header(&lookup)? {
             Some(header) => {
+                // A request the Engine makes itself (an agent of a chat) is for the owner of its session
+                let user = caller.unwrap_or_else(|| directory::owner_of(&header).to_string());
                 let _ = directory::ensure_user(&user);
                 (directory::may_open(&header, &user), directory::may_write(&header, &user))
             }

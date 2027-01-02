@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "sessions"
-summary: "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids"
+summary: "Makes a new session with an id from the Engine (`<where it is made>_<date>_<time>_<4 random>`: `s`, `ps` in a project, `as` with the Assistant, and `os`, `ops`, `ots` of a team, `oas` in an organisation); clients never make session ids"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,10 +12,20 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
+  - name: "assistant"
+    type: "boolean"
+    req: false
+    desc: "A chat with the caller's Assistant: only the caller opens it, it is never shared"
+    example: null
   - name: "kind"
     type: "string | null"
     req: false
     desc: "`chat` (default) or `run`; an agent's session is made by `agents.set`"
+    example: null
+  - name: "members"
+    type: "array | null"
+    req: false
+    desc: "Users and teams of the organisation who may open it when `share` is `members`; a chat made for a team names the team here"
     example: null
   - name: "org_id"
     type: "string | null"
@@ -66,7 +76,7 @@ response: |
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
+    when: "`project_id`, the title, `share`, `members` or `kind` is not valid, an Assistant's chat is shared, or the caller is not a member of `org_id`"
   - code: -32004
     type: "project_not_found"
     when: "No project with this id: the caller may not open the one that has it"
@@ -119,8 +129,10 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
+| `assistant` | boolean | No | A chat with the caller's Assistant: only the caller opens it, it is never shared |
 | `kind` | string \| null | No | `chat` (default) or `run`; an agent's session is made by `agents.set` |
-| `org_id` | string \| null | No | The organisation (one the caller is a member of); the caller's working organisation when left out |
+| `members` | array \| null | No | Users and teams of the organisation who may open it when `share` is `members`; a chat made for a team names the team here |
+| `org_id` | string \| null | No | The organisation (one the caller is a member of); when left out the project's, if the caller is in it, else the caller's working organisation |
 | `project_id` | string \| null | No | The project the session belongs to |
 | `share` | string \| null | No | Who may open it: `owner`, `members` or `org`; the organisation's `default_share` when left out |
 | `title` | string \| null | No | Title |
@@ -170,8 +182,8 @@ The result holds what the last step of How it works returns. The example shows t
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
-| `-32602` / `invalid_params` | `project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id` | Fix the value named in the message; the same request fails again |
+| `-32602` / `invalid_params` | `project_id`, the title, `share`, `members` or `kind` is not valid, an Assistant's chat is shared, or the caller is not a member of `org_id` | Fix the value named in the message; the same request fails again |
+| `-32004` / `project_not_found` | No project with this id: the caller may not open the one that has it | Check the id (list the items first); it may have been removed |
 | `-32010` / `session_store_unavailable` | The session's store could not be reached | Check that the store or model is reachable, then retry |
 
 Match on `error.code` and `error.data.type`, not on the message text.
@@ -239,7 +251,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Each call makes a new session; it is not idempotent. Ids sort by start time.
+Each call makes a new session; it is not idempotent. The id says where the session was made and when: `s` a chat of Personal, `ps` in a project, `as` with the Assistant; in an organisation `os`, `ops`, `oas`, and `ots` for a team. It never changes, also when the session is moved or shared later; what it belongs to now is in its header, and no right comes from the id. Ids made before Engine 0.5.0 start with `s` everywhere.
 
 - [`sessions.delete`](sessions.delete.md)
 - [`sessions.events`](sessions.events.md)

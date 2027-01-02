@@ -1,6 +1,6 @@
 //! Every change of an artifact. All of them hold one lock, so two saves never work on one folder at once.
 
-use super::{folder, names, now, removed, root, Error, Item, Kind, Version, Viewer};
+use super::{folder, names, now, removed, root, root_of, roots, Error, Item, Kind, Version, Viewer};
 use crate::memory::directory;
 use cluaiz_core::DeleteMode;
 use folder::{Record, Seen};
@@ -54,7 +54,7 @@ fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), 
 fn first(of: Record, version: Version, seen: Vec<Seen>, bytes: &[u8]) -> Result<Item, Error> {
     let (created, updated) = (version.created.clone(), version.created.clone());
     let mut record = Record { id: names::new_id(), recovered: false, created, updated, versions: vec![version], seen, marks: Default::default(), later: Default::default(), ..of };
-    let folder = folder::create(&root(), &mut record, bytes)?;
+    let folder = folder::create(&root_of(record.org_id.as_deref().unwrap_or_default()), &mut record, bytes)?;
     Ok(Item { record, folder })
 }
 
@@ -94,7 +94,7 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
         return Ok((Saved::Same, items.swap_remove(at)));
     }
     // A second window that saves late must not bring back what the user deleted
-    if removed::holds(&root(), &viewer.user, &seen) {
+    if roots().iter().any(|root| removed::holds(root, &viewer.user, &seen)) {
         return Err(Error::Deleted);
     }
     let of_chat = |item: &Item| -> Result<bool, Error> {
@@ -171,7 +171,7 @@ pub fn delete(viewer: &Viewer, id: &str, mode: Option<DeleteMode>) -> Result<(It
     let _guard = lock();
     let item = viewer.get(id)?;
     // On a full disk the item must still go
-    if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
+    if let Err(error) = removed::remember(item.folder.parent().unwrap_or(&item.folder), item.owner(), &item.record) {
         tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
     }
     let went = folder::remove(&item.folder, &item.record, mode, item.owner() == directory::LOCAL_USER)?;
@@ -206,7 +206,7 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     Ok((own, from))
 }
 
-/// Every item of an organisation that ends stays with its owner, in the owner's Personal
+/// Every item of an organisation that ends stays with its owner, in the owner's Personal, also its folder
 pub fn leave_org(org: &str) -> std::io::Result<()> {
     let _guard = lock();
     for mut item in super::scan() {
@@ -214,6 +214,11 @@ pub fn leave_org(org: &str) -> std::io::Result<()> {
         if item.record.org_id.as_deref() == Some(org) && personal != org {
             item.record.org_id = Some(personal);
             folder::save_record(&item.folder, &item.record)?;
+        }
+        // Asked for every item: a stop between the two would leave it in the folder that is deleted next
+        if item.folder.starts_with(root_of(org)) && root_of(org) != root() && item.record.org_id.as_deref() != Some(org) {
+            std::fs::create_dir_all(root())?;
+            std::fs::rename(&item.folder, root().join(&item.record.id))?;
         }
     }
     Ok(())

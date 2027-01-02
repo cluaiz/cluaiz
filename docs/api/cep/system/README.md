@@ -17,9 +17,9 @@
 | [`invites.show`](./invites/invites.show.md) | read | sync | What an invitation code is for, before it is accepted: the organisation, the role and the end date |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
 | [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
-| [`orgs.create_team`](./orgs/orgs.create_team.md) | write | sync | Makes a team in an organisation (admins). Its id in the `members` of a chat or project opens that to everybody in the team |
+| [`orgs.create_team`](./orgs/orgs.create_team.md) | write | sync | Makes a team in an organisation (admins). Its projects are open to everybody in it, and so is a chat with the team's id in its `members` |
 | [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay |
-| [`orgs.delete_team`](./orgs/orgs.delete_team.md) | write | sync | Deletes a team (admins). Its people stay in the organisation; what was shared with the team is closed to them, unless it is open to them in another way |
+| [`orgs.delete_team`](./orgs/orgs.delete_team.md) | write | sync | Deletes a team (admins). Its users, projects and chats stay in the organisation; its own rules, skills and notes go with it. What was open through the team is closed to its users, unless it is open to them in another way |
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md) |
 | [`orgs.leave`](./orgs/orgs.leave.md) | write | sync | The caller leaves an organisation and its teams. Their own chats and projects stay theirs; what others shared there is closed to them |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to, with the names of their people |
@@ -27,7 +27,7 @@
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere |
 | [`orgs.restore`](./orgs/orgs.restore.md) | write | sync | Takes back `orgs.delete` before its date (admins): the organisation is used again as before. Invitations that were open at the deletion stay ended |
 | [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays |
-| [`orgs.update_team`](./orgs/orgs.update_team.md) | write | sync | Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it |
+| [`orgs.update_team`](./orgs/orgs.update_team.md) | write | sync | Changes a team's name, task, lead, users or projects (admins; the owner of a project gives it to a team or takes it back themselves). Who comes in opens at once what the team has, who goes out loses it |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |
 | [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised |
@@ -65,10 +65,12 @@
 | [`tokens.rotate`](./tokens/tokens.rotate.md) | admin | sync | Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply |
 | [`tokens.show`](./tokens/tokens.show.md) | admin | sync | The full key of a key stored plain (`auth.key_storage` = plain); a hashed key cannot be shown. Audited |
 | [`usage.get`](./usage/usage.get.md) | read | sync | Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows |
+| [`users.assistant`](./users/users.assistant.md) | read | sync | The settings of the caller's Assistant, as the App saved them; null when there are none yet |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
-| [`users.picture`](./users/users.picture.md) | read | sync | The picture of the caller, or of a person in one of the caller's organisations |
+| [`users.picture`](./users/users.picture.md) | read | sync | The picture or banner of the caller, or of a user in one of the caller's organisations; with a banner comes `pattern`, the word it is drawn from while there is no picture |
+| [`users.set_assistant`](./users/users.set_assistant.md) | write | sync | Keeps the settings of the caller's Assistant for all their devices; nobody else reads them |
 | [`users.switch`](./users/users.switch.md) | write | sync | Switches the organisation the caller works in (profile switch); new sessions go there |
-| [`users.update`](./users/users.update.md) | write | sync | Changes the caller's own name and picture, which their devices and colleagues see |
+| [`users.update`](./users/users.update.md) | write | sync | Changes the caller's own name, picture and banner, which their devices and colleagues see |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/system/`.

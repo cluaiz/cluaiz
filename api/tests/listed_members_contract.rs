@@ -43,7 +43,7 @@ async fn bob_can(w: &World, chat: &str) -> Result<Vec<&'static str>> {
 fn a_listed_person_opens_a_chat_of_an_organisation_only_while_in_it() -> Result<()> {
     isolated("a_listed_person_opens_a_chat_of_an_organisation_only_while_in_it", |w| async move {
         w.model().await?;
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         let join = |role: &'static str| w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": role }));
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN })).await?;
         w.ok("ann", "users.switch", json!({ "org_id": "org_team" })).await?;

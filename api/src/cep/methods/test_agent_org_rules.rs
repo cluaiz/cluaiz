@@ -30,7 +30,7 @@ fn rules_follow_primary_before_agent_prompt() -> Result<()> {
             config::record_store("db")?.set_header("s_parent", header)?;
         }
         Some("read") => {
-            assert!(!directory::org_dir("org_rules").join("AGENTS.md").exists());
+            assert!(!directory::org_home("org_rules").context("home")?.join(".agents/AGENTS.md").exists());
             let session_dir = cluaiz_core::EnvironmentManager::current().session_dir("s_parent");
             std::fs::create_dir_all(&session_dir)?;
             std::fs::write(session_dir.join("AGENTS.md"), "Session instruction\n")?;

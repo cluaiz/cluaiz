@@ -76,12 +76,18 @@ fn folder(session: &str) -> PathBuf {
 
 /// Reads an `AGENT.md`
 pub fn parse(text: &str) -> Result<AgentDef> {
+    let def = parse_kept(text)?;
+    anyhow::ensure!(super::directory::valid_id(&def.name), "`name` is letters, digits, _ or -");
+    Ok(def)
+}
+
+/// The same for an agent kept in an `.agents/agents/<id>/` folder: its id is the folder's name, and `name` is any text
+pub fn parse_kept(text: &str) -> Result<AgentDef> {
     let text = text.trim_start_matches('\u{feff}');
     let rest = text.strip_prefix("---").context("AGENT.md starts with a --- front matter")?;
     let end = rest.find("\n---").context("the front matter has no closing ---")?;
     let mut def: AgentDef = serde_yaml::from_str(&rest[..end]).context("the front matter is not valid YAML")?;
     def.instructions = rest[end + 4..].trim_start_matches(['\r', '\n']).trim_end().to_string();
-    anyhow::ensure!(super::directory::valid_id(&def.name), "`name` is letters, digits, _ or -");
     Ok(def)
 }
 

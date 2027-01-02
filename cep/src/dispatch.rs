@@ -60,8 +60,8 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
         self
     }
 
-    /// The files and folders that are the owner's alone, for every call of another caller
-    pub fn with_closed(self, paths: fn() -> crate::closed::Closed) -> Self {
+    /// The files and folders that are the owner's alone or nobody's, as they are for the caller of a call
+    pub fn with_closed(self, paths: fn(&Principal) -> crate::closed::Closed) -> Self {
         let _ = self.shared.closed.set(paths);
         self
     }

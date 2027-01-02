@@ -92,10 +92,12 @@ fn another_user_or_key_sees_no_sources_until_it_is_a_member() -> Result<()> {
 fn a_project_never_gets_the_folder_of_the_personal_sources() -> Result<()> {
     isolated("workspace::projects::source_tests::a_project_never_gets_the_folder_of_the_personal_sources", || {
         let projects = Projects::shared();
-        assert!(projects.create("u_owner", "Sources", None)?.folder.ends_with("sources-2"));
+        projects.create("u_owner", "Sources", None)?;
+        assert!(!Projects::default_root().join("sources").exists());
         save_api(&Projects::default_root(), "personal")?;
         assert!(projects.link("u_owner", &Projects::default_root().join("sources"), None, None).is_err());
-        assert!(same_file(&projects.create("u_owner", "Sources", None)?.folder, &Projects::default_root().join("sources-3")));
+        let made = projects.create("u_owner", "Sources", None)?;
+        assert!(same_file(&made.folder, &Projects::default_root().join(&made.project.id)));
         Ok(())
     })
 }

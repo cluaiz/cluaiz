@@ -77,8 +77,7 @@ impl Data {
             "user" => directory::user_dir(&self.user).join("user.json"),
             "org" => directory::org_dir(&self.org).join("org.json"),
             "project" => {
-                let named = |entry: &std::fs::DirEntry| entry.file_name().to_string_lossy().starts_with("plan-");
-                std::fs::read_dir(Projects::default_root())?.flatten().find(named).context("project folder")?.path().join(".agents").join("project.json")
+                Projects::default_root().join(&self.project).join(".agents").join("project.json")
             }
             "note" => super::memory_root().join("notes").join("notes.jsonl"),
             _ => super::memory_root().join("sessions").join(&self.chat).join("session.json"),
@@ -169,7 +168,7 @@ fn fields_of_a_later_version_stay_when_a_record_is_changed() -> Result<()> {
         for answer in [serde_json::to_string(&user)?, serde_json::to_string(&org)?, serde_json::to_string(&project)?, serde_json::to_string(&note)?, serde_json::to_string(&header)?] {
             assert!(!answer.contains("x_"), "not for a client: {answer}");
         }
-        let file = data.store == "files" && std::fs::read_dir(Projects::default_root())?.flatten().any(|e| e.file_name() == "changed-name");
+        let file = data.store == "files" && std::fs::read_dir(Projects::default_root())?.flatten().any(|e| e.file_name() == *data.project);
         for kind in KINDS {
             let saved = if kind == "project" && file { std::fs::read_to_string(project.folder.join(".agents/project.json"))? } else { data.raw(kind)? };
             let saved: Value = serde_json::from_str(saved.trim())?;

@@ -1,5 +1,6 @@
 //! The instruction files, always read: `<CLUAIZ_HOME>/CLUAIZ.md`, the Personal folder's
-//! `.agents/AGENTS.md` where the settings ask for it, then per folder from the repository root down to the working folder `.agents/AGENTS.md` (or `.agent/AGENTS.md`) and the
+//! `.agents/AGENTS.md` where the settings ask for it (in a chat of an organisation its own `CLUAIZ.md` and the
+//! `.agents/AGENTS.md` of the organisation, the team and the user in their place), then per folder from the repository root down to the working folder `.agents/AGENTS.md` (or `.agent/AGENTS.md`) and the
 //! folder's own `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`). They share one size budget; the
 //! nearest files take it first.
 
@@ -11,6 +12,8 @@ use super::{agent_folders, same_file, split_front_matter, Homes, AGENT_FOLDERS};
 const NAMES: [&str; 3] = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 /// The global file's label, in every chat
 pub const GLOBAL: &str = "~/.cluaiz/CLUAIZ.md";
+/// The main file of an organisation, in every chat of it
+pub const ORGANISATION: &str = "organisation CLUAIZ.md";
 /// Most characters of all instructions together
 pub const BUDGET: usize = 8_000;
 
@@ -39,7 +42,17 @@ pub fn load(dir: &Path, homes: Homes, loads: &cluaiz_core::Loads, budget: usize,
             found.push((label, path));
         }
     };
-    if let Some(home) = homes.cluaiz.filter(|_| loads.global) {
+    if let Some(main) = homes.org.last().filter(|_| loads.global) {
+        add(ORGANISATION.into(), main.folder.join("CLUAIZ.md"));
+    }
+    // The user's own before the teams': what a team agreed on is nearer to its work
+    let (own, shared): (Vec<_>, Vec<_>) = homes.org.iter().rev().partition(|layer| layer.own);
+    for layer in shared.iter().take(1).chain(&own).chain(shared.iter().skip(1)) {
+        if loads.project.instructions {
+            add(format!("{} .agents/AGENTS.md", layer.label), layer.folder.join(".agents").join("AGENTS.md"));
+        }
+    }
+    if let Some(home) = homes.cluaiz.filter(|_| loads.global && homes.org.is_empty()) {
         add(GLOBAL.into(), home.join("CLUAIZ.md"));
     }
     if let Some(personal) = homes.personal.filter(|personal| loads.personal.instructions && !same_file(personal, dir)) {

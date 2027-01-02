@@ -1,54 +1,29 @@
-//! What the people of an organisation set up in it: its teams, and its logo and banner.
+//! What an organisation opens through its teams, changes to it in one step, and its logo and banner.
 //!
-//! A team is a named list of people of one organisation. Its id stands in the `members` of a chat or project
-//! like the id of a person, so sharing with a team needs no rule of its own: [`listed`] and [`role`] look it up,
-//! and who comes into the team or leaves it gains or loses all of it at once.
+//! A chat or artifact is shared with a team by the team's id in its `members`, like the id of a user:
+//! [`listed`] and [`role`] look it up. A project is given to a team in the team's own file
+//! ([`Org::team_with_project`]). Who comes into the team or leaves it gains or loses all of it at once.
 //!
-//! A logo or banner is one data URL in `orgs/<id>/logo.txt` or `banner.txt`, and a record of its own for the
-//! reason given in `directory_picture.rs`. `Org::logo` and `Org::banner` say whether there is one.
+//! A logo or banner is an image file beside `org.json`, and a record of its own for the reason given in
+//! `directory_picture.rs`. `Org::logo` and `Org::banner` say whether there is one.
 
 use super::*;
-
-const TEAM: &str = "team_";
-
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Team {
-    pub id: String,
-    #[serde(default)]
-    pub name: String,
-    /// Users of the organisation, its owner too
-    #[serde(default)]
-    pub members: Vec<String>,
-    #[serde(default)]
-    pub created: String,
-    /// Fields of a later version, kept as they are
-    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
-    pub later: cluaiz_core::Later,
-}
-
-impl Team {
-    /// The id is made here once and never given again: what a deleted team was named in stays closed
-    pub fn new(name: String) -> Self {
-        let part: String = uuid::Uuid::new_v4().simple().to_string().chars().take(16).collect();
-        Self { id: format!("{TEAM}{part}"), name, created: now(), ..Default::default() }
-    }
-}
-
-/// Whether an id in a list of members is a team's. No user gets such an id
-pub fn is_team(id: &str) -> bool {
-    id.starts_with(TEAM)
-}
 
 impl Org {
     /// Whether one of `teams` is a team of this organisation with `user`, who is still in the organisation
     pub(super) fn in_teams(&self, teams: &[String], user: &str) -> bool {
-        self.role_of(user).is_some() && self.teams.iter().any(|team| teams.contains(&team.id) && team.members.iter().any(|member| member == user))
+        self.role_of(user).is_some() && self.teams.iter().any(|team| teams.contains(&team.id) && team.users.iter().any(|one| one == user))
+    }
+
+    /// Whether a team of `user`, who is still in the organisation, works on the project
+    pub fn team_with_project(&self, project: &str, user: &str) -> bool {
+        self.role_of(user).is_some() && self.teams.iter().any(|team| team.projects.iter().any(|one| one == project) && team.users.iter().any(|one| one == user))
     }
 
     /// Takes the user out of the organisation and all its teams
     pub fn drop_member(&mut self, user: &str) {
         self.members.retain(|member| member.user != user);
-        self.teams.iter_mut().for_each(|team| team.members.retain(|member| member != user));
+        self.teams.iter_mut().for_each(|team| team.drop_user(user));
     }
 }
 
@@ -64,14 +39,6 @@ pub fn listed(members: &[String], org: &str, user: &str) -> Result<bool> {
         Err(error) if unreadable::is(&error) => Ok(false),
         found => Ok(found?.is_some_and(|org| org.in_teams(members, user))),
     }
-}
-
-/// Whether `id` can stand in the list of a thing of `org`: a person in it, or one of its teams
-pub fn can_be_listed(org: &str, id: &str) -> Result<bool> {
-    if is_team(id) {
-        return Ok(self::org(org)?.is_some_and(|org| org.teams.iter().any(|team| team.id == id)));
-    }
-    in_org(org, id)
 }
 
 /// Reads, changes and saves an organisation in one step, so that two changes at once both stay. None: there is
@@ -117,8 +84,8 @@ impl OrgPicture {
         Self::KINDS[self as usize]
     }
 
-    fn file(self, id: &str) -> PathBuf {
-        org_dir(id).join(if self == Self::Logo { "logo.txt" } else { "banner.txt" })
+    fn file(self) -> &'static str {
+        if self == Self::Logo { "logo" } else { "banner" }
     }
 
     fn version(self, org: &mut Org) -> &mut Option<String> {
@@ -126,11 +93,11 @@ impl OrgPicture {
     }
 
     pub(super) fn native(self, id: &str) -> Result<Option<String>> {
-        picture::read_picture(&self.file(id))
+        picture::read_picture(&org_dir(id), self.file())
     }
 
     pub(super) fn write_native(self, id: &str, text: &str) -> Result<()> {
-        picture::write_picture(&self.file(id), text)
+        picture::write_picture(&org_dir(id), self.file(), text)
     }
 
     /// The picture and its version
@@ -153,7 +120,7 @@ impl OrgPicture {
         save_org(&org)?;
         if text.is_none() {
             records::delete_native(self.kind(), id)?;
-            picture::remove_picture(&self.file(id))?;
+            picture::remove_picture(&org_dir(id), self.file())?;
         }
         Ok(org)
     }

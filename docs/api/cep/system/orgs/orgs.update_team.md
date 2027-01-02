@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it"
+summary: "Changes a team's name, task, lead, users or projects (admins; the owner of a project gives it to a team or takes it back themselves). Who comes in opens at once what the team has, who goes out loses it"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -17,6 +17,16 @@ params:
     req: false
     desc: "Users to put into the team; who is in it already stays"
     example: ["u_sita"]
+  - name: "add_projects"
+    type: "string[]"
+    req: false
+    desc: "Projects to give to the team; one it has already stays"
+    example: null
+  - name: "lead"
+    type: "string | null"
+    req: false
+    desc: "The user who leads it, who is put into the team too; null: nobody; leave out to keep it"
+    example: null
   - name: "name"
     type: "string | null"
     req: false
@@ -30,7 +40,17 @@ params:
   - name: "remove"
     type: "string[]"
     req: false
-    desc: "Users to take out of the team; who is not in it is passed over"
+    desc: "Users to take out of the team; who is not in it is passed over. A lead who goes leads it no more"
+    example: null
+  - name: "remove_projects"
+    type: "string[]"
+    req: false
+    desc: "Projects to take from the team; one it does not have is passed over"
+    example: null
+  - name: "task"
+    type: "string | null"
+    req: false
+    desc: "What the team is for, at most 2000 characters; empty removes it"
     example: null
   - name: "team_id"
     type: "string"
@@ -76,10 +96,15 @@ response: |
         {
           "created": "2027-01-02T10:00:00.000Z",
           "id": "team_5b0c1e7d92af4836",
-          "members": [
-            "u_sita"
+          "lead": "u_sita",
+          "name": "Design",
+          "projects": [
+            "prj_9d41f0a7c3be2586"
           ],
-          "name": "Design"
+          "task": "Our website and its pictures",
+          "users": [
+            "u_sita"
+          ]
         }
       ]
     }
@@ -99,12 +124,12 @@ errors:
     when: "Another team of the organisation has this name"
   - code: -32602
     type: "invalid_params"
-    when: "The name is empty or too long, or somebody in `add` is not in the organisation; nothing was changed"
+    when: "The name is empty or too long, or a user or project is not of the organisation; nothing was changed"
 ---
 
 # orgs.update_team
 
-Changes the name of a team or its people (the owner and admins only). Who comes in opens at once everything that is shared with the team; who goes out loses it at once, unless it is open to them in another way. `remove` is done before `add`.
+Changes the name, task, lead, users or projects of a team. The owner and admins of the organisation change all of it; a user who owns a project gives that project to a team or takes it back themselves. Who comes in opens at once everything the team has; who goes out loses it at once, unless it is open to them in another way. What is taken out is done before what is put in.
 
 ## Endpoint, execution and permissions
 
@@ -121,19 +146,19 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Check that the caller is an admin of the organisation
+1. Check that the caller is an admin, or changes only projects of their own
 2. Find the team
-3. Refuse a name that another team has, and people in `add` who are not in the organisation
-4. Change the team and save
+3. Refuse a name that another team has, and users or projects that are not of the organisation
+4. Change the team and save its `team.json`
 5. Return the organisation and the id of the team
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Check that the caller is an admin of the organisation"]
+    A --> P0["Check that the caller is an admin, or changes only projects o …"]
     P0 --> P1["Find the team"]
-    P1 --> P2["Refuse a name that another team has, and people in add who ar …"]
-    P2 --> P3["Change the team and save"]
+    P1 --> P2["Refuse a name that another team has, and users or projects th …"]
+    P2 --> P3["Change the team and save its team.json"]
     P3 --> P4["Return the organisation and the id of the team"]
     P4 --> R["JSON-RPC result or error"]
 ```
@@ -143,12 +168,16 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `add` | string[] | No | Users to put into the team; who is in it already stays |
+| `add_projects` | string[] | No | Projects to give to the team; one it has already stays |
+| `lead` | string \| null | No | The user who leads it, who is put into the team too; null: nobody; leave out to keep it |
 | `name` | string \| null | No | New name; leave out to keep it |
 | `org_id` | string | Yes | The organisation |
-| `remove` | string[] | No | Users to take out of the team; who is not in it is passed over |
+| `remove` | string[] | No | Users to take out of the team; who is not in it is passed over. A lead who goes leads it no more |
+| `remove_projects` | string[] | No | Projects to take from the team; one it does not have is passed over |
+| `task` | string \| null | No | What the team is for, at most 2000 characters; empty removes it |
 | `team_id` | string | Yes | The team |
 
-Unknown parameters are refused (`-32602`).
+Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
@@ -199,10 +228,15 @@ The result holds what the last step of How it works returns. The example shows t
       {
         "created": "2027-01-02T10:00:00.000Z",
         "id": "team_5b0c1e7d92af4836",
-        "members": [
-          "u_sita"
+        "lead": "u_sita",
+        "name": "Design",
+        "projects": [
+          "prj_9d41f0a7c3be2586"
         ],
-        "name": "Design"
+        "task": "Our website and its pictures",
+        "users": [
+          "u_sita"
+        ]
       }
     ]
   }
@@ -216,9 +250,9 @@ The result holds what the last step of How it works returns. The example shows t
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
 | `-32004` / `org_not_found` | No such organisation, or the caller is not a member | Check the id with `orgs.list` |
 | `-32004` / `team_not_found` | The organisation has no such team | Read the teams with `orgs.get` |
-| `-32002` / `forbidden` | The caller is not an admin of the organisation | Call as an admin of the organisation |
+| `-32002` / `forbidden` | The caller is not an admin of the organisation | Call as an admin of the organisation, or send only projects you own |
 | `-32005` / `team_exists` | Another team of the organisation has this name | Choose another name |
-| `-32602` / `invalid_params` | The name is empty or too long, or somebody in `add` is not in the organisation; nothing was changed | Fix the request against the Parameters table |
+| `-32602` / `invalid_params` | The name is empty or too long, or a user or project is not of the organisation; nothing was changed | Fix the request against the Parameters table |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 

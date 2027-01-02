@@ -43,6 +43,8 @@ pub(super) fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Resul
     else if dir.join(".agents/project.json").is_file() {
         let text = std::fs::read(dir.join(".agents/project.json")).map_err(|error| error.to_string())?;
         serde_json::from_slice::<super::projects::Project>(&text).map_err(|error| error.to_string())?.id
+    } else if let Some(id) = super::homes::id_of(dir) {
+        id
     } else {
         super::projects::Projects::shared().list_inner().map_err(|error| error.to_string())?.into_iter()
             .find(|found| super::same_file(&found.work_dir, dir)).map(|found| found.project.id)
@@ -217,6 +219,24 @@ pub fn save(workspace: &Workspace, name: &str, fact: &str, source: &str, replace
     }
     write(workspace, &path, &front, &fact)?;
     Ok(Saved { name: file_name, path, replaced: old.map(|item| vec![item.name.clone()]).unwrap_or_default() })
+}
+
+/// Gives the live facts of one folder to another, before the first one goes. A fact whose name is taken there gets a
+/// number behind it. Returns how many
+pub fn hand_over(from: &Workspace, to: &Workspace) -> Result<usize, String> {
+    let facts: Vec<&super::Item> = from.memory.iter().filter(|item| item.superseded_by.is_none()).collect();
+    let mut taken: std::collections::HashSet<String> = to.memory.iter().map(|item| item.name.to_lowercase()).collect();
+    for fact in &facts {
+        let (front, text) = split_front_matter(&fact.text()?);
+        let source = front.get("source").and_then(|value| value.as_str()).unwrap_or("a file of the team");
+        let mut name = fact.name.clone();
+        for number in 2.. {
+            if taken.insert(slug(&name)) { break; }
+            name = format!("{}-{number}", fact.name);
+        }
+        save(to, &name, &text, source, None)?;
+    }
+    Ok(facts.len())
 }
 
 /// Deletes the live fact named `name` (the user said yes). Returns its file.

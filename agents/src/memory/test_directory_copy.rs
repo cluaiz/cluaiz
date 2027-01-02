@@ -52,7 +52,7 @@ fn native_directory_copy_rejects_identity_corruption_and_orphan_rules() -> Resul
     for (kind,id,tag,body) in [("user","u_copy","wrong",r#"{"id":"u_copy"}"#),("org","org_copy","org_copy",r#"{"id":"org_other","owner":"u_copy"}"#),("org_rules","org_copy","wrong","replace")] {
         assert!(merge_native(kind,id,tag,body).is_err());
     }
-    assert_eq!(std::fs::read_to_string(org_dir("org_copy").join("AGENTS.md"))?,"keep");
+    assert_eq!(std::fs::read_to_string(org_home("org_copy").context("home")?.join(".agents/AGENTS.md"))?,"keep");
     assert!(merge_native("org_rules","org_copy","org_copy",&"x".repeat(MAX_RULES_BYTES+1)).is_err());
     std::fs::write(org_dir("org_copy").join("org.json"), r#"{"id":"other","owner":"u_copy"}"#)?;
     assert!(native_records("org").is_err());

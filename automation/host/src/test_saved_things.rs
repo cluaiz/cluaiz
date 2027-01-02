@@ -165,10 +165,10 @@ impl Things {
         let env = EnvironmentManager::current();
         match kind {
             "agent" => env.session_dir(&self.agent()).join("AGENT.md"),
-            "artifact" => env.default_workspace_dir().join(".artifact").join(&self.artifact).join("artifact.json"),
+            "artifact" => env.global_dir.join("organisations").join(&self.org).join(".artifact").join(&self.artifact).join("artifact.json"),
             "activity" => {
                 let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
-                env.global_dir.join("memory/activity").join(&day[..7]).join(format!("{day}.jsonl"))
+                env.global_dir.join("memory/orgs").join(&self.org).join("activity").join(&day[..7]).join(format!("{day}.jsonl"))
             }
             _ => service::get(&self.state).paths.state_dir(&self.project, "daily").join("settings.json"),
         }

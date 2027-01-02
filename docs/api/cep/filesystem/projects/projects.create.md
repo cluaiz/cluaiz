@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "projects"
-summary: "Creates a project with its own folder in the workspace"
+summary: "Creates a project with its own folder: in the workspace, or in the organisation the caller works in"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -20,7 +20,7 @@ params:
   - name: "name"
     type: "string"
     req: true
-    desc: "The project's name; its folder is named after it in kebab case"
+    desc: "The project's name; its folder is named after its id"
     example: "Office report"
 request_payload: |
   {
@@ -36,7 +36,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "id": "office-report-a1b2c3",
+      "id": "prj_9d41f0a7c3be2586",
       "kind": "dedicated",
       "name": "Office report",
       "revision": 1
@@ -50,7 +50,7 @@ errors:
 
 # projects.create
 
-Creates a project with its own folder in the workspace, named after the project in kebab case (`Office Report` → `office-report`, `office-report-2` when that name is taken).
+Creates a project with a folder of its own. Working in an organisation it is made there, in `<CLUAIZ_HOME>/organisations/<org id>/projects/`; in Personal in `<CLUAIZ_HOME>/workspace/`. The folder is named after the project's random id, and its record is `.agents/project.json` in it, so the project can get a new name without anything being moved.
 
 ## Endpoint, execution and permissions
 
@@ -67,18 +67,18 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Check that the projects folder is inside the caller's roots
-2. Make a project with its own folder in the workspace and an id from the name
-3. Save who made it (`owner`) and the organisation that user has open (`org_id`)
-4. Return it with revision 1
+1. Refuse an empty or too long name
+2. Make a random id and the folder with that name, in the place the caller works in
+3. Save `.agents/project.json`
+4. Return the project
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Check that the projects folder is inside the caller's roots"]
-    P0 --> P1["Make a project with its own folder in the workspace and an id from …"]
-    P1 --> P2["Save who made it (owner) and the organisation that user has open (org_id)"]
-    P2 --> P3["Return it with revision 1"]
+    A --> P0["Refuse an empty or too long name"]
+    P0 --> P1["Make a random id and the folder with that name, in the place …"]
+    P1 --> P2["Save .agents/project.json"]
+    P2 --> P3["Return the project"]
     P3 --> R["JSON-RPC result or error"]
 ```
 
@@ -87,7 +87,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `app` | any | No | The app's own fields (icon, cover, theme, favorite, groups) |
-| `name` | string | Yes | The project's name; its folder is named after it in kebab case |
+| `name` | string | Yes | The project's name; its folder is named after its id |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -115,7 +115,7 @@ The result holds what the last step of How it works returns. The example shows t
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "id": "office-report-a1b2c3",
+    "id": "prj_9d41f0a7c3be2586",
     "kind": "dedicated",
     "name": "Office report",
     "revision": 1
@@ -128,7 +128,6 @@ The result holds what the last step of How it works returns. The example shows t
 | Code / type | When | Recovery |
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32602` / `invalid_params` | The name is empty or too long | Fix the value named in the message; the same request fails again |
 
 Match on `error.code` and `error.data.type`, not on the message text.

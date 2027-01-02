@@ -134,7 +134,7 @@ impl Workspace {
         let mut left = available.saturating_sub(heading.len());
         let mut kept: Vec<(usize, String)> = Vec::new();
         // The global file comes first, in its share and in what the others leave free
-        let is_global = |file: &super::Instruction| file.label == super::instructions::GLOBAL;
+        let is_global = |file: &super::Instruction| file.label == super::instructions::GLOBAL || file.label == super::instructions::ORGANISATION;
         let others: usize = self.instructions.iter().filter(|file| !is_global(file)).map(|file| file.text.len() + file.label.len() + 5).sum();
         let mut order: Vec<(usize, &super::Instruction)> = self.instructions.iter().enumerate().rev().collect();
         order.sort_by_key(|(_, file)| !is_global(file));

@@ -83,7 +83,7 @@ fn the_notes_of_an_app_stay_with_its_key() -> Result<()> {
 #[test]
 fn a_note_of_a_chat_is_for_who_may_open_the_chat() -> Result<()> {
     isolated("a_note_of_a_chat_is_for_who_may_open_the_chat", |w| async move {
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN })).await?;
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "viewer" })).await?;
         let own = w.chat("ann", None).await?;
@@ -116,7 +116,7 @@ fn a_project_is_for_its_owner_and_organisation() -> Result<()> {
         assert_eq!(listed("ann").await?, ["Ann's plan"]);
 
         // In an organisation: a member changes it, a viewer reads it, its owner and the admins take it out
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         for (user, role) in [(ANN, "member"), (BOB, "viewer")] {
             w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": user, "role": role })).await?;
         }
@@ -146,7 +146,7 @@ fn a_project_is_for_its_owner_and_organisation() -> Result<()> {
 #[test]
 fn a_project_of_an_organisation_is_closed_until_it_is_opened() -> Result<()> {
     isolated("a_project_of_an_organisation_is_closed_until_it_is_opened", |w| async move {
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         for who in [ANN, BOB] {
             w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who })).await?;
         }
@@ -197,7 +197,7 @@ fn a_project_of_an_organisation_is_closed_until_it_is_opened() -> Result<()> {
 #[test]
 fn a_private_chat_is_closed_to_the_head_and_a_chat_of_a_project_is_not() -> Result<()> {
     isolated("a_private_chat_is_closed_to_the_head_and_a_chat_of_a_project_is_not", |w| async move {
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         for who in [ANN, BOB] {
             w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who })).await?;
         }

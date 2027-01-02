@@ -18,7 +18,7 @@ fn say(chat: &str, text: &str) -> Result<()> {
 
 /// A chat of Ann that Bob may read as a viewer of the team
 async fn shared(w: &World) -> Result<String> {
-    w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+    w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
     w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN })).await?;
     w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "viewer" })).await?;
     let made = w.ok("ann", "sessions.create", json!({ "title": "Prices", "org_id": "org_team", "share": "org" })).await?;
@@ -128,7 +128,7 @@ fn what_somebody_makes_names_them() -> Result<()> {
 
         // Both count for the chat's owner and organisation; who asked is named when it was somebody else
         let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
-        let lines = std::fs::read_to_string(w.home.join(format!("memory/activity/{}/{day}.jsonl", &day[..7])))?;
+        let lines = std::fs::read_to_string(w.home.join(format!("memory/orgs/org_team/activity/{}/{day}.jsonl", &day[..7])))?;
         let lines: Vec<Value> = lines.lines().filter_map(|line| serde_json::from_str(line).ok()).filter(|line: &Value| line["kind"] == "model_call").collect();
         let said: Vec<_> = lines.iter().map(|line| (line["user"].as_str(), line["org"].as_str(), line["made_by"].as_str())).collect();
         assert_eq!(said, [(Some(ANN), Some("org_team"), None), (Some(ANN), Some("org_team"), Some(BOB))]);

@@ -121,6 +121,7 @@ fn index_json(workspace: &Workspace) -> serde_json::Value {
         "rules": list(&workspace.rules),
         "skills": list(&workspace.skills),
         "memory": list(&workspace.memory),
+        "agents": workspace.agents.iter().map(|agent| json!({ "id": agent.id, "name": agent.def.name, "description": agent.def.description, "model": agent.def.model, "path": roots::display(&agent.path), "found_in": agent.source })).collect::<Vec<_>>(),
         "sources": workspace.sources.items.iter().map(source_json).collect::<Vec<_>>(),
         "problems": workspace.problems,
     })
@@ -134,7 +135,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "workspace.index",
-            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)")
+            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, skills, memory facts and kept agents, with name and description, and its sources (saved websites and external APIs)")
                 .error(-32602, "invalid_params", "The path is not a folder, or is drive-relative / root-relative")
                 .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
                 .example(
@@ -145,6 +146,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         "rules": [{ "kind": "rule", "name": "style", "description": "Code style for the Rust crates", "path": "/project/.agents/rules/style.md", "found_in": ".agents/rules", "trigger": "model_decision", "globs": [] }],
                         "skills": [{ "kind": "skill", "name": "release", "description": "Cut a release", "path": "/project/.agents/skills/release/SKILL.md", "found_in": ".agents/skills" }],
                         "memory": [fact_example()],
+                        "agents": [{ "id": "agent_b82c5e0d41f7a936", "name": "raman", "description": "CTO assistant", "model": null, "path": "/project/.agents/agents/agent_b82c5e0d41f7a936/AGENT.md", "found_in": ".agents/agents" }],
                         "sources": [{ "kind": "website", "name": "Help centre", "description": "Refund rules", "url": "https://example.com/help", "pages": 12, "path": "C:/Users/me/.cluaiz/workspace/project/sources/websites/help-centre/source.json", "found_in": "sources/websites" }],
                         "problems": []
                     }),

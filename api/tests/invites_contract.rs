@@ -18,7 +18,7 @@ fn text(value: &Value, name: &str) -> String {
 }
 
 async fn team(w: &World) -> Result<()> {
-    w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await.map(drop)
+    w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await.map(drop)
 }
 
 /// The code of a new invitation of `who` to the team
@@ -132,7 +132,7 @@ fn an_invitation_ends() -> Result<()> {
         team(&w).await?;
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN, "role": "admin" })).await?;
         // Cancelled, and only by its own organisation
-        w.ok("bob", "orgs.create", json!({ "name": "Other" })).await?;
+        w.ok("bob", "orgs.create", json!({ "name": "Other", "org_id": "org_other" })).await?;
         let made = w.ok(OWNER, "invites.create", json!({ "org_id": "org_team", "name": "Sita" })).await?;
         assert_eq!(w.no("bob", "invites.cancel", json!({ "org_id": "org_other", "invite_id": made["id"] })).await?, "invite_not_found");
         assert_eq!(w.no("bob", "invites.cancel", json!({ "org_id": "org_team", "invite_id": made["id"] })).await?, "org_not_found");
@@ -152,7 +152,7 @@ fn an_invitation_ends() -> Result<()> {
         assert_eq!(w.no(OWNER, "invites.create", json!({ "org_id": "org_team" })).await?, "org_deleting");
 
         // Its time is over
-        w.ok(OWNER, "orgs.create", json!({ "name": "Late" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Late", "org_id": "org_late" })).await?;
         let late = w.ok(OWNER, "invites.create", json!({ "org_id": "org_late", "name": "Zed" })).await?;
         let path = file();
         let saved = std::fs::read_to_string(&path)?;

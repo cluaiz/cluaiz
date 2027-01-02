@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)"
+summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, skills, memory facts and kept agents, with name and description, and its sources (saved websites and external APIs)"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -29,6 +29,16 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
+      "agents": [
+        {
+          "description": "CTO assistant",
+          "found_in": ".agents/agents",
+          "id": "agent_b82c5e0d41f7a936",
+          "model": null,
+          "name": "raman",
+          "path": "/project/.agents/agents/agent_b82c5e0d41f7a936/AGENT.md"
+        }
+      ],
       "instructions": [
         {
           "chars": 1840,

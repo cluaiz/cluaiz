@@ -22,6 +22,11 @@ params:
     req: false
     desc: "Most items (default 50, at most 500)"
     example: 1
+  - name: "org_id"
+    type: "string | null"
+    req: false
+    desc: "Only this organisation (the caller's personal one for Personal)"
+    example: null
   - name: "personal"
     type: "boolean"
     req: false
@@ -73,6 +78,8 @@ response: |
           "extension": "md",
           "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
           "message_id": "m7",
+          "org_id": "org_u_owner",
+          "owner": "u_owner",
           "pinned": false,
           "project_id": "office-report-a1b2c3",
           "session_id": "s_20261225_101500_k3p9",
@@ -134,6 +141,7 @@ flowchart TD
 |---|---|---|---|
 | `after` | string \| null | No | `next` of the page before |
 | `limit` | integer \| null | No | Most items (default 50, at most 500) |
+| `org_id` | string \| null | No | Only this organisation (the caller's personal one for Personal) |
 | `personal` | boolean | No | Only items without a project that the caller may open |
 | `pinned` | boolean \| null | No | Only pinned (true) or only not pinned (false) ones |
 | `project_id` | string \| null | No | Only this project |

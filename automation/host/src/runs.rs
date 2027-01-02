@@ -1,8 +1,9 @@
 //! Runs as sessions of the Engine's memory. Each automation has a session
 //! `auto_<project key>_<name>` (kind `automation`) whose folder keeps what the automation remembers
-//! between runs (`state/`: settings, `changed`/`previous`, idempotency keys, trigger state). Each
-//! run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header
-//! holds the run record (`run`), its events the run's events, its folder the files it wrote.
+//! between runs (`state/`: settings, `changed`/`previous`, idempotency keys, trigger state).
+//! An automation made in an organisation has `oauto_` in place of `auto_`. Each run is a session inside
+//! it, `<automation's session>/runs/<run_id>` (kind `run`): its header holds the run record (`run`), its
+//! events the run's events, its folder the files it wrote.
 
 use cluaiz_agents::memory::{backends::config, directory, store_for, unreadable, HeaderChange, NewEvent, SessionHeader, SessionFilter};
 use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
@@ -11,9 +12,17 @@ use std::path::PathBuf;
 
 pub struct SessionRuns;
 
-/// The session of an automation
+/// The session of an automation: the one it has, also after its project went to another organisation; for a new one
+/// the letters say where it is made
 pub fn automation_session(project: &str, automation: &str) -> String {
-    format!("auto_{}_{automation}", project_key(project))
+    let [personal, org] = ["auto", "oauto"].map(|word| format!("{word}_{}_{automation}", project_key(project)));
+    let env = cluaiz_core::EnvironmentManager::current();
+    let known = |id: &String| env.session_dir(id).is_dir() || config::route_of(id).is_some();
+    if known(&personal) { return personal; }
+    if known(&org) { return org; }
+    let of_org = cluaiz_agents::workspace::homes::base_of(std::path::Path::new(project)).is_some()
+        || cluaiz_agents::workspace::project_org(project).is_ok_and(|org| !directory::is_personal_org(&org));
+    if of_org { org } else { personal }
 }
 
 /// The owner of a project; a folder that is no project is the machine's own user's
@@ -95,6 +104,10 @@ fn ensure_automation(project: &str, automation: &str, owner: Option<&str>) -> st
 /// The project folders automations were saved in (`project` of each automation's settings)
 pub fn projects() -> std::io::Result<Vec<String>> {
     let mut out: Vec<String> = cluaiz_agents::workspace::projects::Projects::shared().list().map_err(other)?.into_iter().map(|found| found.work_dir.to_string_lossy().into_owned()).collect();
+    // The automations of an organisation, its teams and its users are in no project
+    for home in cluaiz_agents::workspace::homes::all().map_err(other)? {
+        if let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(&home).map_err(other)? { out.push(found.work_dir.to_string_lossy().into_owned()); }
+    }
     for project in native_project_paths(false) {
         if !out.contains(&project) { out.push(project); }
     }
@@ -105,12 +118,11 @@ pub fn projects() -> std::io::Result<Vec<String>> {
 pub(crate) fn native_project_paths(require_path_scope: bool) -> Vec<String> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
-        if !entry.file_name().to_string_lossy().starts_with("auto_") {
-            continue;
-        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(rest) = name.strip_prefix("oauto_").or_else(|| name.strip_prefix("auto_")) else { continue };
         let settings: Option<Value> = std::fs::read(entry.path().join("state").join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
         if let Some(project) = settings.as_ref().and_then(|s| s["project"].as_str()) {
-            if require_path_scope && !entry.file_name().to_string_lossy().starts_with(&format!("auto_{}_", project_key(project))) { continue; }
+            if require_path_scope && !rest.starts_with(&format!("{}_", project_key(project))) { continue; }
             if !out.iter().any(|p| p == project) {
                 out.push(project.to_string());
             }

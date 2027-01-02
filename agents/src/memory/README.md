@@ -139,8 +139,8 @@ file. The explicit storage-copy step owns moving existing data.
 
 `backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
 `storage.switch_primary` run after the sessions. Between two database stores every kind in
-`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, ten
-record kinds (user, user_picture, org, org_rules, org_logo, org_banner, activity, note, note_sequence, agent,
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the
+record kinds (user, user_picture, user_banner, user_assistant, org, team, org_rules, org_logo, org_banner, activity, note, note_sequence, agent,
 project, prompt) go through their `native_records` / `native_snapshot` and `merge_native`
 functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
 home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); copying another organisation's prompts to this home stops the copy, and a history stamp must be letters, digits, `.` or `_`.
@@ -257,9 +257,11 @@ replicas and failed-enqueue retry are detailed in
           session.json, events.jsonl, ledger.jsonl, kv/    its own conversation, same files as a chat
           agents/<child>/          an agent of that agent (nested), same files again
   users/<user-id>/user.json        one user
-  users/<user-id>/picture.txt      their picture as a data URL
-  orgs/<org-id>/org.json           one organisation, its teams and its settings (+ AGENTS.md, its instructions; logo.txt, banner.txt)
-  activity/<yyyy-mm>/<date>.jsonl  one line per action; month.json and overview.json are totals
+  users/<user-id>/picture.webp     their picture, and banner.webp (or .png, .jpg: the type that was sent)
+  users/<user-id>/assistant.json   the settings of their Assistant
+  orgs/<org-id>/org.json           one organisation: its users with their roles, and its settings (+ logo.webp, banner.webp)
+  orgs/<org-id>/activity/          what was done in it, in the form of `activity/` below
+  activity/<yyyy-mm>/<date>.jsonl  one line per action in Personal; month.json and overview.json are totals
   notes/notes.jsonl                facts and preferences that outlive a chat
   sessions/memory_notes/           notes as items with their vectors (a memory session, not listed)
   sessions/memory_project_<hash>/  one project's facts and files with their vectors
@@ -269,8 +271,14 @@ replicas and failed-enqueue retry are detailed in
   routes.json                      session id -> project id
 ```
 
-A chat's id is made by the Engine (`new_session_id()`, CEP `sessions.create`): `s_20261204_101500_k3p9`
-is its start time and four random letters or digits. Agent sessions keep their path ids
+The work folders of organisations are beside `memory/`: see [Organisations and teams](#organisations-and-teams).
+
+A chat's id is made by the Engine (`new_session_id_in()`, CEP `sessions.create`): `s_20261204_101500_k3p9`
+is where it was made, its start time and four random letters or digits. `s` is a chat of Personal, `ps` one in a
+project, `as` one with the Assistant. In an organisation there is an `o` before it: `os`, `ops`, `oas`, and `ots`
+for a chat made for a team. An automation has `auto_` or `oauto_`. The id never changes, also when the chat is
+moved or shared later: what it belongs to now is in `session.json`, and no right is ever taken from the letters.
+Chats made before 0.5.0 keep `s_`. Agent sessions keep their path ids
 (`<chat-id>/agents/<name>`, made by `agents.set`). Every other way in refuses an id the Engine did not
 make, before anything is written: a chat request answers 404 `session_not_found` (also with
 `storage: "external"`; a temporary chat or `storage: "none"` keeps nothing and is not checked), and
@@ -297,6 +305,47 @@ same function decides for `notes.*`, for what goes into a prompt and for the sea
 and runs go with it; a chat in it goes to the Personal of the chat's own owner and is no longer shared with
 the organisation. The project's record is written last, so a stop on the way is made good by the next
 check. No file of a project is changed.
+
+## Organisations and teams
+
+An organisation works like the account of a person: it has its own folder, and a chat in it gets what is in that
+folder and nothing of Personal.
+
+```text
+<CLUAIZ_HOME>/
+  CLUAIZ.md                         the main file of Personal
+  workspace/                        Personal's projects, .agents/ and .artifact/
+  organisations/<org-id>/
+    CLUAIZ.md                       the main file of the organisation
+    .agents/                        AGENTS.md, rules/, skills/, agents/, automations/, memory/: for everybody in it
+    teams/<team-id>/team.json       name, task, lead, users and projects of a team; beside it the team's own .agents/
+    users/<user-id>/.agents/        what one user has in this organisation; nobody else reads it
+    projects/<project-id>/          its projects
+    .artifact/<artifact-id>/        what the AI made in it
+```
+
+| Decision | Why | Not taken |
+|---|---|---|
+| Ids name the folders and every reference (organisation, user, team, project, agent, chat, artifact); names are text inside the record | a new name moves no folder and breaks no reference, and two things may have one name | ids made from names, as up to 0.4.0. Ids and folders of that time stay as they are and keep working |
+| Rules, skills and automations are known by their file name | a person writes `/gst` or reads the name in a list, and nothing else refers to them across folders | ids for these too |
+| `team.json` alone says who is in a team and which projects it works on | one place to change; a project that also named its teams could disagree with it | a list in the organisation, in the project and in the team |
+| Which teams somebody is in comes from a list in memory, made from the team files when an organisation is read | no second file that can be old | an index file |
+| `team.json`, `org.json` and `project.json` are closed for file tools and for the AI | who could write them could give themselves projects | trust in the roles of the folder |
+| The notes of a team that is deleted are given to the organisation when the caller says so, and they are moved before anything is deleted (`workspace::memory::hand_over`) | notes cannot be written again; rules and skills can be copied before | deleting everything at once |
+| Somebody who leaves keeps their folder in the organisation for its `delete_after_days` (30 by default), closed, with `left.json` in it; coming back opens it again, and after the days it is deleted (`remove_left`, once an hour) | leaving is often a mistake or a pause, and what is private must not stay for ever | deleting at once; handing it to the admins |
+| `joined` of the user says which organisations they came into themselves | anybody can add anybody to an organisation of their own | showing a picture to everybody who adds somebody |
+
+What a chat reads, the nearest first: the user's own folder, the teams the chat or its project is for, the
+organisation, then its `CLUAIZ.md`. Who may open and change a folder: everybody in the organisation reads its
+`.agents/` and its admins change it; a team's are for its users, and a viewer only reads; the user's own are
+theirs. A chat in no project works in its team's folder, else in the user's own.
+
+`make_homes` runs at the start of the Engine and makes what is missing. It writes over nothing. The instructions
+of an organisation of 0.4.0 (`memory/orgs/<id>/AGENTS.md`) are copied into the new `.agents/`; its projects,
+artifacts and chats stay where they are.
+
+Tests: `teams_contract`, `members_contract`, `profile_contract` in `api/tests/`, and `directory::` and
+`workspace::` of this crate.
 
 ## How a message is saved
 
@@ -368,15 +417,18 @@ Details are in `backends/` under [Files](#files).
 
 | File | What it gives |
 |---|---|
-| `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
+| `mod.rs` | `new_session_id_in(MadeIn)` (the only place session ids are made: `<where>_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
 | `store_files.rs` | Records of `JsonlStore` as files: one folder for each kind, one file for each record |
 | `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
-| `directory_picture.rs` | the name and picture a user gives themselves. The picture is a data URL in a record of its own (`user_picture`): `user.json` is read at every access check and stays small, and a blob belongs to a chat with that chat's rights. `User::picture` is its version (a hash) and says whether there is one. `may_see_picture`: the user, and the people of an organisation the user owns or is in `joined` for. Tests: `test_directory_picture.rs` |
-| `directory_org.rs` | teams (`Org::teams`), `listed` (is somebody named in a `members` list, alone or through a team), `change_org` (read, change and save an organisation under one lock), and its logo and banner (`OrgPicture`, records `org_logo` and `org_banner`). A team opens something only to people who are still in the organisation. Tests: `test_directory_org.rs` |
-| `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `role` is the one access rule for sessions, projects, runs, sources, artifacts and connections; `may_open` / `may_write` / `may_manage` ask it with a header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner`. `update_user` changes one user under a lock, and a new user is made under the same lock, so first requests that come together lose nothing. `User::joined` names the organisations of others the user came into by their own act (`invites.accept`, `users.switch`) or by the Engine's owner; anybody can add anybody to an organisation of their own, so being a member alone says nothing about the user's wish. `remove_org` takes the id out again, as a later organisation may get it. Tests: `test_directory_joined.rs` |
+| `directory_picture.rs` | the name, picture and banner a user gives themselves. A picture is an image file of its own (in a database a data URL: records `user_picture` and `user_banner`): `user.json` is read at every access check and stays small, and a blob belongs to a chat with that chat's rights. `User::picture` is its version (a hash) and says whether there is one. `may_see_picture`: the user, and the people of an organisation the user owns or is in `joined` for. Tests: `test_directory_picture.rs` |
+| `directory_org.rs` | `listed` (is somebody named in a `members` list, alone or through a team), `change_org` (read, change and save an organisation under one lock), and its logo and banner (`OrgPicture`, records `org_logo` and `org_banner`). A team opens something only to people who are still in the organisation. Tests: `test_directory_org.rs` |
+| `directory_home.rs` | the folder of an organisation in `organisations/` and its parts; `make_home` makes what is missing |
+| `directory_team.rs` | a team and its file `team.json` (record `team`). `fill` puts the teams into an organisation that is read, `save` writes those that changed before `org.json` gets its new number, so a stop in between is seen |
+| `directory_assistant.rs` | the settings of a user's Assistant, one JSON object of at most 64 KB that the Engine does not look into (record `user_assistant`) |
+| `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`), a personal organisation `org_<user>` per user; `role` is the one access rule for sessions, projects, runs, sources, artifacts and connections; `may_open` / `may_write` / `may_manage` ask it with a header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner`. `update_user` changes one user under a lock, and a new user is made under the same lock, so first requests that come together lose nothing. `User::joined` names the organisations of others the user came into by their own act (`invites.accept`, `users.switch`) or by the Engine's owner; anybody can add anybody to an organisation of their own, so being a member alone says nothing about the user's wish. `remove_org` takes the id out again, as a later organisation may get it. Tests: `test_directory_joined.rs` |
 | `backup.rs` | `create` (one zip of `memory/` and `config/` with a `backup.json` manifest; saved KV only when asked) and `restore` (what the home held moves to `<part>.before-restore-<time>` first); CEP `system.backup`, CLI `cluaiz restore`. Test: `a_backup_restores_every_file_and_moves_the_old_home_aside` |
 | `activity.rs` | `usage(from, to, org, user)`: model calls per user and model for `usage.get`; one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
 | `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |

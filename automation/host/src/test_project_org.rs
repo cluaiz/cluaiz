@@ -224,7 +224,7 @@ async fn an_automation_stays_in_its_projects_organisation() -> Result<()> {
     };
     let mine = make("Mine").await?;
     run(mine.clone()).await?;
-    call("orgs.create", json!({ "name": "Team" })).await?;
+    call("orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
     call("users.switch", json!({ "org_id": "org_team" })).await?;
     run(mine.clone()).await.context("Personal's automation while the team is open")?;
     let chat = call("sessions.create", json!({ "project_id": mine })).await?;

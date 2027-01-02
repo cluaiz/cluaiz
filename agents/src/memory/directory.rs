@@ -2,14 +2,13 @@
 //!
 //! ```text
 //! <CLUAIZ_HOME>/memory/
-//!   users/<user id>/user.json          id, name, created, active_org, picture (its version), joined
-//!   users/<user id>/picture.txt        the picture as a data URL
+//!   users/<user id>/user.json          id, name, created, active_org, picture and banner (their versions), joined
+//!   users/<user id>/picture.webp  banner.webp   the images (or .png, .jpg)
 //!   users/<user id>/memory/            the user's own notes
-//!   orgs/<org id>/org.json             id, name, owner, members (user + role), teams, about, created, deleting_after
-//!   orgs/<org id>/logo.txt  banner.txt  its pictures as data URLs
-//!   orgs/<org id>/AGENTS.md            rules for everything in the organisation
-//!   orgs/<org id>/memory/  skills/
+//!   orgs/<org id>/org.json             id, name, owner, members (user + role), about, created, deleting_after
+//!   orgs/<org id>/logo.webp  banner.webp        its images (or .png, .jpg)
 //! ```
+//! The work of an organisation, with its instructions and teams, is in `organisations/` (`directory_home.rs`).
 //!
 //! Users, organisations and sessions are separate lists. A session names its organisation and its
 //! owner in its header; nothing is nested, so deleting an organisation never deletes sessions or
@@ -35,12 +34,21 @@ static ORG_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Taken after `ORG_FILES` where both are held
 static USER_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+#[path = "directory_home.rs"]
+mod home;
+#[path = "directory_team.rs"]
+mod team;
 #[path = "directory_picture.rs"]
 mod picture;
+#[path = "directory_assistant.rs"]
+mod assistant;
 #[path = "directory_org.rs"]
 mod organisation;
-pub use organisation::{can_be_listed, change_org, forget_org, is_team, listed, OrgPicture, Team};
-pub use picture::{change_profile, may_see_picture, picture, shows_picture};
+pub use assistant::{assistant_settings, set_assistant_settings, MAX_ASSISTANT_BYTES};
+pub use home::{homes_root, make_home, make_homes, org_home, remove_left, org_projects, team_home, user_home};
+pub use organisation::{change_org, forget_org, listed, OrgPicture};
+pub use picture::{change_profile, may_see_picture, shows_picture, Profile, UserPicture};
+pub use team::{is_team, Team};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
@@ -56,6 +64,12 @@ pub struct User {
     /// Changes with every new picture; None: no picture. The picture itself is a record of its own
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
+    /// The same of the banner
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner: Option<String>,
+    /// What an App draws the banner from while there is no picture of it; the Engine only keeps it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner_pattern: Option<String>,
     /// Organisations of others the user came into by their own act or by the Engine's owner. Their people see the
     /// user's picture ([`shows_picture`]); one that only added the user is not here
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -122,8 +136,12 @@ pub struct Org {
     /// What an App draws the banner from while there is no picture of it; the Engine only keeps it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub banner_pattern: Option<String>,
+    /// Read from the team files (`directory_team.rs`); `org.json` does not hold them
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub teams: Vec<Team>,
+    /// Goes up with every change of a team
+    #[serde(default)]
+    pub teams_version: u64,
     /// Set by `orgs.delete`: after this time (RFC 3339) the organisation and its sessions are removed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deleting_after: Option<String>,
@@ -158,6 +176,16 @@ impl Org {
     }
 }
 
+/// A new id: a word for the kind and 16 random signs. It says nothing of what it names and never changes
+pub(crate) fn new_id(kind: &str) -> String {
+    format!("{kind}{}", &uuid::Uuid::new_v4().simple().to_string()[..16])
+}
+
+/// The id of a new organisation
+pub fn new_org_id() -> String {
+    new_id("org_")
+}
+
 fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
@@ -189,7 +217,7 @@ pub fn user_dir(id: &str) -> PathBuf {
     users_dir().join(id)
 }
 
-/// The folder of an organisation (its `AGENTS.md`, `memory/`, `skills/`)
+/// Where the record of an organisation is; its work is in `org_home`
 pub fn org_dir(id: &str) -> PathBuf {
     orgs_dir().join(id)
 }
@@ -235,8 +263,7 @@ pub fn user(id: &str) -> Result<Option<User>> {
 
 /// A new user. The id is made here once: it says nothing about the person and is never given again
 pub fn new_user(name: &str) -> Result<User> {
-    let part: String = uuid::Uuid::new_v4().simple().to_string().chars().take(16).collect();
-    let id = format!("u_{part}");
+    let id = new_id("u_");
     save_user(&User { id: id.clone(), name: name.to_string(), created: now(), ..Default::default() })?;
     ensure_user(&id)
 }
@@ -312,20 +339,58 @@ pub fn org(id: &str) -> Result<Option<Org>> {
     if !valid_id(id) {
         return Ok(None);
     }
-    read_primary("org", id, org_dir(id).join("org.json"))
+    filled(read_primary("org", id, org_dir(id).join("org.json"))?)
+}
+
+fn filled(org: Option<Org>) -> Result<Option<Org>> {
+    org.map(|mut org| team::fill(&mut org).map(|()| org)).transpose()
+}
+
+/// Every organisation that can be read, with its teams
+fn list_orgs() -> Result<Vec<Org>> {
+    let mut orgs = list_primary::<Org>("org", orgs_dir(), "org.json")?;
+    orgs.iter_mut().try_for_each(team::fill)?;
+    Ok(orgs)
+}
+
+/// Every organisation that can be read but the personal ones
+pub fn work_orgs() -> Result<Vec<Org>> {
+    Ok(list_orgs()?.into_iter().filter(|org| !is_personal_org(&org.id)).collect())
+}
+
+/// The organisation with this team
+pub fn org_of_team(team: &str) -> Result<Option<Org>> {
+    Ok(work_orgs()?.into_iter().find(|org| org.teams.iter().any(|one| one.id == team)))
+}
+
+/// The record without what has its own files
+fn org_body(org: &Org) -> Result<String> {
+    let mut value = saved(|| serde_json::to_value(org))?;
+    if let Some(fields) = value.as_object_mut() { fields.remove("teams"); }
+    Ok(serde_json::to_string_pretty(&value)?)
 }
 
 pub fn save_org(org: &Org) -> Result<()> {
     anyhow::ensure!(valid_id(&org.id), "not an organisation id: {}", org.id);
-    super::backends::records::put("org", &org.id, &org.id, &saved(|| serde_json::to_string(org))?)?;
-    write_json(&org_dir(&org.id).join("org.json"), org)?;
-    Ok(())
+    let mut org = org.clone();
+    let before = match self::org(&org.id) {
+        Err(error) if unreadable::is(&error) => None,
+        found => found?,
+    };
+    // The number goes only up, also when the caller holds an older copy
+    org.teams_version = org.teams_version.max(before.as_ref().map_or(0, |org| org.teams_version));
+    team::save(&mut org, before.as_ref().map_or(&[], |org| &org.teams))?;
+    let body = org_body(&org)?;
+    super::backends::records::put("org", &org.id, &org.id, &body)?;
+    write_native_json(&org_dir(&org.id).join("org.json"), &body)?;
+    make_home(&org)
 }
 
 /// Explicit native-file records for offline copy; ignores configured primary and replicas.
 /// All other writers, including other processes, must be stopped by the caller.
 pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
-    anyhow::ensure!(matches!(kind, "user" | "user_picture" | "org" | "org_rules") || OrgPicture::of_kind(kind).is_some(), "Not a directory record kind");
+    anyhow::ensure!(matches!(kind, "user" | assistant::KIND | "org" | "org_rules" | team::KIND) || UserPicture::of_kind(kind).is_some() || OrgPicture::of_kind(kind).is_some(), "Not a directory record kind");
+    if kind == team::KIND { return team::native(); }
     let of_user = kind.starts_with("user");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
     let dir = if of_user { users_dir() } else { orgs_dir() };
@@ -354,13 +419,12 @@ pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
             id.clone()
         };
         let body = if kind == "org_rules" {
-            match std::fs::read_to_string(entry.path().join("AGENTS.md")) {
-                Ok(text) => text,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-                Err(error) => return Err(error.into()),
-            }
-        } else if kind == picture::KIND {
-            let Some(text) = picture::native(&id)? else { continue };
+            native_rules(&id)?
+        } else if kind == assistant::KIND {
+            let Some(text) = assistant::native(&id)? else { continue };
+            text
+        } else if let Some(which) = UserPicture::of_kind(kind) {
+            let Some(text) = which.native(&id)? else { continue };
             text
         } else if let Some(art) = OrgPicture::of_kind(kind) {
             let Some(text) = art.native(&id)? else { continue };
@@ -383,14 +447,21 @@ pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
             anyhow::ensure!(serde_json::from_str::<User>(body)?.id == id && org == personal_org(id), "Native user identity mismatch");
             write_native_json(&users_dir().join(id).join("user.json"), body)?;
         }
-        picture::KIND => {
+        team::KIND => team::merge(id, org, body)?,
+        kind if kind == assistant::KIND || UserPicture::of_kind(kind).is_some() => {
             let metadata: User = serde_json::from_slice(&std::fs::read(users_dir().join(id).join("user.json"))?)?;
             anyhow::ensure!(metadata.id == id && org == personal_org(id), "Native user identity mismatch");
-            picture::write_native(id, body)?;
+            match UserPicture::of_kind(kind) {
+                Some(which) => which.write_native(id, body)?,
+                None => assistant::write_native(id, body)?,
+            }
         }
         "org" => {
-            anyhow::ensure!(serde_json::from_str::<Org>(body)?.id == id && org == id, "Native organisation identity mismatch");
+            let record: Org = serde_json::from_str(body)?;
+            anyhow::ensure!(record.id == id && org == id, "Native organisation identity mismatch");
             write_native_json(&org_dir(id).join("org.json"), body)?;
+            team::forget(id);
+            make_home(&record)?;
         }
         "org_rules" => {
             anyhow::ensure!(org == id && body.len() <= MAX_RULES_BYTES, "Invalid native organisation rules");
@@ -408,8 +479,21 @@ pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
     Ok(())
 }
 
+/// Where its instructions are: `.agents/AGENTS.md` of its work folder; Personal has none of its own
+fn rules_dir(id: &str) -> PathBuf {
+    org_home(id).map_or_else(|| org_dir(id), |home| home.join(".agents"))
+}
+
+fn native_rules(id: &str) -> Result<String> {
+    match std::fs::read_to_string(rules_dir(id).join("AGENTS.md")) {
+        Ok(text) => Ok(text),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(error) => Err(error.into()),
+    }
+}
+
 fn write_native_rules(id: &str, rules: &str) -> Result<()> {
-    let dir = org_dir(id);
+    let dir = rules_dir(id);
     std::fs::create_dir_all(&dir)?;
     let temporary = super::part_of(&dir.join("AGENTS.md"));
     std::fs::write(&temporary, rules)?;
@@ -422,11 +506,7 @@ pub fn org_rules(id: &str) -> Result<String> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
     let text = if records::default_files_primary()? {
-        match std::fs::read_to_string(org_dir(id).join("AGENTS.md")) {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-            Err(error) => return Err(error.into()),
-        }
+        native_rules(id)?
     } else { records::get_for_org("org_rules", id, id)?.unwrap_or_default() };
     anyhow::ensure!(text.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
     Ok(text)
@@ -443,7 +523,7 @@ pub fn set_org_rules(id: &str, rules: &str) -> Result<()> {
 
 /// Organisations the user owns or is a member of
 pub fn orgs_of(user: &str) -> Result<Vec<Org>> {
-    let mut orgs: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
+    let mut orgs: Vec<Org> = list_orgs()?
         .into_iter()
         .filter(|o| o.role_of(user).is_some())
         .collect();
@@ -570,7 +650,8 @@ fn shared_role(header: &SessionHeader, owner: &str, user: &str) -> Result<Option
     match (project, share) {
         (Some(role), Some("org")) => Ok(role),
         (Some(_), _) | (None, Some("org")) => role(&thing, user),
-        (None, Some("members")) if listed(&header.members, &thing.org, user)? => role(&thing, user),
+        // Shared with somebody it is a chat of the organisation, which its head and admins open too
+        (None, Some("members")) => role(&thing, user),
         // As in the owner's Personal: nobody else, except the machine's own user when the owner is gone
         (None, _) => role(&Thing { org: personal_org(owner), share: None, ..thing }, user),
     }
@@ -595,7 +676,7 @@ pub fn mark_deleting(id: &str) -> Result<Org> {
 
 /// Organisations whose `deleting_after` has passed at `now`
 pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
-    let mut due: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
+    let mut due: Vec<Org> = list_orgs()?
         .into_iter()
         .filter(|o| {
             o.deleting_after
@@ -608,7 +689,7 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
     Ok(due)
 }
 
-/// Removes an organisation's folder (org.json, AGENTS.md, memory, skills); a user whose active
+/// Removes an organisation's record and its work folder; a user whose active
 /// organisation it was goes back to the personal one. Users are never removed with it. The caller
 /// removes its sessions first.
 pub fn remove_org(id: &str) -> Result<()> {
@@ -626,9 +707,12 @@ pub fn remove_org(id: &str) -> Result<()> {
     for kind in ["org_rules"].into_iter().chain(OrgPicture::KINDS) {
         records::delete_native(kind, id)?;
     }
-    let dir = org_dir(id);
-    if dir.exists() {
-        std::fs::remove_dir_all(&dir)?;
+    for (team, _) in records::list_prefix_for_org(team::KIND, "team_", id)? { records::delete(team::KIND, &team)?; }
+    team::forget(id);
+    for dir in org_home(id).into_iter().chain([org_dir(id)]) {
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir)?;
+        }
     }
     super::backends::records::delete("org", id)?;
     Ok(())
@@ -705,7 +789,8 @@ mod tests {
         for other in ["u_ravi", "u_john", LOCAL_USER] {
             assert!(!may_open(&private, other) && !may_manage(&private, other), "{other}");
         }
-        assert!(!may_open(&header(Some("u_sita"), Some("org_acme"), Some("members"), &["u_john"]), "u_ravi"), "shared with John, not with the head");
+        let with_john = header(Some("u_sita"), Some("org_acme"), Some("members"), &["u_john"]);
+        assert!(may_open(&with_john, "u_ravi") && !may_open(&with_john, "u_vee"), "what is shared with somebody is a chat of the organisation: its head opens it, others do not");
         // Shared with listed members
         let members = header(Some("u_ravi"), Some("org_acme"), Some("members"), &["u_john", "u_sita", "u_vee"]);
         assert!(may_write(&members, "u_sita") && may_open(&members, "u_vee") && !may_write(&members, "u_vee"), "with their role in it");

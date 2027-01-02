@@ -16,14 +16,14 @@ params:
     type: "string"
     req: true
     desc: "The project's id"
-    example: "downloads-a1b2c3"
+    example: "prj_27c8b3e6a0f15d94"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
     "method": "projects.open",
     "params": {
-      "id": "downloads-a1b2c3"
+      "id": "prj_27c8b3e6a0f15d94"
     }
   }
 response: |
@@ -31,7 +31,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "id": "downloads-a1b2c3",
+      "id": "prj_27c8b3e6a0f15d94",
       "opened": "2026-12-03T10:00:00.000Z"
     }
   }
@@ -89,7 +89,7 @@ Replace ids and paths with values from your Engine.
   "jsonrpc": "2.0",
   "method": "projects.open",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 }
 ```
@@ -103,7 +103,7 @@ The result holds what the last step of How it works returns. The example shows t
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "id": "downloads-a1b2c3",
+    "id": "prj_27c8b3e6a0f15d94",
     "opened": "2026-12-03T10:00:00.000Z"
   }
 }
@@ -140,7 +140,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "projects.open",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 }''')
 response = requests.post(
@@ -165,7 +165,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "projects.open",
   "params": {
-    "id": "downloads-a1b2c3"
+    "id": "prj_27c8b3e6a0f15d94"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {

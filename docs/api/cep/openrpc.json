@@ -185,6 +185,21 @@
         ],
         "type": "string"
       },
+      "Notes": {
+        "description": "Where the notes of a team that is deleted go",
+        "oneOf": [
+          {
+            "const": "organisation",
+            "description": "To the notes of the organisation, which everybody in it reads",
+            "type": "string"
+          },
+          {
+            "const": "delete",
+            "description": "They are deleted with the team",
+            "type": "string"
+          }
+        ]
+      },
       "Patch": {
         "additionalProperties": false,
         "properties": {
@@ -493,7 +508,7 @@
       },
       "Which": {
         "enum": [
-          "logo",
+          "picture",
           "banner"
         ],
         "type": "string"
@@ -1644,6 +1659,8 @@
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
+                "org_id": "org_u_owner",
+                "owner": "u_owner",
                 "pinned": false,
                 "project_id": "office-report-a1b2c3",
                 "session_id": "s_20261225_101500_k3p9",
@@ -1757,6 +1774,8 @@
                   "extension": "md",
                   "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                   "message_id": "m7",
+                  "org_id": "org_u_owner",
+                  "owner": "u_owner",
                   "pinned": false,
                   "project_id": "office-report-a1b2c3",
                   "session_id": "s_20261225_101500_k3p9",
@@ -1799,6 +1818,18 @@
             "minimum": 0,
             "type": [
               "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this organisation (the caller's personal one for Personal)",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -1933,6 +1964,8 @@
               "extension": "md",
               "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
               "message_id": "m7",
+              "org_id": "org_u_owner",
+              "owner": "u_owner",
               "pinned": false,
               "project_id": "office-report-a1b2c3",
               "session_id": "s_20261225_101500_k3p9",
@@ -2070,6 +2103,8 @@
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
+                "org_id": "org_u_owner",
+                "owner": "u_owner",
                 "pinned": false,
                 "project_id": "office-report-a1b2c3",
                 "session_id": "s_20261225_101500_k3p9",
@@ -2245,6 +2280,8 @@
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
+                "org_id": "org_u_owner",
+                "owner": "u_owner",
                 "pinned": false,
                 "project_id": "office-report-a1b2c3",
                 "session_id": "s_20261225_101500_k3p9",
@@ -2260,6 +2297,8 @@
                 "extension": "md",
                 "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
                 "message_id": "m7",
+                "org_id": "org_u_owner",
+                "owner": "u_owner",
                 "pinned": false,
                 "project_id": "office-report-a1b2c3",
                 "session_id": "s_20261225_101500_k3p9",
@@ -2360,6 +2399,8 @@
               "extension": "md",
               "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
               "message_id": "m7",
+              "org_id": "org_u_owner",
+              "owner": "u_owner",
               "pinned": false,
               "project_id": "office-report-a1b2c3",
               "session_id": "s_20261225_101500_k3p9",
@@ -9221,7 +9262,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "Id (`org_` and letters, digits, `_`, `-`); made from the name when left out",
+            "description": "Id (`org_` and letters, digits, `_`, `-`). Leave it out: then it is random and says nothing of the name",
             "type": [
               "string",
               "null"
@@ -9273,7 +9314,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The name is empty or too long, somebody in `members` is not in the organisation, or it is a personal one; nothing was changed"
+          "message": "The name is empty or too long, a user or project is not of the organisation, or it is a personal one; nothing was changed"
         }
       ],
       "examples": [
@@ -9289,9 +9330,17 @@
               "value": "Design"
             },
             {
-              "name": "members",
+              "name": "task",
+              "value": "Our website and its pictures"
+            },
+            {
+              "name": "lead",
+              "value": "u_sita"
+            },
+            {
+              "name": "projects",
               "value": [
-                "u_sita"
+                "prj_9d41f0a7c3be2586"
               ]
             }
           ],
@@ -9319,10 +9368,15 @@
                 {
                   "created": "2027-01-02T10:00:00.000Z",
                   "id": "team_5b0c1e7d92af4836",
-                  "members": [
-                    "u_sita"
+                  "lead": "u_sita",
+                  "name": "Design",
+                  "projects": [
+                    "prj_9d41f0a7c3be2586"
                   ],
-                  "name": "Design"
+                  "task": "Our website and its pictures",
+                  "users": [
+                    "u_sita"
+                  ]
                 }
               ]
             }
@@ -9333,15 +9387,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "members",
+          "name": "lead",
           "required": false,
           "schema": {
-            "default": [],
-            "description": "The users in it, all of them people of the organisation",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "default": null,
+            "description": "The user who leads it; is put into the team too",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -9359,6 +9413,39 @@
             "description": "The organisation",
             "type": "string"
           }
+        },
+        {
+          "name": "projects",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "The projects it works on, all of them of the organisation: each opens to every user of the team",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "task",
+          "required": false,
+          "schema": {
+            "default": "",
+            "description": "What the team is for, at most 2000 characters",
+            "type": "string"
+          }
+        },
+        {
+          "name": "users",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "The users in it, all of them users of the organisation",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
         }
       ],
       "result": {
@@ -9367,7 +9454,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Makes a team in an organisation (admins). Its id in the `members` of a chat or project opens that to everybody in the team",
+      "summary": "Makes a team in an organisation (admins). Its projects are open to everybody in it, and so is a chat with the team's id in its `members`",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9469,6 +9556,13 @@
             "type": "forbidden"
           },
           "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "notes_not_moved"
+          },
+          "message": "The notes could not be given to the organisation; nothing was deleted"
         }
       ],
       "examples": [
@@ -9482,6 +9576,10 @@
             {
               "name": "team_id",
               "value": "team_5b0c1e7d92af4836"
+            },
+            {
+              "name": "notes",
+              "value": "organisation"
             }
           ],
           "result": {
@@ -9511,6 +9609,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "notes",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Notes",
+            "description": "What becomes of the team's notes: `organisation` gives them to everybody in it, `delete` (default) deletes them"
+          }
+        },
+        {
           "name": "org_id",
           "required": true,
           "schema": {
@@ -9533,7 +9639,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Deletes a team (admins). Its people stay in the organisation; what was shared with the team is closed to them, unless it is open to them in another way",
+      "summary": "Deletes a team (admins). Its users, projects and chats stay in the organisation; its own rules, skills and notes go with it. What was open through the team is closed to its users, unless it is open to them in another way",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10224,7 +10330,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The name is empty or too long, or somebody in `add` is not in the organisation; nothing was changed"
+          "message": "The name is empty or too long, or a user or project is not of the organisation; nothing was changed"
         }
       ],
       "examples": [
@@ -10270,10 +10376,15 @@
                 {
                   "created": "2027-01-02T10:00:00.000Z",
                   "id": "team_5b0c1e7d92af4836",
-                  "members": [
-                    "u_sita"
+                  "lead": "u_sita",
+                  "name": "Design",
+                  "projects": [
+                    "prj_9d41f0a7c3be2586"
                   ],
-                  "name": "Design"
+                  "task": "Our website and its pictures",
+                  "users": [
+                    "u_sita"
+                  ]
                 }
               ]
             }
@@ -10293,6 +10404,30 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        {
+          "name": "add_projects",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Projects to give to the team; one it has already stays",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "lead",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The user who leads it, who is put into the team too; null: nobody; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -10320,11 +10455,35 @@
           "required": false,
           "schema": {
             "default": [],
-            "description": "Users to take out of the team; who is not in it is passed over",
+            "description": "Users to take out of the team; who is not in it is passed over. A lead who goes leads it no more",
             "items": {
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        {
+          "name": "remove_projects",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Projects to take from the team; one it does not have is passed over",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "task",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "What the team is for, at most 2000 characters; empty removes it",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -10342,7 +10501,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it",
+      "summary": "Changes a team's name, task, lead, users or projects (admins; the owner of a project gives it to a team or takes it back themselves). Who comes in opens at once what the team has, who goes out loses it",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10374,7 +10533,7 @@
           "result": {
             "name": "result",
             "value": {
-              "id": "office-report-a1b2c3",
+              "id": "prj_9d41f0a7c3be2586",
               "kind": "dedicated",
               "name": "Office report",
               "revision": 1
@@ -10397,7 +10556,7 @@
           "name": "name",
           "required": true,
           "schema": {
-            "description": "The project's name; its folder is named after it in kebab case",
+            "description": "The project's name; its folder is named after its id",
             "type": "string"
           }
         }
@@ -10408,7 +10567,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Creates a project with its own folder in the workspace",
+      "summary": "Creates a project with its own folder: in the workspace, or in the organisation the caller works in",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10434,13 +10593,13 @@
           "params": [
             {
               "name": "id",
-              "value": "office-report-a1b2c3"
+              "value": "prj_9d41f0a7c3be2586"
             }
           ],
           "result": {
             "name": "result",
             "value": {
-              "id": "office-report-a1b2c3",
+              "id": "prj_9d41f0a7c3be2586",
               "kind": "dedicated",
               "name": "Office report",
               "revision": 1
@@ -10545,7 +10704,7 @@
             "value": {
               "created": true,
               "project": {
-                "id": "downloads-a1b2c3",
+                "id": "prj_27c8b3e6a0f15d94",
                 "kind": "linked",
                 "path": "C:/Users/me/Downloads"
               }
@@ -10612,12 +10771,12 @@
             "value": {
               "projects": [
                 {
-                  "folder": "C:/Users/me/.cluaiz/workspace/office-report",
-                  "id": "office-report-a1b2c3",
+                  "folder": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586",
+                  "id": "prj_9d41f0a7c3be2586",
                   "kind": "dedicated",
                   "name": "Office report",
                   "revision": 1,
-                  "work_dir": "C:/Users/me/.cluaiz/workspace/office-report"
+                  "work_dir": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586"
                 }
               ]
             }
@@ -10633,7 +10792,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The caller's projects and those opened to them, newest change first",
+      "summary": "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10659,13 +10818,13 @@
           "params": [
             {
               "name": "id",
-              "value": "downloads-a1b2c3"
+              "value": "prj_27c8b3e6a0f15d94"
             }
           ],
           "result": {
             "name": "result",
             "value": {
-              "id": "downloads-a1b2c3",
+              "id": "prj_27c8b3e6a0f15d94",
               "opened": "2026-12-03T10:00:00.000Z"
             }
           }
@@ -10781,14 +10940,14 @@
           "params": [
             {
               "name": "id",
-              "value": "downloads-a1b2c3"
+              "value": "prj_27c8b3e6a0f15d94"
             }
           ],
           "result": {
             "name": "result",
             "value": {
               "files_kept": true,
-              "id": "downloads-a1b2c3",
+              "id": "prj_27c8b3e6a0f15d94",
               "removed": true
             }
           }
@@ -10852,7 +11011,7 @@
           "params": [
             {
               "name": "id",
-              "value": "office-report-a1b2c3"
+              "value": "prj_9d41f0a7c3be2586"
             },
             {
               "name": "revision",
@@ -10866,7 +11025,7 @@
           "result": {
             "name": "result",
             "value": {
-              "id": "office-report-a1b2c3",
+              "id": "prj_9d41f0a7c3be2586",
               "name": "Yearly report",
               "revision": 2
             }
@@ -10897,7 +11056,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation",
+            "description": "The user ids it is opened to with `members`, replaced whole; only users of its organisation. A team gets it with `orgs.update_team`",
             "items": {
               "type": "string"
             },
@@ -10912,7 +11071,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "New name (a dedicated project's folder is renamed with it)",
+            "description": "New name; its folder stays",
             "type": [
               "string",
               "null"
@@ -12144,7 +12303,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
+          "message": "`project_id`, the title, `share`, `members` or `kind` is not valid, an Assistant's chat is shared, or the caller is not a member of `org_id`"
         },
         {
           "code": -32004,
@@ -12194,6 +12353,15 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "assistant",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "A chat with the caller's Assistant: only the caller opens it, it is never shared",
+            "type": "boolean"
+          }
+        },
+        {
           "name": "kind",
           "required": false,
           "schema": {
@@ -12201,6 +12369,21 @@
             "description": "`chat` (default) or `run`; an agent's session is made by `agents.set`",
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "members",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Users and teams of the organisation who may open it when `share` is `members`; a chat made for a team names\nthe team here",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
               "null"
             ]
           }
@@ -12260,7 +12443,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids",
+      "summary": "Makes a new session with an id from the Engine (`<where it is made>_<date>_<time>_<4 random>`: `s`, `ps` in a project, `as` with the Assistant, and `os`, `ops`, `ots` of a team, `oas` in an organisation); clients never make session ids",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -17921,6 +18104,42 @@
           "result": {
             "name": "result",
             "value": {
+              "settings": {
+                "every": true,
+                "words": "Short answers"
+              }
+            }
+          }
+        }
+      ],
+      "name": "users.assistant",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The settings of the caller's Assistant, as the App saved them; null when there are none yet",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
               "users": [
                 {
                   "id": "u_owner",
@@ -18037,6 +18256,14 @@
               "null"
             ]
           }
+        },
+        {
+          "name": "which",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Which",
+            "description": "`picture` (default) or `banner`"
+          }
         }
       ],
       "result": {
@@ -18045,7 +18272,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The picture of the caller, or of a person in one of the caller's organisations",
+      "summary": "The picture or banner of the caller, or of a user in one of the caller's organisations; with a banner comes `pattern`, the word it is drawn from while there is no picture",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -18053,6 +18280,68 @@
         "mcp": false,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "The settings are over 64 KB (`data.limit` and `data.got` in bytes); nothing was changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "settings",
+              "value": {
+                "every": true,
+                "words": "Short answers"
+              }
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "settings": {
+                "every": true,
+                "words": "Short answers"
+              }
+            }
+          }
+        }
+      ],
+      "name": "users.set_assistant",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "settings",
+          "required": true,
+          "schema": {
+            "additionalProperties": true,
+            "description": "Everything the App keeps for the Assistant, at most 64 KB of JSON; it takes the place of what was there",
+            "type": "object"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Keeps the settings of the caller's Assistant for all their devices; nobody else reads them",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
       }
     },
     {
@@ -18120,14 +18409,14 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "Nothing was sent, the name is empty or too long, or the picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
+          "message": "Nothing was sent, the name is empty or too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
         },
         {
           "code": -32006,
           "data": {
             "type": "too_large"
           },
-          "message": "The picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
+          "message": "A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
         }
       ],
       "examples": [
@@ -18160,6 +18449,30 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "banner",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The caller's banner, as `picture`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "banner_pattern",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "A word the App draws the banner from while it has no picture, at most 200 bytes; the Engine only keeps it. Empty removes it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "name",
           "required": false,
           "schema": {
@@ -18190,7 +18503,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Changes the caller's own name and picture, which their devices and colleagues see",
+      "summary": "Changes the caller's own name, picture and banner, which their devices and colleagues see",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -20896,6 +21209,16 @@
           "result": {
             "name": "result",
             "value": {
+              "agents": [
+                {
+                  "description": "CTO assistant",
+                  "found_in": ".agents/agents",
+                  "id": "agent_b82c5e0d41f7a936",
+                  "model": null,
+                  "name": "raman",
+                  "path": "/project/.agents/agents/agent_b82c5e0d41f7a936/AGENT.md"
+                }
+              ],
               "instructions": [
                 {
                   "chars": 1840,
@@ -20972,7 +21295,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)",
+      "summary": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills, memory facts and kept agents, with name and description, and its sources (saved websites and external APIs)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

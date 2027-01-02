@@ -28,7 +28,7 @@ async fn person(w: &World, name: &str) -> Result<Person> {
 /// `org_team` of the Engine's owner with a head, a member and a viewer, and two people outside
 async fn team(w: &World) -> Result<[Person; 5]> {
     w.ok(OWNER, "config.set", json!({ "section": "auth", "patch": { "max_api_keys": 12 } })).await?;
-    w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+    w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
     let people = [person(w, "sita").await?, person(w, "ravi").await?, person(w, "meera").await?, person(w, "ann").await?, person(w, "bob").await?];
     for (one, role) in people.iter().zip(["admin", "member", "viewer"]) {
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": one.id, "role": role })).await?;
@@ -100,7 +100,7 @@ fn the_owner_takes_a_person_out_and_ends_their_keys_everywhere() -> Result<()> {
     isolated("the_owner_takes_a_person_out_and_ends_their_keys_everywhere", |w| async move {
         let [head, member, viewer, ann, _] = team(&w).await?;
         let second = text(&w.ok(OWNER, "tokens.create", json!({ "name": "ravi-phone", "user": member.id })).await?, "token");
-        w.ok(&ann.key, "orgs.create", json!({ "name": "Other" })).await?;
+        w.ok(&ann.key, "orgs.create", json!({ "name": "Other", "org_id": "org_other" })).await?;
         w.ok(&ann.key, "orgs.add_member", json!({ "org_id": "org_other", "user_id": member.id })).await?;
 
         // Left out, or false: the keys stay, and the answer says nothing of keys
@@ -155,7 +155,7 @@ fn nobody_else_ends_keys_and_a_refused_call_changes_nothing() -> Result<()> {
         assert_eq!(w.no(&bob.key, "orgs.remove_member", json!({ "org_id": "org_team", "user_id": head.id })).await?, "org_not_found");
 
         // An organisation of somebody else, where the Engine's owner is an admin
-        w.ok(&ann.key, "orgs.create", json!({ "name": "Other" })).await?;
+        w.ok(&ann.key, "orgs.create", json!({ "name": "Other", "org_id": "org_other" })).await?;
         assert_eq!(w.no(OWNER, "orgs.remove_member", end("org_other", &ann.id)).await?, "org_not_found");
         w.ok(&ann.key, "orgs.add_member", json!({ "org_id": "org_other", "user_id": "u_owner", "role": "admin" })).await?;
         assert_eq!(w.no(&ann.key, "orgs.remove_member", end("org_other", "u_owner")).await?, "forbidden");

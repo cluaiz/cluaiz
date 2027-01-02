@@ -15,7 +15,7 @@ struct Record {
 static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Record kinds owned by Engine features; session headers/events are copied separately.
-pub const KINDS: &[&str] = &["user", "user_picture", "org", "org_rules", "org_logo", "org_banner", "activity", "note", "note_sequence", "agent", "project", "project_memory", "automation", "automation_run", "prompt"];
+pub const KINDS: &[&str] = &["user", "user_picture", "user_banner", "user_assistant", "org", "org_rules", "org_logo", "org_banner", "team", "activity", "note", "note_sequence", "agent", "project", "project_memory", "automation", "automation_run", "prompt"];
 
 fn copy_row(kind: &str, body: &str) -> Result<(Record, serde_json::Value)> {
     let value: serde_json::Value = serde_json::from_str(body).map_err(|_| anyhow::anyhow!("Invalid {kind} record envelope"))?;

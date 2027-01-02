@@ -178,7 +178,9 @@ pub async fn notes_for(
 ) -> anyhow::Result<(Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>)> {
     let all = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
     let note_items = note_items(&all);
-    let live: Vec<_> = cluaiz_agents::memory::notes::open_to(all, asked_by).into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
+    // A chat of an organisation gets none of the Personal notes that go to every chat
+    let of_org = cluaiz_agents::workspace::homes::base_of(std::path::Path::new(workspace)).is_some();
+    let live: Vec<_> = cluaiz_agents::memory::notes::open_to(all, asked_by).into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace)) && (!of_org || n.owner.is_some())).collect();
     let pinned: Vec<_> = live.iter().filter(|n| n.pinned).cloned().collect();
     let others: Vec<_> = live.into_iter().filter(|n| !n.pinned).collect();
     if others.is_empty() || message.trim().is_empty() {
@@ -585,7 +587,8 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     };
     let scope = match arg("scope").as_str() {
         "chat" => "chat",
-        "global" => "global",
+        // In an organisation a note for every chat is one of the user's own there, not a Personal one
+        "global" if cluaiz_agents::workspace::homes::base_of(std::path::Path::new(&current_workspace())).is_none() => "global",
         _ => "workspace",
     };
     let owner = match scope {

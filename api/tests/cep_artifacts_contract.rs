@@ -32,7 +32,9 @@ fn root(w: &World) -> PathBuf {
 }
 
 fn folder(w: &World, id: &Value) -> PathBuf {
-    root(w).join(id.as_str().unwrap_or("no id"))
+    let id = id.as_str().unwrap_or("no id");
+    // What was made in the organisation of these tests lies with it
+    [w.home.join("organisations/org_team/.artifact").join(id), root(w).join(id)].into_iter().find(|place| place.exists()).unwrap_or_else(|| root(w).join(id))
 }
 
 fn copy(from: &Path, to: &Path) -> Result<()> {
@@ -215,7 +217,7 @@ fn an_item_is_only_for_its_owner() -> Result<()> {
     isolated("an_item_is_only_for_its_owner", |w| async move {
         w.ok("ann", "sessions.list", json!({})).await?;
         w.ok("bob", "sessions.list", json!({})).await?;
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         for (who, role) in [("u_token_ann", "admin"), ("u_token_bob", "member")] {
             w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": who, "role": role })).await?;
         }
@@ -296,7 +298,7 @@ fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
     isolated("an_item_outlives_its_project_and_its_organisation", |w| async move {
         let record = |id: &Value| -> Result<Value> { Ok(serde_json::from_slice(&std::fs::read(folder(&w, id).join("artifact.json"))?)?) };
         w.ok("ann", "sessions.list", json!({})).await?;
-        w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+        w.ok(OWNER, "orgs.create", json!({ "name": "Team", "org_id": "org_team" })).await?;
         w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": "u_token_ann", "role": "member" })).await?;
         w.ok(OWNER, "users.switch", json!({ "org_id": "org_team" })).await?;
         let project = w.ok(OWNER, "projects.create", json!({ "name": "Launch" })).await?["id"].as_str().context("project")?.to_string();
@@ -304,6 +306,7 @@ fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
         let chat = w.chat("ann", Some(&project)).await?;
         let id = w.page("ann", &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
         let kept = record(&id)?;
+        assert!(!root(&w).join(id.as_str().context("id")?).exists(), "it lies with its organisation");
         assert_eq!((&kept["owner"], &kept["org_id"], &kept["project_id"], &kept["versions"][0]["made_by"]), (&json!("u_token_ann"), &json!("org_team"), &json!(project), &json!("u_token_ann")));
 
         // Out of the organisation she no longer knows the project, and still has what she made
@@ -315,6 +318,7 @@ fn an_item_outlives_its_project_and_its_organisation() -> Result<()> {
         w.ok(OWNER, "projects.unlink", json!({ "id": project })).await?;
         cluaiz_agents::workspace::org_end::projects_to_personal("org_team")?;
         assert_eq!(record(&id)?["org_id"], "org_u_token_ann");
+        assert!(root(&w).join(id.as_str().context("id")?).join("artifact.json").is_file(), "and in the workspace when it is hers alone");
         w.ok("ann", "sessions.delete", json!({ "session_id": chat })).await?;
         let shown = w.ok("ann", "artifacts.get", json!({ "id": id })).await?;
         assert!(shown["text"] == "<html>1" && shown["artifact"]["session_id"].is_null() && shown["versions"][0]["session_id"].is_null(), "{shown}");
@@ -418,7 +422,7 @@ fn a_project_folder_holds_no_artifact() -> Result<()> {
         let (linked, _) = Projects::shared().link("u_owner", code.path(), Some("Code"), None)?;
         let own = Projects::shared().create("u_owner", "Artifacts", None)?;
         // The name is free: the items have a place of their own
-        assert!(own.folder.ends_with("artifacts"));
+        assert!(own.folder.ends_with(&own.project.id));
         let before = folders(&own.folder);
         let mut ids = Vec::new();
         for project in [&linked, &own] {

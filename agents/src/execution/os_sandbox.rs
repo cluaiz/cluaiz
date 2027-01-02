@@ -447,7 +447,7 @@ fn secrets() -> Vec<PathBuf> {
     let mut hidden: Vec<PathBuf> = home().into_iter().flat_map(|h| SECRET_DIRS.iter().chain(&SECRET_FILES).map(move |d| h.join(d))).collect();
     hidden.extend(cluaiz_home());
     // Inside the default workspace, which a command may have as its own
-    hidden.push(crate::workspace::artifacts::root());
+    hidden.extend(crate::workspace::artifacts::roots());
     hidden.retain(|path| path.exists());
     hidden
 }
@@ -468,7 +468,9 @@ impl SandboxPolicy {
             (true, Some(home), Some(path)) => toolchain_roots(&home, &path, cluaiz_home().as_deref()).into_iter().filter(|r| r.exists()).collect(),
             _ => Vec::new(),
         };
-        let git = git::guard(workspace);
+        let mut git = git::guard(workspace);
+        // Who is in a team and what it opens stands in these files: a command never changes that
+        git.read_only.extend(["team.json", ".agents/project.json"].map(|file| workspace.join(file)).into_iter().filter(|file| file.is_file()));
         Self { workspace: workspace.to_path_buf(), hidden, read_roots, allow_network: true, read_only: git.read_only, git_dir: git.dir, ..Default::default() }
     }
 

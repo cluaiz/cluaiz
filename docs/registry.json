@@ -1452,6 +1452,11 @@
             "file_path": "docs/api/cep/system/orgs/orgs.picture.md"
           },
           {
+            "slug": "cep-users-assistant",
+            "title": "users.assistant",
+            "file_path": "docs/api/cep/system/users/users.assistant.md"
+          },
+          {
             "slug": "cep-users-list",
             "title": "users.list",
             "file_path": "docs/api/cep/system/users/users.list.md"
@@ -1465,6 +1470,11 @@
             "slug": "cep-users-picture",
             "title": "users.picture",
             "file_path": "docs/api/cep/system/users/users.picture.md"
+          },
+          {
+            "slug": "cep-users-set-assistant",
+            "title": "users.set_assistant",
+            "file_path": "docs/api/cep/system/users/users.set_assistant.md"
           },
           {
             "slug": "cep-users-switch",

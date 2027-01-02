@@ -141,7 +141,7 @@ mod tests {
         std::fs::write(repo.join(".agents/AGENTS.md"), "This app uses Vite.").unwrap();
         std::fs::write(repo.join(".agents/rules/style.md"), "---\ntrigger: model_decision\ndescription: Code style\n---\nTabs.").unwrap();
 
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None, org: &[] }, &[]);
         let layout = workspace.prompt(8_192);
         assert!(layout.text.find("Answer briefly").unwrap() < layout.text.find("This app uses Vite").unwrap());
         let text = summary(&workspace, &layout, Some(&home));
@@ -163,7 +163,7 @@ mod tests {
         std::fs::create_dir_all(&home).unwrap();
         // The user's own AGENTS.md does not count as the project's
         std::fs::write(home.join("CLUAIZ.md"), "Answer briefly.").unwrap();
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None, org: &[] }, &[]);
         assert_eq!(init_target(&workspace).unwrap(), repo.join(".agents").join("AGENTS.md"));
         // Nothing written yet: no folders
         assert!(make_folders(&repo).is_empty());
@@ -171,7 +171,7 @@ mod tests {
         std::fs::write(repo.join(".agents/AGENTS.md"), "Notes project.").unwrap();
         assert_eq!(make_folders(&repo), [".agents/skills/", ".agents/memory/"]);
         assert!(repo.join(".agents/memory").is_dir());
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None, org: &[] }, &[]);
         assert!(init_target(&workspace).unwrap_err().contains("AGENTS.md"));
         // A CLAUDE.md of another tool counts too
         let other = base.join("other");

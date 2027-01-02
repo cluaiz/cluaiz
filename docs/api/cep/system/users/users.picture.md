@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "users"
-summary: "The picture of the caller, or of a person in one of the caller's organisations"
+summary: "The picture or banner of the caller, or of a user in one of the caller's organisations; with a banner comes `pattern`, the word it is drawn from while there is no picture"
 scope: "read"
 execution: "sync"
 mcp: false
@@ -17,6 +17,11 @@ params:
     req: false
     desc: "The user; default: the caller"
     example: "u_3f9ac01d5e7b2468"
+  - name: "which"
+    type: "\"picture\" | \"banner\""
+    req: false
+    desc: "`picture` (default) or `banner`"
+    example: null
 request_payload: |
   {
     "id": 1,
@@ -44,7 +49,7 @@ errors:
 
 # users.picture
 
-The picture of the caller, or of a colleague: a person in an organisation the caller belongs to too. An organisation shows the picture of its owner, and of a member who came in by an act of their own (`invites.accept`, `users.switch` to it) or was added by the Engine's owner. Anybody can make an organisation and add anybody to it, so being added alone shows nothing. For anybody else the answer is `user_not_found`, the same as for a user that does not exist. A person without a picture has `version` and `picture` null.
+The picture or the banner of the caller, or of a colleague: a user in an organisation the caller belongs to too. An organisation shows the picture of its owner, and of a user who came in by an act of their own (`invites.accept`, `users.switch` to it) or was added by the Engine's owner. Anybody can make an organisation and add anybody to it, so being added alone shows nothing. For anybody else the answer is `user_not_found`, the same as for a user that does not exist. A user without one has `version` and `picture` null; with `which: banner` there is also `pattern`, the word the banner is drawn from when there is no picture.
 
 ## Endpoint, execution and permissions
 
@@ -63,14 +68,14 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Take `user_id`, or the caller
 2. Check that it is the caller, or a colleague who is shown in a common organisation
-3. Return the picture as a data URL with its version
+3. Return the picture or banner as a data URL with its version
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Take user_id, or the caller"]
     P0 --> P1["Check that it is the caller, or a colleague who is shown in a …"]
-    P1 --> P2["Return the picture as a data URL with its version"]
+    P1 --> P2["Return the picture or banner as a data URL with its version"]
     P2 --> R["JSON-RPC result or error"]
 ```
 
@@ -79,6 +84,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `user_id` | string \| null | No | The user; default: the caller |
+| `which` | "picture" \| "banner" | No | `picture` (default) or `banner` |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
@@ -184,7 +190,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Read only. `version` is the value of `picture` in `users.me` and `orgs.get`: keep the picture with it and ask again only when it changes.
+Read only. `version` is the value of `picture` or `banner` in `users.me` and `orgs.get`: keep the picture with it and ask again only when it changes.
 
 - [`users.me`](users.me.md)
 - [`users.update`](users.update.md)
