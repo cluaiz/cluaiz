@@ -5,6 +5,7 @@
 use super::sessions::user_of;
 use crate::cep::CallCtx;
 use cluaiz_agents::memory::directory::{self, Member, Org, OrgPicture, OrgSettings, User, MAX_RULES_BYTES as MAX_RULES};
+use cluaiz_agents::memory::lock;
 use cluaiz_cep::{error::FORBIDDEN, Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -114,7 +115,20 @@ pub(super) fn not_found(id: &str) -> CepError {
 
 /// The organisation if the caller belongs to it (else "not found", its existence is not told)
 pub(super) fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
-    directory::org(id).map_err(failed)?.filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))
+    let org = directory::org(id).map_err(failed)?.filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))?;
+    unlocked(&org, user).map(|()| org)
+}
+
+/// Refuses an organisation that the caller has locked and not opened
+fn unlocked(org: &Org, user: &str) -> Result<(), CepError> {
+    if let Some(bar) = lock::of_org(&org.id, user) { return Err(super::lock::closed(&bar, user)); }
+    lock::used_org(&org.id, user);
+    Ok(())
+}
+
+/// Refuses its new name and its deletion to everybody else while its owner keeps it locked
+fn not_kept(org: &Org, user: &str) -> Result<(), CepError> {
+    lock::kept_by_owner(org, user).map_or(Ok(()), |bar| Err(super::lock::closed(&bar, user)))
 }
 
 /// The organisation if the caller is one of its admins
@@ -130,7 +144,7 @@ pub(super) fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
 pub(super) fn changed(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Result<(), CepError>) -> Result<Org, CepError> {
     let changed = directory::change_org(id, |org| match org.role_of(user) {
         None => Err(not_found(&org.id)),
-        Some("owner" | "admin") => change(org),
+        Some("owner" | "admin") => unlocked(org, user).and_then(|()| change(org)),
         Some(_) => Err(CepError::forbidden("org_admin")),
     });
     changed.map_err(failed)?.ok_or_else(|| not_found(id))?
@@ -138,7 +152,7 @@ pub(super) fn changed(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Res
 
 /// The same for a change any member may make; `change` has checked what it is
 pub(super) fn changed_by_member(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Result<(), CepError>) -> Result<Org, CepError> {
-    let changed = directory::change_org(id, |org| if org.role_of(user).is_some_and(|role| role != "viewer") { change(org) } else { Err(CepError::forbidden("write")) });
+    let changed = directory::change_org(id, |org| if org.role_of(user).is_some_and(|role| role != "viewer") { unlocked(org, user).and_then(|()| change(org)) } else { Err(CepError::forbidden("write")) });
     changed.map_err(failed)?.ok_or_else(|| not_found(id))?
 }
 
@@ -165,6 +179,18 @@ fn orgs_json(orgs: &[Org]) -> Vec<Value> {
     shown.collect()
 }
 
+/// The organisations of `user`. Of one they have locked only what the list shows
+fn list_json(orgs: &[Org], user: &str) -> Vec<Value> {
+    let mut shown = orgs_json(orgs);
+    for (org, value) in orgs.iter().zip(&mut shown) {
+        if lock::of_org(&org.id, user).is_none() { continue; }
+        value["locked"] = json!(true);
+        value["about"] = json!("");
+        for list in ["members", "teams"] { value[list] = json!([]); }
+    }
+    shown
+}
+
 pub(super) fn org_json(org: &Org) -> Value {
     orgs_json(std::slice::from_ref(org)).pop().unwrap_or_default()
 }
@@ -178,6 +204,12 @@ fn take_out(caller: &str, org_id: &str, user: &str, in_it: bool) -> Result<Org, 
         org.drop_member(user);
         Ok(())
     })
+    .inspect(|org| left(org, user))
+}
+
+/// What a user who is out of the organisation had locked there
+pub(super) fn left(org: &Org, user: &str) {
+    if let Err(error) = lock::hand_over(org, user) { tracing::warn!("The locks of {user} in {} were not handed over: {error:#}", org.id); }
 }
 
 fn no_member() -> CepError {
@@ -247,7 +279,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let me = directory::ensure_user(&user).map_err(failed)?;
                     let orgs: Vec<Value> = directory::orgs_of(&user).map_err(failed)?
                         .iter()
-                        .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "logo": o.logo, "deleting_after": o.deleting_after }))
+                        .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "logo": o.logo, "deleting_after": o.deleting_after, "locked": lock::of_org(&o.id, &user).is_some() }))
                         .collect();
                     Ok(json!({ "user": me, "working_org": directory::working_org(&user).map_err(failed)?, "orgs": orgs }))
                 })
@@ -280,12 +312,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.list",
-            Meta::new(Scope::Read, "Organisations the caller belongs to, with the names of their people").example(json!({}), json!({ "orgs": [org_example.clone()] })),
+            Meta::new(Scope::Read, "Organisations the caller belongs to, with the names of their people. One the caller has locked has `locked` and no people, teams or text (`lock.open`)").example(json!({}), json!({ "orgs": [org_example.clone()] })),
             |_: CallCtx, call: Call, _: Empty| async move {
                 let user = user_of(&call);
                 blocking(move || {
                     directory::ensure_user(&user).map_err(failed)?;
-                    Ok(json!({ "orgs": orgs_json(&directory::orgs_of(&user).map_err(failed)?) }))
+                    Ok(json!({ "orgs": list_json(&directory::orgs_of(&user).map_err(failed)?, &user) }))
                 })
                 .await
             },
@@ -362,7 +394,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         super::profile::check_picture(picture)?;
                     }
                     changed(&user, &p.org_id, |org| {
-                        if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
+                        if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty() && *n != org.name) {
+                            not_kept(org, &user)?;
                             org.name = name;
                         }
                         if let Some(about) = p.about {
@@ -451,6 +484,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let mut held = ctx.state.permission_schema.write().await;
                 let id = blocking(move || {
                     let org = admin_org(&user, &p.org_id)?;
+                    not_kept(&org, &user)?;
                     if org.id == directory::personal_org(&org.owner) {
                         return Err(CepError::invalid_params("A personal organisation is not deleted", Vec::new(), None));
                     }

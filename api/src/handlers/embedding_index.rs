@@ -486,10 +486,13 @@ fn installed_with_key(key: &str) -> Option<ModelRegistryEntry> {
 fn sessions_in(scope: &SearchScope) -> Vec<SessionHeader> {
     use cluaiz_agents::memory::directory;
     let mut headers = cluaiz_agents::memory::all_sessions(scope.project.as_deref());
+    // A search in a project or organisation with a lock stays behind it
+    let from = SessionHeader { id: scope.session.clone().unwrap_or_default(), project_id: scope.project.clone(), org_id: scope.org.clone(), owner: Some(scope.user.clone()), ..Default::default() };
     headers.retain(|h| {
         let memory = h.kind.as_deref() == Some(embeddings::MEMORY_KIND);
         // The notes session holds every user's notes: each hit is checked against its note below
         (memory && h.id == embeddings::NOTES_SESSION || directory::may_open(h, &scope.user))
+            && !cluaiz_agents::memory::lock::apart(h, Some(&from))
             && scope.session.as_deref().is_none_or(|s| h.id == s)
             && scope.org.as_deref().is_none_or(|org| directory::org_of(h) == org)
     });

@@ -3,7 +3,7 @@
 //! lives in the stores its storage rule names (`storage.*`); these methods read and write there.
 
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::{app_messages, directory, store_for, SessionFilter, SessionHeader, EventStore, HeaderChange, NewEvent};
+use cluaiz_agents::memory::{app_messages, directory, lock, store_for, SessionFilter, SessionHeader, EventStore, HeaderChange, NewEvent};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -241,15 +241,22 @@ pub(crate) async fn gate_write(call: &Call, session: &str) -> Result<(), CepErro
     check(call, session, true).await
 }
 
+/// The refusal of a stored session: unknown to who has no role in it; locked ([`lock::of`]) for who has one
+fn may(header: &SessionHeader, user: &str, write: bool) -> Result<(), CepError> {
+    let role = directory::access_behind_lock(header, user).ok_or_else(|| CepError::not_found("session_not_found", format!("No session '{}'", header.id)))?;
+    if let Some(bar) = lock::of(header, user) { return Err(super::lock::closed(&bar, user)); }
+    if write && role == "viewer" { return Err(CepError::forbidden("write")); }
+    lock::used(header, user);
+    Ok(())
+}
+
 async fn check(call: &Call, session: &str, write: bool) -> Result<(), CepError> {
     let (user, session) = (user_of(call), session.to_string());
     tokio::task::spawn_blocking(move || {
         let _ = directory::ensure_user(&user);
         let store = store(&session);
         match store.header(&session).map_err(store_error)? {
-            Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
-            Some(header) if write && !directory::may_write(&header, &user) => Err(CepError::forbidden("write")),
-            Some(_) => Ok(()),
+            Some(header) => may(&header, &user, write),
             // A log written before headers existed is still a session; it is claimed on its next write
             None if store.last_seq(&session).map_err(store_error)? > 0 => Ok(()),
             None => Err(unknown_session(&session)),
@@ -262,7 +269,7 @@ async fn check(call: &Call, session: &str, write: bool) -> Result<(), CepError> 
 /// `gate`, for what is kept by a chat's id without a session (a temporary chat's tools and reports): only a
 /// session of someone else is refused
 pub(crate) async fn gate_known(call: &Call, session: &str) -> Result<(), CepError> {
-    if call.principal.owner {
+    if call.principal.owner && lock::none() {
         return Ok(());
     }
     check_known(call, session, false).await
@@ -274,9 +281,8 @@ pub(crate) async fn check_known(call: &Call, session: &str, write: bool) -> Resu
     tokio::task::spawn_blocking(move || {
         let _ = directory::ensure_user(&user);
         match store(&session).header(&session).map_err(store_error)? {
-            Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
-            Some(header) if write && !directory::may_write(&header, &user) => Err(CepError::forbidden("write")),
-            _ => Ok(()),
+            Some(header) => may(&header, &user, write),
+            None => Ok(()),
         }
     })
     .await
@@ -322,6 +328,19 @@ fn listed(header: &SessionHeader, user: &str) -> bool {
     header.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND) && directory::may_open(header, user)
 }
 
+/// A chat with a lock of its own that is closed now: that it is there and who locked it, not what it is. The chats of
+/// a locked project or organisation are not named at all
+fn locked_json(header: &SessionHeader, user: &str) -> Option<Value> {
+    let bar = lock::of(header, user).filter(|bar| matches!(bar.thing, lock::Thing::Chat(_)))?;
+    let org = directory::org_of(header);
+    let outside = lock::of_item(user, std::iter::empty(), header.project_id.as_deref(), &org).is_none();
+    let chat = !header.id.contains("/agents/") && header.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND);
+    (outside && chat && directory::access_behind_lock(header, user).is_some()).then(|| json!({
+        "id": header.id, "title": "Locked chat", "kind": header.kind, "project_id": header.project_id, "org_id": org, "owner": directory::owner_of(header),
+        "created": header.created, "updated": header.updated, "last_seq": header.last_seq, "locked": true, "locked_by": bar.by,
+    }))
+}
+
 fn files(user: &str, p: &Files) -> Value {
     use cluaiz_agents::memory::file_index;
     let mut chats = cluaiz_agents::memory::all_sessions_matching(&SessionFilter::default());
@@ -362,7 +381,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "sessions.list",
-            Meta::new(Scope::Read, "Stored sessions (their headers), most recently updated first").example(
+            Meta::new(Scope::Read, "Stored sessions (their headers), most recently updated first. One that is locked now has no title of its own but `locked` and `locked_by` (`lock.open`)").example(
                 json!({ "project_id": "office-report" }),
                 json!({ "sessions": [{ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "created": "2026-12-03T10:00:00.000Z", "updated": "2026-12-03T10:05:00.000Z", "last_seq": 12 }], "total": 1 }),
             ),
@@ -372,13 +391,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let filter = SessionFilter { project_id: p.project_id, parent: p.parent, kinds: p.kind.map(Kinds::into_vec).unwrap_or_default() };
                 let sessions = tokio::task::spawn_blocking(move || {
                     let mut sessions = cluaiz_agents::memory::all_sessions_matching(&filter);
-                    sessions.retain(|h| listed(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
-                    sessions
+                    sessions.retain(|h| p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
+                    sessions.iter().filter_map(|h| if listed(h, &user) { Some(header_json(h)) } else { locked_json(h, &user) }).collect::<Vec<Value>>()
                 })
                     .await
                     .map_err(|_| CepError::internal("sessions.list"))?;
                 let total = sessions.len();
-                let sessions: Vec<Value> = sessions.iter().take(limit).map(header_json).collect();
+                let sessions: Vec<Value> = sessions.into_iter().take(limit).collect();
                 Ok(json!({ "sessions": sessions, "total": total }))
             },
         )

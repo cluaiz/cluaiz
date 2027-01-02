@@ -318,6 +318,7 @@ pub(crate) fn delete_session(session: &str, mode: Option<DeleteMode>) -> Result<
     cluaiz_agents::ChatLedger::delete(session);
     cluaiz_agents::memory::app_index::forget(session);
     cluaiz_agents::memory::file_index::forget(session);
+    cluaiz_agents::memory::lock::forget(&cluaiz_agents::memory::lock::Thing::Chat(session.into()));
     cluaiz_agents::workspace::artifacts::forget_chat(session);
     recall::forget(session);
     cluaiz_agents::memory::external::forget_external(session);

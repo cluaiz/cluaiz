@@ -318,6 +318,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         Ok(())
                     });
                     left.map_err(failed)?.ok_or_else(|| super::orgs::not_found(&p.org_id))??;
+                    if let Some(org) = directory::org(&p.org_id).map_err(failed)? { super::orgs::left(&org, &user); }
                     directory::forget_org(&user, &p.org_id).map_err(failed)?;
                     Ok(json!({ "left": p.org_id, "working_org": directory::working_org(&user).map_err(failed)? }))
                 })

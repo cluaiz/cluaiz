@@ -1,7 +1,7 @@
 //! Shared canonical filesystem paths for CEP and attachment consumers.
 //! Moved from `handlers/fs_jail.rs`; authorization belongs to `Call::check_path`.
 
-use cluaiz_agents::{memory::directory, workspace::{artifacts, projects::Projects}};
+use cluaiz_agents::{memory::{directory, lock}, workspace::{artifacts, projects::Projects}};
 use cluaiz_cep::{CepError, Closed, Principal};
 use std::path::{Component, Path, PathBuf};
 
@@ -114,12 +114,15 @@ fn local(path: PathBuf) -> PathBuf {
 /// chat. The artifacts in the workspace are sealed: whose one is stands in its record, so not even the
 /// owner opens them as files. Everything else in it is reached by its own methods, which know whose it is. Asked for at every
 /// call, because folders of the home can be moved by a link and the backup folder is a setting.
-pub fn closed() -> Closed {
+pub fn closed() -> Closed { closed_to(directory::LOCAL_USER) }
+
+/// What is locked now is closed to `user` as the artifacts are, and so is the file of the locks
+fn closed_to(user: &str) -> Closed {
     let env = cluaiz_core::EnvironmentManager::current();
     let home = &env.global_dir;
     let full = |path: PathBuf| resolve(&path.to_string_lossy(), home, true).unwrap_or(path);
     // Its name in the workspace, and where a link in its place leads
-    let mut sealed: Vec<PathBuf> = artifacts::roots().into_iter().map(full).collect();
+    let mut sealed: Vec<PathBuf> = artifacts::roots().into_iter().chain(lock::folders(Some(user))).map(full).collect();
     sealed.push(full(env.default_workspace_dir()).join(artifacts::FOLDER));
     // Who is in a team and what it opens: changed with `orgs.update_team`, never as a file
     let homes = std::fs::read_dir(directory::homes_root()).into_iter().flatten().flatten();
@@ -165,7 +168,7 @@ pub fn closed() -> Closed {
 /// they have a role in: the organisation's own agent files, their teams, their own folder and the projects open to
 /// them; a viewer only to read. The owner of this machine is not asked about here.
 pub fn closed_for(caller: &Principal) -> Closed {
-    let mut closed = closed();
+    let mut closed = closed_to(&caller.user);
     if caller.owner { return closed; }
     if let Err(error) = open_to(&caller.user, &mut closed) { tracing::warn!("The folders of a user's organisations stay closed: {error:#}"); }
     closed
@@ -179,7 +182,7 @@ fn open_to(user: &str, closed: &mut Closed) -> anyhow::Result<()> {
         let Some(role) = org.role_of(user) else { continue };
         inside = true;
         let (admin, writes) = (org.is_admin(user), role != "viewer");
-        if let Some(home) = directory::org_home(&org.id) { [".agents", "CLUAIZ.md"].map(|name| give(home.join(name), admin)); }
+        if let Some(home) = directory::org_home(&org.id) { for name in [".agents", "CLUAIZ.md"] { give(home.join(name), admin); } }
         if let Some(own) = directory::user_home(&org.id, user) { give(own, true); }
         for team in org.teams.iter().filter(|team| admin || team.users.iter().any(|one| one == user)) {
             if let Some(home) = directory::team_home(&org.id, &team.id) { give(home, writes); }

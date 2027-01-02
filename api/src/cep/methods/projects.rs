@@ -6,7 +6,7 @@
 
 use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
-use cluaiz_agents::memory::{directory, unreadable};
+use cluaiz_agents::memory::{directory, lock, unreadable};
 use cluaiz_agents::workspace::homes;
 use cluaiz_agents::workspace::projects::{Change, Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
@@ -104,8 +104,19 @@ fn failure(e: anyhow::Error) -> CepError {
 fn open(id: &str, caller: &str) -> Result<(Found, String), CepError> {
     let missing = || CepError::not_found("project_not_found", "No project with this id");
     let found = Projects::shared().get(id).map_err(failure)?.ok_or_else(missing)?;
-    let role = found.project.role(caller).map_err(failure)?.ok_or_else(missing)?;
+    let role = found.project.role_behind_lock(caller).map_err(failure)?.ok_or_else(missing)?;
+    if let Some(bar) = lock::of_project(&found.project, caller) { return Err(super::lock::closed(&bar, caller)); }
+    lock::used_project(&found.project, caller);
     Ok((found, role))
+}
+
+/// A project with a lock of its own that is closed now: that it is there and who locked it, not what it is
+fn locked_json(found: &Found, user: &str) -> anyhow::Result<Option<Value>> {
+    let project = &found.project;
+    let Some(bar) = lock::of_project(project, user).filter(|bar| matches!(bar.thing, lock::Thing::Project(_))) else { return Ok(None) };
+    if lock::of_org(&project.org(), user).is_some() || project.role_behind_lock(user)?.is_none() { return Ok(None); }
+    Ok(Some(json!({ "id": project.id, "name": "Locked project", "kind": project.kind, "created": project.created, "updated": project.updated, "org_id": project.org(),
+        "owner": project.owner(), "revision": project.revision, "locked": true, "locked_by": bar.by })))
 }
 
 fn groups_path(user: &str) -> std::path::PathBuf {
@@ -128,7 +139,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "projects.list",
-            Meta::new(Scope::Read, "The caller's projects and those opened to them, newest change first. `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it").example(
+            Meta::new(Scope::Read, "The caller's projects and those opened to them, newest change first. One that is locked now has no name or folder but `locked` and `locked_by` (`lock.open`). `homes`: the folders with agent files of their organisations, of the teams they are in and their own there; each is named like a project by its id, and `role` says what the caller may do in it").example(
                 json!({}),
                 json!({ "projects": [{ "id": "prj_9d41f0a7c3be2586", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586", "work_dir": "C:/Users/me/.cluaiz/workspace/prj_9d41f0a7c3be2586", "revision": 1 }] }),
             ),
@@ -139,6 +150,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     for found in Projects::shared().list().map_err(failure)? {
                         if found.project.role(&user).map_err(failure)?.is_some() {
                             projects.push(project_json(&found));
+                        } else if let Some(locked) = locked_json(&found, &user).map_err(failure)? {
+                            projects.push(locked);
                         }
                     }
                     let homes: Vec<Value> = homes::of_user(&user).map_err(failure)?.into_iter().map(|(found, role)| {
@@ -247,6 +260,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::forbidden("org_admin"));
                     }
                     Projects::shared().remove(&p.id).map_err(failure)?;
+                    lock::forget(&lock::Thing::Project(p.id.clone()));
                     Ok(json!({ "id": p.id, "removed": true, "files_kept": true }))
                 })
                 .await

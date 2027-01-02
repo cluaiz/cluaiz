@@ -459,9 +459,13 @@ pub fn search_other_chats(query: &str, this_chat: &str, user: Option<&str>, work
     let Some(user) = user.map(str::to_string).or_else(|| Some(cluaiz_agents::memory::directory::owner_of(&header_of(this_chat)?).to_string())) else {
         return "This chat cannot be read, so no other chat was searched.".into();
     };
+    // Of a chat with a lock nothing is copied to one without it, also while it is open
+    let here = header_of(this_chat);
     let chats: Vec<String> = super::background::chats_within(CROSS_CHAT_DAYS)
         .into_iter()
-        .filter(|c| c != this_chat && header_of(c).is_some_and(|header| cluaiz_agents::memory::directory::may_open(&header, &user)))
+        .filter(|c| c != this_chat && header_of(c).is_some_and(|header| {
+            cluaiz_agents::memory::directory::may_open(&header, &user) && !cluaiz_agents::memory::lock::apart(&header, here.as_ref())
+        }))
         .take(CROSS_CHAT_LIMIT)
         .collect();
     for (rank, chat) in chats.iter().enumerate() {

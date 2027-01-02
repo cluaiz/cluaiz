@@ -138,25 +138,37 @@ fn opens_project(request: &types::ExternalChatRequest, chat: Option<&str>, id: &
 /// session ids come only from `sessions.create`, also for `storage: "external"`. So is a session the
 /// caller may not open (`directory::may_open`), with the same answer so its existence is not told. A
 /// temporary chat (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked. A
-/// viewer of the session's organisation reads it but cannot chat in it (403, `read_only`).
+/// viewer of the session's organisation reads it but cannot chat in it (403, `read_only`), and nobody chats in
+/// one that is locked (403, `locked`).
 async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Response> {
     let chat = request.session_id.clone().filter(|_| request.temporary_chat.is_none() && request.storage.as_deref() != Some("none"))?;
     let lookup = chat.clone();
     let caller = request.caller_user.clone();
     let known = tokio::task::spawn_blocking(move || {
-        use cluaiz_agents::memory::directory;
+        use cluaiz_agents::memory::{directory, lock};
         let store = cluaiz_agents::memory::store_for(&lookup);
-        Ok::<(bool, bool), anyhow::Error>(match store.header(&lookup)? {
+        Ok::<Result<(bool, bool), String>, anyhow::Error>(match store.header(&lookup)? {
             Some(header) => {
                 // A request the Engine makes itself (an agent of a chat) is for the owner of its session
                 let user = caller.unwrap_or_else(|| directory::owner_of(&header).to_string());
                 let _ = directory::ensure_user(&user);
-                (directory::may_open(&header, &user), directory::may_write(&header, &user))
+                if let Some(bar) = lock::of(&header, &user).filter(|_| directory::access_behind_lock(&header, &user).is_some()) { return Ok(Err(bar.thing.to_string())); }
+                lock::used(&header, &user);
+                Ok((directory::may_open(&header, &user), directory::may_write(&header, &user)))
             }
-            None => (store.last_seq(&lookup)? > 0, true),
+            None => Ok((store.last_seq(&lookup)? > 0, true)),
         })
     })
     .await;
+    let known = match known {
+        Ok(Ok(Err(thing))) => {
+            let error = json!({ "error": { "message": format!("Session '{chat}' is locked: open '{thing}' with `lock.open`"), "type": "permission_error", "code": "locked", "thing": thing } });
+            return Some((StatusCode::FORBIDDEN, Json(error)).into_response());
+        }
+        Ok(Ok(Ok(may))) => Ok(Ok(may)),
+        Ok(Err(error)) => Ok(Err(error)),
+        Err(error) => Err(error),
+    };
     if matches!(known, Ok(Ok((true, false)))) {
         let error = json!({ "error": { "message": format!("Session '{chat}' is read-only for you (viewer)"), "type": "permission_error", "code": "read_only" } });
         return Some((StatusCode::FORBIDDEN, Json(error)).into_response());
