@@ -49,7 +49,7 @@ errors:
 
 # orgs.delete
 
-Marks an organisation for deletion after its `delete_after_days` setting (default 30, set with `orgs.update`) (admins only). Nothing is removed by the call: its sessions stay readable for admins until `deleting_after`, and users and their other organisations are never touched. A personal organisation is not deleted.
+Marks an organisation for deletion after its `delete_after_days` setting (default 30, set with `orgs.update`) (admins only). Nothing is removed by the call: its sessions stay readable for admins until `deleting_after`, and users and their other organisations are never touched. A personal organisation is not deleted. Until `deleting_after` an admin takes the deletion back with [`orgs.restore`](orgs.restore.md).
 
 The server checks at start and then every hour. Once `deleting_after` has passed, each project of the organisation goes back to the Personal of the user who owns it, with its automations, their runs, its memory and its files; a chat in such a project goes to the Personal of the user who owns the chat, and is no longer shared with the organisation. Connections of a project go when its owner could not use them in the organisation. Then it removes every other session of the organisation (with its agents, blobs and saved KV, as `sessions.delete` does) and then the organisation's folder (`org.json`, `AGENTS.md`, memory, skills). A user whose active organisation it was goes back to their personal one. When a project cannot be moved or a session cannot be removed, the organisation is kept and the next check tries again.
 

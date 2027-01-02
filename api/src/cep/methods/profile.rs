@@ -15,7 +15,7 @@ use serde_json::json;
 const MAX_SIDE: u32 = 2048;
 
 /// `null` and a field that is left out are two things here
-fn sent<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Option<String>>, D::Error> {
+pub(super) fn sent<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Option<String>>, D::Error> {
     Option::deserialize(value).map(Some)
 }
 
@@ -45,8 +45,8 @@ fn bad(message: &str) -> CepError {
 
 /// Refuses what is not a small PNG, JPEG or WebP image. The bytes say what it is; the type the URL names must
 /// be the same. SVG is refused, as it can hold scripts
-fn check_picture(url: &str) -> Result<(), CepError> {
-    let wrong = || bad("`picture` is a base64 data URL of a PNG, JPEG or WebP image, and names the type its data has");
+pub(super) fn check_picture(url: &str) -> Result<(), CepError> {
+    let wrong = || bad("A picture is a base64 data URL of a PNG, JPEG or WebP image, and names the type its data has");
     let limit = u64::from(cluaiz_core::Settings::current().auth.max_picture_kb.clamp(1, cluaiz_core::MAX_PICTURE_KB)) * 1024;
     let (kind, data) = url.strip_prefix("data:image/").and_then(|rest| rest.split_once(";base64,")).ok_or_else(wrong)?;
     // 4 characters are 3 bytes, so a much too large text is not decoded

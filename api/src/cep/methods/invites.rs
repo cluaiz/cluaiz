@@ -288,22 +288,24 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 blocking(move || {
                     directory::note_joined(&joined, &id).map_err(failed)?;
                     // Read again: a member may have been added since
-                    let mut org = directory::org(&id).map_err(failed)?.ok_or_else(|| not_found(&id))?;
-                    if org.role_of(&joined).is_none() {
-                        org.members.push(Member::new(joined, role));
-                        directory::save_org(&org).map_err(failed)?;
-                    }
-                    Ok(())
+                    let added = directory::change_org(&id, |org| {
+                        if org.role_of(&joined).is_none() {
+                            org.members.push(Member::new(joined, role));
+                        }
+                        Ok::<_, CepError>(())
+                    });
+                    added.map_err(failed)?.ok_or_else(|| not_found(&id))?.map(|_| ())
                 })
                 .await?;
                 if let Err(error) = schema.save() {
                     // The code stays good, so the person must not be a member yet
                     let (id, joined) = (org.id, user);
                     blocking(move || {
-                        if let Some(mut org) = directory::org(&id).map_err(failed)? {
-                            org.members.retain(|member| member.user != joined);
-                            directory::save_org(&org).map_err(failed)?;
-                        }
+                        directory::change_org(&id, |org| {
+                            org.drop_member(&joined);
+                            Ok::<_, CepError>(())
+                        })
+                        .map_err(failed)?;
                         Ok(())
                     })
                     .await?;

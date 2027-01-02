@@ -4,12 +4,15 @@
 
 use super::sessions::user_of;
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, User, MAX_RULES_BYTES as MAX_RULES};
+use cluaiz_agents::memory::directory::{self, Member, Org, OrgPicture, OrgSettings, User, MAX_RULES_BYTES as MAX_RULES};
 use cluaiz_cep::{error::FORBIDDEN, Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+
+/// Longest `about` of an organisation, in characters
+const MAX_ABOUT: usize = 2000;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -40,6 +43,20 @@ struct Set {
     /// New name
     #[serde(default)]
     name: Option<String>,
+    /// What the organisation does, in its own words, at most 2000 characters; empty removes it
+    #[serde(default)]
+    about: Option<String>,
+    /// The logo: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it
+    #[serde(default, deserialize_with = "super::profile::sent")]
+    #[schemars(with = "Option<String>")]
+    logo: Option<Option<String>>,
+    /// The banner, as `logo`
+    #[serde(default, deserialize_with = "super::profile::sent")]
+    #[schemars(with = "Option<String>")]
+    banner: Option<Option<String>>,
+    /// A word the App draws the banner from while it has no picture; the Engine only keeps it. Empty removes it
+    #[serde(default)]
+    banner_pattern: Option<String>,
     /// The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules
     #[serde(default)]
     rules: Option<String>,
@@ -96,7 +113,7 @@ pub(super) fn not_found(id: &str) -> CepError {
 }
 
 /// The organisation if the caller belongs to it (else "not found", its existence is not told)
-fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
+pub(super) fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
     directory::org(id).map_err(failed)?.filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))
 }
 
@@ -107,6 +124,16 @@ pub(super) fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
         return Err(CepError::forbidden("org_admin"));
     }
     Ok(org)
+}
+
+/// Changes an organisation the caller is an admin of, in one step with the check
+pub(super) fn changed(user: &str, id: &str, change: impl FnOnce(&mut Org) -> Result<(), CepError>) -> Result<Org, CepError> {
+    let changed = directory::change_org(id, |org| match org.role_of(user) {
+        None => Err(not_found(&org.id)),
+        Some("owner" | "admin") => change(org),
+        Some(_) => Err(CepError::forbidden("org_admin")),
+    });
+    changed.map_err(failed)?.ok_or_else(|| not_found(id))?
 }
 
 /// Organisations as their own members see them: each person with the name they have on this Engine, and the
@@ -131,19 +158,19 @@ fn orgs_json(orgs: &[Org]) -> Vec<Value> {
     shown.collect()
 }
 
-fn org_json(org: &Org) -> Value {
+pub(super) fn org_json(org: &Org) -> Value {
     orgs_json(std::slice::from_ref(org)).pop().unwrap_or_default()
 }
 
 /// Takes the user out of the organisation; `in_it`: they have to be a member of it now
 fn take_out(caller: &str, org_id: &str, user: &str, in_it: bool) -> Result<Org, CepError> {
-    let mut org = admin_org(caller, org_id)?;
-    if in_it && !org.members.iter().any(|member| member.user == user) {
-        return Err(no_member());
-    }
-    org.members.retain(|member| member.user != user);
-    directory::save_org(&org).map_err(failed)?;
-    Ok(org)
+    changed(caller, org_id, |org| {
+        if in_it && !org.members.iter().any(|member| member.user == user) {
+            return Err(no_member());
+        }
+        org.drop_member(user);
+        Ok(())
+    })
 }
 
 fn no_member() -> CepError {
@@ -213,7 +240,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let me = directory::ensure_user(&user).map_err(failed)?;
                     let orgs: Vec<Value> = directory::orgs_of(&user).map_err(failed)?
                         .iter()
-                        .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "deleting_after": o.deleting_after }))
+                        .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "logo": o.logo, "deleting_after": o.deleting_after }))
                         .collect();
                     Ok(json!({ "user": me, "working_org": directory::working_org(&user).map_err(failed)?, "orgs": orgs }))
                 })
@@ -309,28 +336,43 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.update",
-            Meta::new(Scope::Write, "Changes an organisation's name or rules (admins)")
+            Meta::new(Scope::Write, "Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
                 .error(-32003, "forbidden", "The caller is not an admin of the organisation")
+                .error(-32602, "invalid_params", "A text is too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed")
+                .error(-32006, "too_large", "A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed")
                 .example(json!({ "org_id": "org_acme", "rules": "Answer in English." }), org_example.clone()),
             |_: CallCtx, call: Call, p: Set| async move {
                 let user = user_of(&call);
+                if p.about.as_ref().is_some_and(|about| about.chars().count() > MAX_ABOUT) || p.banner_pattern.as_ref().is_some_and(|word| word.len() > 200) {
+                    return Err(CepError::invalid_params(format!("`about` is at most {MAX_ABOUT} characters, `banner_pattern` at most 200 bytes"), Vec::new(), None));
+                }
                 if p.rules.as_ref().is_some_and(|r| r.len() > MAX_RULES) {
                     return Err(CepError::invalid_params("Rules are at most 256 KiB", Vec::new(), None));
                 }
                 blocking(move || {
-                    let mut org = admin_org(&user, &p.org_id)?;
-                    if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
-                        org.name = name;
-                        directory::save_org(&org).map_err(failed)?;
+                    if p.settings.as_ref().and_then(|settings| settings.default_share.as_deref()).is_some_and(|s| !matches!(s, "owner" | "members" | "org")) {
+                        return Err(CepError::invalid_params("`default_share` is owner, members or org", Vec::new(), None));
                     }
-                    if let Some(settings) = p.settings {
-                        if settings.default_share.as_deref().is_some_and(|s| !matches!(s, "owner" | "members" | "org")) {
-                            return Err(CepError::invalid_params("`default_share` is owner, members or org", Vec::new(), None));
+                    for picture in [&p.logo, &p.banner].into_iter().flatten().flatten() {
+                        super::profile::check_picture(picture)?;
+                    }
+                    changed(&user, &p.org_id, |org| {
+                        if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
+                            org.name = name;
                         }
-                        org.settings.replace(settings);
-                        directory::save_org(&org).map_err(failed)?;
-                    }
+                        if let Some(about) = p.about {
+                            org.about = about.trim().to_string();
+                        }
+                        if let Some(pattern) = p.banner_pattern {
+                            org.banner_pattern = Some(pattern).filter(|word| !word.is_empty());
+                        }
+                        if let Some(settings) = p.settings {
+                            org.settings.replace(settings);
+                        }
+                        Ok(())
+                    })?;
+                    let org = super::org_teams::set_pictures(&user, &p.org_id, [(OrgPicture::Logo, p.logo), (OrgPicture::Banner, p.banner)])?;
                     if let Some(rules) = p.rules {
                         directory::set_org_rules(&org.id, &rules).map_err(failed)?;
                     }
@@ -348,22 +390,24 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: MemberParams| async move {
                 let user = user_of(&call);
                 let role = p.role.unwrap_or_else(|| "member".into());
-                if !directory::ROLES.contains(&role.as_str()) || !directory::valid_id(&p.user_id) {
+                if !directory::ROLES.contains(&role.as_str()) || !directory::valid_id(&p.user_id) || directory::is_team(&p.user_id) {
                     return Err(CepError::invalid_params("`role` is admin, member or viewer; `user_id` is a user id", Vec::new(), None));
                 }
                 blocking(move || {
-                    let mut org = admin_org(&user, &p.org_id)?;
+                    let org = admin_org(&user, &p.org_id)?;
                     if org.id == directory::personal_org(&org.owner) {
                         return Err(CepError::invalid_params("A personal organisation has no other members", Vec::new(), None));
                     }
                     directory::ensure_user(&p.user_id).map_err(failed)?;
                     let added = p.user_id.clone();
-                    let before = org.members.iter().position(|m| m.user == p.user_id).map(|at| org.members.remove(at));
-                    if p.user_id != org.owner {
-                        let member = before.unwrap_or_else(|| Member::new(p.user_id, ""));
-                        org.members.push(Member { role, ..member });
-                    }
-                    directory::save_org(&org).map_err(failed)?;
+                    let org = changed(&user, &p.org_id, |org| {
+                        let before = org.members.iter().position(|m| m.user == p.user_id).map(|at| org.members.remove(at));
+                        if p.user_id != org.owner {
+                            let member = before.unwrap_or_else(|| Member::new(p.user_id, ""));
+                            org.members.push(Member { role, ..member });
+                        }
+                        Ok(())
+                    })?;
                     // Anybody may add anybody to their own organisation: only the Engine's owner speaks for the user
                     if call.principal.owner {
                         directory::note_joined(&added, &org.id).map_err(failed)?;

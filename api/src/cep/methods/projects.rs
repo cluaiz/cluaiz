@@ -54,7 +54,7 @@ struct Update {
     /// default), `members` (those in `members`) or `org` (everybody in the organisation)
     #[serde(default)]
     share: Option<String>,
-    /// The user ids it is opened to with `members`, replaced whole; only people of its organisation
+    /// The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation
     #[serde(default)]
     members: Option<Vec<String>>,
 }

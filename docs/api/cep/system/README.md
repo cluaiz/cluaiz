@@ -17,11 +17,17 @@
 | [`invites.show`](./invites/invites.show.md) | read | sync | What an invitation code is for, before it is accepted: the organisation, the role and the end date |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
 | [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
+| [`orgs.create_team`](./orgs/orgs.create_team.md) | write | sync | Makes a team in an organisation (admins). Its id in the `members` of a chat or project opens that to everybody in the team |
 | [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay |
+| [`orgs.delete_team`](./orgs/orgs.delete_team.md) | write | sync | Deletes a team (admins). Its people stay in the organisation; what was shared with the team is closed to them, unless it is open to them in another way |
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with the names of its people and its rules (AGENTS.md) |
+| [`orgs.leave`](./orgs/orgs.leave.md) | write | sync | The caller leaves an organisation and its teams. Their own chats and projects stay theirs; what others shared there is closed to them |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to, with the names of their people |
+| [`orgs.picture`](./orgs/orgs.picture.md) | read | sync | The logo or the banner of an organisation the caller belongs to; `orgs.update` sets them |
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs. With `end_keys` the Engine's owner also ends their API keys, everywhere |
-| [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name or rules (admins) |
+| [`orgs.restore`](./orgs/orgs.restore.md) | write | sync | Takes back `orgs.delete` before its date (admins): the organisation is used again as before. Invitations that were open at the deletion stay ended |
+| [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays |
+| [`orgs.update_team`](./orgs/orgs.update_team.md) | write | sync | Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |
 | [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised |

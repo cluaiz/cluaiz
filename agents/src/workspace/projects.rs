@@ -48,7 +48,7 @@ pub struct Project {
     /// listed) or `org` (everybody in it). None: nobody
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub share: Option<String>,
-    /// The people it is opened to with `members`
+    /// The people and teams it is opened to with `members`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<String>,
     /// When it was last opened (IDE recent folders)
@@ -80,7 +80,7 @@ impl Project {
     /// who leaves it loses the project at once, without a change to the list
     pub fn role(&self, user: &str) -> Result<Option<String>> {
         let org = self.org();
-        let listed = self.share.as_deref() == Some("members") && self.owner() != user && self.members.iter().any(|member| member == user);
+        let listed = self.share.as_deref() == Some("members") && self.owner() != user && directory::listed(&self.members, &org, user)?;
         let share = if listed && !directory::in_org(&org, user)? { None } else { self.share.as_deref() };
         directory::role(&directory::Thing { owner: Some(self.owner()), org, share, members: &self.members }, user)
     }
@@ -423,7 +423,7 @@ impl Projects {
             members.dedup();
             let org = project.org();
             for member in &members {
-                anyhow::ensure!(directory::in_org(&org, member)?, "'{member}' is not in the organisation of this project");
+                anyhow::ensure!(directory::can_be_listed(&org, member)?, "'{member}' is not in the organisation of this project");
             }
             project.members = members;
         }

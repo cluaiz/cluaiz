@@ -57,7 +57,7 @@ errors:
 
 # orgs.get
 
-Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner; a user whose record is gone or cannot be read has null. `picture` and `owner_picture` are the version of the person's picture, which changes with every new one: read the picture itself with [`users.picture`](../users/users.picture.md) when the version is new to you. It is null for a person without a picture, and for a member who was only added and has not come in yet. An organisation the caller is not in answers `org_not_found`, so its existence is not told.
+Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). Each member has the `name` shown on this Engine, and `owner_name` is that of the organisation's owner; a user whose record is gone or cannot be read has null. `picture` and `owner_picture` are the version of the person's picture, which changes with every new one: read the picture itself with [`users.picture`](../users/users.picture.md) when the version is new to you. It is null for a person without a picture, and for a member who was only added and has not come in yet. `about` is the organisation's own text and `teams` its teams, each with the ids of its people; `logo` and `banner` are versions of its pictures ([`orgs.picture`](orgs.picture.md)). A field is left out when there is nothing in it. An organisation the caller is not in answers `org_not_found`, so its existence is not told.
 
 Rules come from the configured primary. Files primary reads the native
 `AGENTS.md`; database primary reads its organisation-scoped rule record. An

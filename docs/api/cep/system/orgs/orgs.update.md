@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Changes an organisation's name or rules (admins)"
+summary: "Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,6 +12,26 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
+  - name: "about"
+    type: "string | null"
+    req: false
+    desc: "What the organisation does, in its own words, at most 2000 characters; empty removes it"
+    example: null
+  - name: "banner"
+    type: "string | null"
+    req: false
+    desc: "The banner, as `logo`"
+    example: null
+  - name: "banner_pattern"
+    type: "string | null"
+    req: false
+    desc: "A word the App draws the banner from while it has no picture; the Engine only keeps it. Empty removes it"
+    example: null
+  - name: "logo"
+    type: "string | null"
+    req: false
+    desc: "The logo: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it"
+    example: null
   - name: "name"
     type: "string | null"
     req: false
@@ -71,6 +91,12 @@ errors:
   - code: -32003
     type: "forbidden"
     when: "The caller is not an admin of the organisation"
+  - code: -32602
+    type: "invalid_params"
+    when: "A text is too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
+  - code: -32006
+    type: "too_large"
+    when: "A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
 ---
 
 # orgs.update
@@ -96,17 +122,17 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Refuse rules over 256 KiB
+1. Refuse rules over 256 KiB, an `about` over 2000 characters, and a picture that is too large or no PNG, JPEG or WebP image
 2. Check that the caller is an admin of the organisation
-3. Change the name, the settings (`default_share` is owner, members or org) and the rules that were sent
+3. Change the name, the text, the pictures, the settings (`default_share` is owner, members or org) and the rules that were sent
 4. Return the organisation
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Refuse rules over 256 KiB"]
+    A --> P0["Refuse a text that is too long and a picture that is none"]
     P0 --> P1["Check that the caller is an admin of the organisation"]
-    P1 --> P2["Change the name, the settings (default_share is owner, members or …"]
+    P1 --> P2["Change the name, text, pictures, settings and rules that were sent"]
     P2 --> P3["Return the organisation"]
     P3 --> R["JSON-RPC result or error"]
 ```
@@ -115,6 +141,10 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
+| `about` | string \| null | No | What the organisation does, in its own words, at most 2000 characters; empty removes it |
+| `banner` | string \| null | No | The banner, as `logo` |
+| `banner_pattern` | string \| null | No | A word the App draws the banner from while it has no picture; the Engine only keeps it. Empty removes it |
+| `logo` | string \| null | No | The logo: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it |
 | `name` | string \| null | No | New name |
 | `org_id` | string | Yes | The organisation |
 | `rules` | string \| null | No | The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules |
@@ -191,6 +221,7 @@ The result holds what the last step of How it works returns. The example shows t
 | `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32004` / `org_not_found` | No such organisation, or the caller is not a member | Check the id (list the items first); it may have been removed |
 | `-32003` / `forbidden` | The caller is not an admin of the organisation | Call as a user with the needed role |
+| `-32006` / `too_large` | A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed | Send a smaller picture |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 
@@ -257,7 +288,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Fields left out keep their value; `settings` is one field, so send all of its keys. The rules are read when an agent runs (`agents.run`) in the organisation's sessions.
+`logo` and `banner` in a reply are versions: read the picture with [`orgs.picture`](orgs.picture.md). Everybody in the organisation sees the name, the text and the pictures. Fields left out keep their value; `settings` is one field, so send all of its keys. The rules are read when an agent runs (`agents.run`) in the organisation's sessions.
 
 - [`orgs.add_member`](orgs.add_member.md)
 - [`orgs.create`](orgs.create.md)

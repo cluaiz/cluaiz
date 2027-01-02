@@ -20,7 +20,7 @@ params:
   - name: "members"
     type: "array | null"
     req: false
-    desc: "Users who may open it when `share` is `members`"
+    desc: "Users who may open it when `share` is `members`, and teams of its organisation (`orgs.create_team`)"
     example: null
   - name: "org_id"
     type: "string | null"
@@ -124,7 +124,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `app` | any | No | The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears |
-| `members` | array \| null | No | Users who may open it when `share` is `members` |
+| `members` | array \| null | No | Users who may open it when `share` is `members`, and teams of its organisation (`orgs.create_team`) |
 | `org_id` | string \| null | No | The organisation the session belongs to (one the caller is a member of); a new session gets the caller's personal organisation |
 | `project_id` | string \| null | No | The project the session belongs to; null: no project; leave out to keep it |
 | `session_id` | string | Yes | The session: the same value as `session_id` in chat completions |
@@ -245,7 +245,7 @@ console.log(reply.result);
 
 Fields left out keep their value; `null` clears a field.
 
-In an organisation a user in `members` opens the session only while they are in the organisation, with the role they have there now: a viewer reads and does not write. A session in its owner's personal organisation is open to every user it lists, who read and write.
+The id of a team in `members` stands for everybody who is in the team now. In an organisation a user in `members` opens the session only while they are in the organisation, with the role they have there now: a viewer reads and does not write. A session in its owner's personal organisation is open to every user it lists, who read and write.
 
 - [`sessions.create`](sessions.create.md)
 - [`sessions.delete`](sessions.delete.md)

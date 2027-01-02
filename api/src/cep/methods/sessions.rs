@@ -109,7 +109,7 @@ struct SetHeader {
     /// organisation). Only its owner or an admin of its organisation changes this
     #[serde(default)]
     share: Option<String>,
-    /// Users who may open it when `share` is `members`
+    /// Users who may open it when `share` is `members`, and teams of its organisation (`orgs.create_team`)
     #[serde(default)]
     members: Option<Vec<String>>,
 }
@@ -520,7 +520,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         }
                         if let Some(members) = p.members {
                             if members.iter().any(|m| !directory::valid_id(m)) {
-                                return Err(CepError::invalid_params("A member is a user id", Vec::new(), None));
+                                return Err(CepError::invalid_params("A member is a user id or a team id", Vec::new(), None));
                             }
                             change.members = Some(members);
                         }

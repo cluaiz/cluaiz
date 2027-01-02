@@ -1071,41 +1071,6 @@
   "metadata": true
  },
  {
-  "title": "invites.accept",
-  "description": "Accepts an invitation, once. A caller with a key joins the organisation as the user they are. A person without a key sends the code as the Bearer token: they get a user and an API key, which is in...",
-  "kind": "docs",
-  "path": "docs/api/cep/system/invites/invites.accept.md",
-  "metadata": true
- },
- {
-  "title": "invites.cancel",
-  "description": "Ends an open invitation of an organisation (admins): its code stops working at once",
-  "kind": "docs",
-  "path": "docs/api/cep/system/invites/invites.cancel.md",
-  "metadata": true
- },
- {
-  "title": "invites.create",
-  "description": "Invites a person to an organisation with a role (admins); the code is in this reply only and works once. An invitation made by the Engine's owner also lets in a person who has no key yet",
-  "kind": "docs",
-  "path": "docs/api/cep/system/invites/invites.create.md",
-  "metadata": true
- },
- {
-  "title": "invites.list",
-  "description": "The open invitations of an organisation (admins); never a code",
-  "kind": "docs",
-  "path": "docs/api/cep/system/invites/invites.list.md",
-  "metadata": true
- },
- {
-  "title": "invites.show",
-  "description": "What an invitation code is for, before it is accepted: the organisation, the role and the end date",
-  "kind": "docs",
-  "path": "docs/api/cep/system/invites/invites.show.md",
-  "metadata": true
- },
- {
   "title": "orgs.addmember",
   "description": "Adds a user to an organisation, or changes their role (admins)",
   "kind": "docs",
@@ -1149,7 +1114,7 @@
  },
  {
   "title": "orgs.update",
-  "description": "Changes an organisation's name or rules (admins)",
+  "description": "Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays",
   "kind": "docs",
   "path": "docs/api/cep/system/orgs/orgs.update.md",
   "metadata": true
@@ -1267,13 +1232,6 @@
   "metadata": true
  },
  {
-  "title": "storage.usage",
-  "description": "Disk space and Engine storage use by kind; counts in the background and never waits",
-  "kind": "docs",
-  "path": "docs/api/cep/system/storage/storage.usage.md",
-  "metadata": true
- },
- {
   "title": "system.audit",
   "description": "The newest lines of the CEP audit log, newest first",
   "kind": "docs",
@@ -1327,13 +1285,6 @@
   "description": "Loaded model execution plan and hardware snapshot",
   "kind": "docs",
   "path": "docs/api/cep/system/system/system.ps.md",
-  "metadata": true
- },
- {
-  "title": "system.terminalinput",
-  "description": "Sends keys to a command the caller started with system.exec and interactive",
-  "kind": "docs",
-  "path": "docs/api/cep/system/system/system.terminal_input.md",
   "metadata": true
  },
  {
@@ -1428,24 +1379,10 @@
   "metadata": true
  },
  {
-  "title": "users.picture",
-  "description": "The picture of the caller, or of a person in one of the caller's organisations",
-  "kind": "docs",
-  "path": "docs/api/cep/system/users/users.picture.md",
-  "metadata": true
- },
- {
   "title": "users.switch",
   "description": "Switches the organisation the caller works in (profile switch); new sessions go there",
   "kind": "docs",
   "path": "docs/api/cep/system/users/users.switch.md",
-  "metadata": true
- },
- {
-  "title": "users.update",
-  "description": "Changes the caller's own name and picture, which their devices and colleagues see",
-  "kind": "docs",
-  "path": "docs/api/cep/system/users/users.update.md",
   "metadata": true
  },
  {
@@ -2559,13 +2496,6 @@
   "description": "Every test of the Engine written up, one file per test type, latest results only, with links to the raw logs.",
   "kind": "readme",
   "path": "test/benchmarks/README.md",
-  "metadata": true
- },
- {
-  "title": "Saved homes of released Engines",
-  "description": "Homes filled by a released Engine; a check opens each with the Engine of today and compares what every person sees.",
-  "kind": "readme",
-  "path": "test/cep/saved_home/README.md",
   "metadata": true
  },
  {

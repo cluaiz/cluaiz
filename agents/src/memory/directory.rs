@@ -5,7 +5,8 @@
 //!   users/<user id>/user.json          id, name, created, active_org, picture (its version), joined
 //!   users/<user id>/picture.txt        the picture as a data URL
 //!   users/<user id>/memory/            the user's own notes
-//!   orgs/<org id>/org.json             id, name, owner, members (user + role), created, deleting_after
+//!   orgs/<org id>/org.json             id, name, owner, members (user + role), teams, about, created, deleting_after
+//!   orgs/<org id>/logo.txt  banner.txt  its pictures as data URLs
 //!   orgs/<org id>/AGENTS.md            rules for everything in the organisation
 //!   orgs/<org id>/memory/  skills/
 //! ```
@@ -36,6 +37,9 @@ static USER_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[path = "directory_picture.rs"]
 mod picture;
+#[path = "directory_org.rs"]
+mod organisation;
+pub use organisation::{can_be_listed, change_org, forget_org, is_team, listed, OrgPicture, Team};
 pub use picture::{change_profile, may_see_picture, picture, shows_picture};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -106,6 +110,20 @@ pub struct Org {
     pub members: Vec<Member>,
     #[serde(default)]
     pub created: String,
+    /// What the organisation does, in its own words
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub about: String,
+    /// Changes with every new logo; None: no logo ([`OrgPicture`])
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
+    /// The same of the banner
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner: Option<String>,
+    /// What an App draws the banner from while there is no picture of it; the Engine only keeps it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner_pattern: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub teams: Vec<Team>,
     /// Set by `orgs.delete`: after this time (RFC 3339) the organisation and its sessions are removed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deleting_after: Option<String>,
@@ -307,7 +325,7 @@ pub fn save_org(org: &Org) -> Result<()> {
 /// Explicit native-file records for offline copy; ignores configured primary and replicas.
 /// All other writers, including other processes, must be stopped by the caller.
 pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
-    anyhow::ensure!(matches!(kind, "user" | "user_picture" | "org" | "org_rules"), "Not a directory record kind");
+    anyhow::ensure!(matches!(kind, "user" | "user_picture" | "org" | "org_rules") || OrgPicture::of_kind(kind).is_some(), "Not a directory record kind");
     let of_user = kind.starts_with("user");
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
     let dir = if of_user { users_dir() } else { orgs_dir() };
@@ -344,6 +362,9 @@ pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
         } else if kind == picture::KIND {
             let Some(text) = picture::native(&id)? else { continue };
             text
+        } else if let Some(art) = OrgPicture::of_kind(kind) {
+            let Some(text) = art.native(&id)? else { continue };
+            text
         } else { body };
         anyhow::ensure!(kind != "org_rules" || body.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
         rows.push((id, org, body));
@@ -377,7 +398,12 @@ pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
             anyhow::ensure!(metadata.id == id, "Native organisation identity mismatch");
             write_native_rules(id, body)?;
         }
-        _ => anyhow::bail!("Not a directory record kind"),
+        _ => {
+            let art = OrgPicture::of_kind(kind).context("Not a directory record kind")?;
+            let metadata: Org = serde_json::from_slice(&std::fs::read(org_dir(id).join("org.json"))?)?;
+            anyhow::ensure!(metadata.id == id && org == id, "Native organisation identity mismatch");
+            art.write_native(id, body)?;
+        }
     }
     Ok(())
 }
@@ -430,7 +456,7 @@ pub struct Thing<'a> {
     /// None: the organisation's own (its connections, a run across projects), for its admins
     pub owner: Option<&'a str>,
     pub org: String,
-    /// `members` (those listed, while they are in the organisation), `org` (every member of the organisation), else the owner and admins
+    /// `members` (those listed and the teams listed, while they are in the organisation), `org` (every member of the organisation), else the owner and admins
     pub share: Option<&'a str>,
     pub members: &'a [String],
 }
@@ -450,12 +476,13 @@ pub fn role(thing: &Thing, caller: &str) -> Result<Option<String>> {
         Err(error) if super::unreadable::is(&error) => None,
         found => found?,
     };
-    let role = org.and_then(|org| org.role_of(caller).map(str::to_string));
+    let role = org.as_ref().and_then(|org| org.role_of(caller).map(str::to_string));
     if matches!(role.as_deref(), Some("owner" | "admin")) {
         return Ok(role);
     }
     let shared = match thing.share {
         // Being listed counts while in the organisation. An owner's Personal has no members: there the list is all
+        Some("members") if org.as_ref().is_some_and(|org| org.in_teams(thing.members, caller)) => true,
         Some("members") => thing.members.iter().any(|member| member == caller) && (role.is_some() || thing.owner.is_some_and(|owner| thing.org == personal_org(owner))),
         Some("org") => role.is_some(),
         _ => false,
@@ -510,7 +537,7 @@ pub fn owner_of(header: &SessionHeader) -> &str {
     header.owner.as_deref().unwrap_or(LOCAL_USER)
 }
 
-/// Whether `user` may open (read) the session: its owner; a listed member when shared with members; any
+/// Whether `user` may open (read) the session: its owner; a listed member, or one of a listed team, when shared with members; any
 /// member of its organisation (viewers too) when shared with the organisation. A chat in a project is part
 /// of that work: shared with the organisation it is for those who may open the project, and the
 /// organisation's owner and admins open it always. Any other chat is closed to them too
@@ -543,7 +570,7 @@ fn shared_role(header: &SessionHeader, owner: &str, user: &str) -> Result<Option
     match (project, share) {
         (Some(role), Some("org")) => Ok(role),
         (Some(_), _) | (None, Some("org")) => role(&thing, user),
-        (None, Some("members")) if header.members.iter().any(|member| member == user) => role(&thing, user),
+        (None, Some("members")) if listed(&header.members, &thing.org, user)? => role(&thing, user),
         // As in the owner's Personal: nobody else, except the machine's own user when the owner is gone
         (None, _) => role(&Thing { org: personal_org(owner), share: None, ..thing }, user),
     }
@@ -557,12 +584,13 @@ pub fn may_manage(header: &SessionHeader, user: &str) -> bool {
 /// Marks an organisation for deletion after its `delete_after_days` (default 30); its sessions stay
 /// until then
 pub fn mark_deleting(id: &str) -> Result<Org> {
-    let mut org = org(id)?.with_context(|| format!("no organisation {id}"))?;
-    let days = org.settings.delete_after_days.map_or(DEFAULT_DELETE_AFTER_DAYS, i64::from);
-    let after = chrono::Utc::now() + chrono::Duration::days(days);
-    org.deleting_after = Some(after.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
-    save_org(&org)?;
-    Ok(org)
+    let marked = change_org(id, |org| {
+        let days = org.settings.delete_after_days.map_or(DEFAULT_DELETE_AFTER_DAYS, i64::from);
+        let after = chrono::Utc::now() + chrono::Duration::days(days);
+        org.deleting_after = Some(after.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
+        anyhow::Ok(())
+    });
+    marked?.with_context(|| format!("no organisation {id}"))?
 }
 
 /// Organisations whose `deleting_after` has passed at `now`
@@ -595,7 +623,9 @@ pub fn remove_org(id: &str) -> Result<()> {
             })?;
         }
     }
-    records::delete_native("org_rules", id)?;
+    for kind in ["org_rules"].into_iter().chain(OrgPicture::KINDS) {
+        records::delete_native(kind, id)?;
+    }
     let dir = org_dir(id);
     if dir.exists() {
         std::fs::remove_dir_all(&dir)?;
@@ -756,6 +786,10 @@ mod joined_tests;
 #[cfg(test)]
 #[path = "test_directory_picture.rs"]
 mod picture_tests;
+
+#[cfg(test)]
+#[path = "test_directory_org.rs"]
+mod organisation_tests;
 
 #[cfg(test)]
 #[path = "test_directory_copy.rs"]

@@ -491,6 +491,13 @@
           }
         ]
       },
+      "Which": {
+        "enum": [
+          "logo",
+          "banner"
+        ],
+        "type": "string"
+      },
       "Window": {
         "additionalProperties": false,
         "description": "One limit: at most `max_requests` per window of `window_seconds`",
@@ -9248,6 +9255,138 @@
           "message": "No such organisation, or the caller is not a member"
         },
         {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "team_exists"
+          },
+          "message": "The organisation has a team with this name; upper and lower case are the same"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is empty or too long, somebody in `members` is not in the organisation, or it is a personal one; nothing was changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "name",
+              "value": "Design"
+            },
+            {
+              "name": "members",
+              "value": [
+                "u_sita"
+              ]
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "name": "Sita",
+                  "picture": null,
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "owner_name": "Owner",
+              "owner_picture": null,
+              "personal": false,
+              "settings": {},
+              "team_id": "team_5b0c1e7d92af4836",
+              "teams": [
+                {
+                  "created": "2027-01-02T10:00:00.000Z",
+                  "id": "team_5b0c1e7d92af4836",
+                  "members": [
+                    "u_sita"
+                  ],
+                  "name": "Design"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "orgs.create_team",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "members",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "The users in it, all of them people of the organisation",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Shown name, 1 to 100 characters in one line; no other team of the organisation has it",
+            "type": "string"
+          }
+        },
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes a team in an organisation (admins). Its id in the `members` of a chat or project opens that to everybody in the team",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
           "code": -32003,
           "data": {
             "type": "forbidden"
@@ -9299,6 +9438,102 @@
         }
       },
       "summary": "Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "team_not_found"
+          },
+          "message": "The organisation has no such team"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "team_id",
+              "value": "team_5b0c1e7d92af4836"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "name": "Sita",
+                  "picture": null,
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "owner_name": "Owner",
+              "owner_picture": null,
+              "personal": false,
+              "settings": {}
+            }
+          }
+        }
+      ],
+      "name": "orgs.delete_team",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "team_id",
+          "required": true,
+          "schema": {
+            "description": "The team",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Deletes a team (admins). Its people stay in the organisation; what was shared with the team is closed to them, unless it is open to them in another way",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -9379,6 +9614,69 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "org_owner"
+          },
+          "message": "The owner does not leave their organisation; they delete it with `orgs.delete`"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "left": "org_acme",
+              "working_org": "org_u_sita"
+            }
+          }
+        }
+      ],
+      "name": "orgs.leave",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The caller leaves an organisation and its teams. Their own chats and projects stay theirs; what others shared there is closed to them",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -9425,6 +9723,76 @@
         "execution": "sync",
         "idempotent": true,
         "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "which",
+              "value": "logo"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "org_id": "org_acme",
+              "picture": "data:image/webp;base64,UklGRh4AAABXRUJQ…",
+              "version": "9f2b61c07de4a853",
+              "which": "logo"
+            }
+          }
+        }
+      ],
+      "name": "orgs.picture",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "which",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Which",
+            "description": "`logo` or `banner`"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The logo or the banner of an organisation the caller belongs to; `orgs.update` sets them",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
         "owner_only": false,
         "scope": "read"
       }
@@ -9577,6 +9945,83 @@
           "data": {
             "type": "org_not_found"
           },
+          "message": "No such organisation (also one that is removed already), or the caller is not a member"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "name": "Sita",
+                  "picture": null,
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "owner_name": "Owner",
+              "owner_picture": null,
+              "personal": false,
+              "settings": {}
+            }
+          }
+        }
+      ],
+      "name": "orgs.restore",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes back `orgs.delete` before its date (admins): the organisation is used again as before. Invitations that were open at the deletion stay ended",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
           "message": "No such organisation, or the caller is not a member"
         },
         {
@@ -9585,6 +10030,20 @@
             "type": "forbidden"
           },
           "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A text is too long, or a picture is not a PNG, JPEG or WebP image of the type it names; nothing was changed"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "A picture is over `auth.max_picture_kb` (`data.limit` and `data.got` in bytes); nothing was changed"
         }
       ],
       "examples": [
@@ -9625,6 +10084,54 @@
       "name": "orgs.update",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "about",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "What the organisation does, in its own words, at most 2000 characters; empty removes it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "banner",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The banner, as `logo`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "banner_pattern",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "A word the App draws the banner from while it has no picture; the Engine only keeps it. Empty removes it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "logo",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The logo: a data URL (`data:image/webp;base64,…`) of a PNG, JPEG or WebP image, at most `auth.max_picture_kb` (200) KB and 2048 pixels a side; null removes it; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         {
           "name": "name",
           "required": false,
@@ -9672,7 +10179,170 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Changes an organisation's name or rules (admins)",
+      "summary": "Changes an organisation's name, text, logo, banner, rules or settings (admins); what is not sent stays",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "team_not_found"
+          },
+          "message": "The organisation has no such team"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "team_exists"
+          },
+          "message": "Another team of the organisation has this name"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is empty or too long, or somebody in `add` is not in the organisation; nothing was changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "team_id",
+              "value": "team_5b0c1e7d92af4836"
+            },
+            {
+              "name": "add",
+              "value": [
+                "u_sita"
+              ]
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "name": "Sita",
+                  "picture": null,
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "owner_name": "Owner",
+              "owner_picture": null,
+              "personal": false,
+              "settings": {},
+              "team_id": "team_5b0c1e7d92af4836",
+              "teams": [
+                {
+                  "created": "2027-01-02T10:00:00.000Z",
+                  "id": "team_5b0c1e7d92af4836",
+                  "members": [
+                    "u_sita"
+                  ],
+                  "name": "Design"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "orgs.update_team",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "add",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Users to put into the team; who is in it already stays",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "New name; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "remove",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Users to take out of the team; who is not in it is passed over",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "team_id",
+          "required": true,
+          "schema": {
+            "description": "The team",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Changes a team's name or its people (admins). Who comes in opens at once what is shared with the team, who goes out loses it",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10227,7 +10897,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The user ids it is opened to with `members`, replaced whole; only people of its organisation",
+            "description": "The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation",
             "items": {
               "type": "string"
             },
@@ -13202,7 +13872,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "Users who may open it when `share` is `members`",
+            "description": "Users who may open it when `share` is `members`, and teams of its organisation (`orgs.create_team`)",
             "items": {
               "type": "string"
             },

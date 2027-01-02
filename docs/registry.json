@@ -1422,6 +1422,36 @@
             "file_path": "docs/api/cep/system/orgs/orgs.update.md"
           },
           {
+            "slug": "cep-orgs-create-team",
+            "title": "orgs.create_team",
+            "file_path": "docs/api/cep/system/orgs/orgs.create_team.md"
+          },
+          {
+            "slug": "cep-orgs-update-team",
+            "title": "orgs.update_team",
+            "file_path": "docs/api/cep/system/orgs/orgs.update_team.md"
+          },
+          {
+            "slug": "cep-orgs-delete-team",
+            "title": "orgs.delete_team",
+            "file_path": "docs/api/cep/system/orgs/orgs.delete_team.md"
+          },
+          {
+            "slug": "cep-orgs-leave",
+            "title": "orgs.leave",
+            "file_path": "docs/api/cep/system/orgs/orgs.leave.md"
+          },
+          {
+            "slug": "cep-orgs-restore",
+            "title": "orgs.restore",
+            "file_path": "docs/api/cep/system/orgs/orgs.restore.md"
+          },
+          {
+            "slug": "cep-orgs-picture",
+            "title": "orgs.picture",
+            "file_path": "docs/api/cep/system/orgs/orgs.picture.md"
+          },
+          {
             "slug": "cep-users-list",
             "title": "users.list",
             "file_path": "docs/api/cep/system/users/users.list.md"

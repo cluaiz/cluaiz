@@ -14,14 +14,18 @@ fn file(id: &str) -> PathBuf {
     user_dir(id).join("picture.txt")
 }
 
-fn check(text: &str) -> Result<()> {
+pub(super) fn check(text: &str) -> Result<()> {
     let known = ["png", "jpeg", "webp"].iter().any(|kind| text.strip_prefix("data:image/").and_then(|rest| rest.strip_prefix(kind)).is_some_and(|rest| rest.starts_with(";base64,")));
     anyhow::ensure!(known && text.len() <= MAX_TEXT, "Not a user's picture");
     Ok(())
 }
 
 pub(super) fn native(id: &str) -> Result<Option<String>> {
-    match std::fs::read_to_string(file(id)) {
+    read_picture(&file(id))
+}
+
+pub(super) fn read_picture(file: &std::path::Path) -> Result<Option<String>> {
+    match std::fs::read_to_string(file) {
         Ok(text) => check(&text).map(|()| Some(text)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.into()),
@@ -29,9 +33,24 @@ pub(super) fn native(id: &str) -> Result<Option<String>> {
 }
 
 pub(super) fn write_native(id: &str, text: &str) -> Result<()> {
+    write_picture(&file(id), text)
+}
+
+pub(super) fn write_picture(file: &std::path::Path, text: &str) -> Result<()> {
     check(text)?;
-    std::fs::create_dir_all(user_dir(id))?;
-    Ok(crate::memory::write_whole(&file(id), text.as_bytes())?)
+    std::fs::create_dir_all(file.parent().context("folder")?)?;
+    Ok(crate::memory::write_whole(file, text.as_bytes())?)
+}
+
+pub(super) fn remove_picture(file: &std::path::Path) -> Result<()> {
+    match std::fs::remove_file(file) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn version_of(text: &str) -> String {
+    cluaiz_security::api_keys::hash_key(text).chars().take(16).collect()
 }
 
 /// The user's picture and its version
@@ -56,14 +75,12 @@ pub fn change_profile(id: &str, name: Option<String>, picture: Option<Option<Str
         write_native(id, text)?;
     }
     if let Some(picture) = &picture {
-        user.picture = picture.as_ref().map(|text| cluaiz_security::api_keys::hash_key(text).chars().take(16).collect());
+        user.picture = picture.as_deref().map(version_of);
     }
     save_user(&user)?;
     if picture == Some(None) {
         records::delete_native(KIND, id)?;
-        if let Err(error) = std::fs::remove_file(file(id)) {
-            anyhow::ensure!(error.kind() == std::io::ErrorKind::NotFound, error);
-        }
+        remove_picture(&file(id))?;
     }
     Ok(user)
 }

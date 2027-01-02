@@ -25,7 +25,7 @@ params:
   - name: "members"
     type: "array | null"
     req: false
-    desc: "The user ids it is opened to with `members`, replaced whole; only people of its organisation"
+    desc: "The user ids and team ids it is opened to with `members`, replaced whole; only people and teams of its organisation"
     example: null
   - name: "name"
     type: "string | null"
