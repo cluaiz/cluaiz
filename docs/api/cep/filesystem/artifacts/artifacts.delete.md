@@ -46,7 +46,7 @@ errors:
     when: "No item or version with this id that the caller may see"
   - code: -32002
     type: "forbidden"
-    when: "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
+    when: "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
   - code: -32010
     type: "filesystem_error"
     when: "The disk is full or could not be written; the item is as before"
@@ -134,7 +134,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
 |---|---|---|
 | HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
 | `-32004` / `artifact_not_found` | No item or version with this id that the caller may see | Check the id (list the items first); it may have been deleted, or it belongs to somebody else |
-| `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
+| `-32002` / `forbidden` | The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Ask its owner. Close the file in the other program, or fix the rights of the folder |
 | `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin, the item of another person); nothing was deleted | Send `permanent`, or leave `mode` out |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 
@@ -201,6 +201,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
+- **Whose item:** only its owner can do this. Who sees it because its chat was shared gets `forbidden`.
 - **Late saves:** a window that is still open may save the same content again; [`artifacts.save`](artifacts.save.md) answers `artifact_deleted`. New content is saved as a new item.
 - **Open files:** when another program holds a file of the item open on Windows, the call is an error and the item stays whole.
 - **Put back:** a folder that the user puts back from the bin is the item again, with its versions.

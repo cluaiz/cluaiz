@@ -136,6 +136,7 @@ struct Separate {
 fn failure(error: Error) -> CepError {
     match error {
         Error::NotFound => CepError::not_found("artifact_not_found", "No artifact or version with this id"),
+        Error::NotOwner => CepError::forbidden("to be the owner of this item"),
         Error::Deleted => CepError::not_found("artifact_deleted", "This save was in an item that was deleted; new content is saved as a new item"),
         Error::Invalid(field) => roots::invalid(field, &format!("`{field}` is not valid here")),
         Error::TooLarge { limit, size } => CepError::too_large(limit, size),
@@ -170,7 +171,8 @@ pub(super) fn may_see_event(name: &str, data: &Value, user: &str) -> bool {
         let id = cluaiz_agents::workspace::project_id(std::path::Path::new(project));
         return id.is_ok_and(|id| cluaiz_agents::workspace::project_role(user, &id).is_ok_and(|role| role.is_some()));
     }
-    !name.starts_with(EVENTS) || artifacts::may_see(user, data["user"].as_str().unwrap_or(directory::LOCAL_USER))
+    !name.starts_with(EVENTS) || artifacts::owns(user, data["user"].as_str().unwrap_or(directory::LOCAL_USER))
+        || data["id"].as_str().is_some_and(|id| Viewer::new(user).get(id).is_ok())
 }
 
 fn example() -> Value {
@@ -179,22 +181,25 @@ fn example() -> Value {
         "updated": "2026-12-25T10:21:40.000Z", "starred": false, "pinned": false })
 }
 
+const OS_REFUSED: &str = "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable";
+const NOT_OWNER: &str = "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable";
+
 /// The errors of every method that writes
-fn writes(meta: Meta) -> Meta {
-    meta.error(-32002, "forbidden", "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable")
+fn writes(meta: Meta, forbidden: &'static str) -> Meta {
+    meta.error(-32002, "forbidden", forbidden)
         .error(-32010, "filesystem_error", "The disk is full or could not be written; the item is as before")
 }
 
 /// The errors of every method that changes the item of an id
 fn changes(meta: Meta) -> Meta {
-    writes(meta.error(-32004, "artifact_not_found", "No item or version with this id that the caller may see"))
+    writes(meta.error(-32004, "artifact_not_found", "No item or version with this id that the caller may see"), NOT_OWNER)
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "artifacts.save",
-            writes(Meta::new(Scope::Write, "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item"))
+            writes(Meta::new(Scope::Write, "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item"), OS_REFUSED)
                 .idempotent(true)
                 .error(-32004, "session_not_found", "The Engine does not keep this chat (a temporary chat), or the caller may not open it")
                 .error(-32004, "artifact_deleted", "The same key and content were in an item that was deleted since: a window that saves late brings nothing back")
@@ -231,7 +236,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "artifacts.list",
-            Meta::new(Scope::Read, "The items the caller may see, newest content first, in pages")
+            Meta::new(Scope::Read, "The items of the caller and of the chats that were shared with them, newest content first, in pages")
                 .error(-32602, "invalid_params", "`type` is not a known one")
                 .example(json!({ "type": "document", "limit": 1 }), json!({ "artifacts": [example()], "total": 12, "next": "2026-12-25T10:21:40.000Z|a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" })),
             |_: CallCtx, call: Call, p: List| async move {

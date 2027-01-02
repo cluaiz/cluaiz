@@ -666,7 +666,7 @@
  },
  {
   "title": "artifacts.list",
-  "description": "The items the caller may see, newest content first, in pages",
+  "description": "The items of the caller and of the chats that were shared with them, newest content first, in pages",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/artifacts/artifacts.list.md",
   "metadata": true

@@ -1543,7 +1543,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
+          "message": "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -1910,7 +1910,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The items the caller may see, newest content first, in pages",
+      "summary": "The items of the caller and of the chats that were shared with them, newest content first, in pages",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -1934,7 +1934,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
+          "message": "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -2242,7 +2242,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
+          "message": "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,
@@ -2365,7 +2365,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
+          "message": "The item is of another user, who shared its chat; or the OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable"
         },
         {
           "code": -32010,

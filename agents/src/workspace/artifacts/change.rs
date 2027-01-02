@@ -89,7 +89,7 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
     // A project the user may not open, or that is gone, is as none: the work is still saved
     let project = viewer.project(new.project.as_deref())?;
     let _guard = lock();
-    let mut items = viewer.all();
+    let mut items: Vec<_> = super::scan().into_iter().filter(|item| viewer.owns(item)).collect();
     if let Some(at) = items.iter().position(|item| item.record.seen.contains(&seen)) {
         return Ok((Saved::Same, items.swap_remove(at)));
     }
@@ -154,6 +154,7 @@ pub struct Change {
 pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     let title = new.title.map(|title| names::title(&title).ok_or(Error::Invalid("title"))).transpose()?;
     change(viewer, id, |item| {
+        if title.is_some() && !viewer.owns(item) { return Err(Error::NotOwner); }
         let r = &mut item.record;
         r.title = title.unwrap_or_else(|| r.title.clone());
         if new.starred.is_some() || new.pinned.is_some() {
@@ -169,7 +170,7 @@ pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
 /// how it went. The item of another person than the machine's own user never goes into the bin.
 pub fn delete(viewer: &Viewer, id: &str, mode: Option<DeleteMode>) -> Result<(Item, DeleteMode), Error> {
     let _guard = lock();
-    let item = viewer.get(id)?;
+    let item = viewer.own(id)?;
     // On a full disk the item must still go
     if let Err(error) = removed::remember(item.folder.parent().unwrap_or(&item.folder), item.owner(), &item.record) {
         tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
@@ -181,6 +182,7 @@ pub fn delete(viewer: &Viewer, id: &str, mode: Option<DeleteMode>) -> Result<(It
 /// Makes the content of a version the newest one
 pub fn restore(viewer: &Viewer, id: &str, number: u32) -> Result<Item, Error> {
     change(viewer, id, |item| {
+        if !viewer.owns(item) { return Err(Error::NotOwner); }
         if item.record.current().is_some_and(|v| v.number == number) {
             return Ok(());
         }
@@ -194,7 +196,7 @@ pub fn restore(viewer: &Viewer, id: &str, number: u32) -> Result<Item, Error> {
 /// first: stopped in between, the version is in both.
 pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), Error> {
     let _guard = lock();
-    let mut from = viewer.get(id)?;
+    let mut from = viewer.own(id)?;
     if from.record.versions.len() < 2 {
         return Err(Error::Invalid("version"));
     }

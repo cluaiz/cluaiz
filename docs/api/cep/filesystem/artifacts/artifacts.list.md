@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "artifacts"
-summary: "The items the caller may see, newest content first, in pages"
+summary: "The items of the caller and of the chats that were shared with them, newest content first, in pages"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -103,7 +103,7 @@ errors:
 
 # artifacts.list
 
-Lists the items of the caller, in every project and without one, newest content first.
+Lists the items of the caller, and those of the chats that were shared with them, in every project and without one, newest content first. `owner` says whose an item is.
 
 ## Endpoint, execution and permissions
 
@@ -274,6 +274,7 @@ console.log(reply.result);
 - **Pages:** send `next` as `after`. A page goes on after the last item of the page before, so an item saved in between moves nothing.
 - **Order:** `updated` is the time of the newest content. A star, a pin or a new title does not change it.
 - **Projects and chats:** `project_id`, `session_id` and `message_id` are null when the project or the chat is gone, or when the caller may not open it. A star and a pin are the caller's own.
+- **Shared:** an item goes with its chat. Who may open the chat sees the item once the chat was shared with them, and no longer when it is closed again. An item with a version from a chat that was not shared stays with its owner. Nobody else gets it, the admins of the organisation included.
 - **By hand:** a folder that was removed or put back outside Cluaiz shows in the next list; there is no index to repair. A folder whose name is not the id of an item is left alone.
 
 - [`artifacts.save`](artifacts.save.md)

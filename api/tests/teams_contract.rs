@@ -343,3 +343,40 @@ fn the_settings_of_an_assistant_are_its_users() -> Result<()> {
         Ok(())
     })
 }
+
+/// What was made in a chat is read by those the chat was shared with, and changed by its owner only
+#[test]
+fn an_artifact_goes_with_the_chat_that_was_shared() -> Result<()> {
+    isolated("an_artifact_goes_with_the_chat_that_was_shared", |w| async move {
+        let [sita, ravi, john, ..] = acme(&w).await?;
+        let design = team(&w, OWNER, "Design", &[&sita.id, &ravi.id]).await?;
+        let chat = text(&w.ok(&sita.key, "sessions.create", json!({ "org_id": "org_acme" })).await?, "id");
+        let save = |chat: &str, key: &str, words: &str| json!({ "session_id": chat, "key": key, "title": "Plan", "type": "document", "extension": "md", "text": words });
+        let id = text(&w.ok(&sita.key, "artifacts.save", save(&chat, "m1:0", "one")).await?["artifact"], "id");
+        let listed = |who: String| { let w = &w; async move { Ok::<_, anyhow::Error>(w.ok(&who, "artifacts.list", json!({ "org_id": "org_acme" })).await?["total"].clone()) } };
+        for who in [OWNER, &ravi.key, &john.key] {
+            assert!(listed(who.into()).await? == 0 && w.no(who, "artifacts.get", json!({ "id": id })).await? == "artifact_not_found", "private");
+        }
+        w.ok(&sita.key, "sessions.set_header", json!({ "session_id": chat, "share": "members", "members": [design] })).await?;
+        for who in [OWNER, &ravi.key] {
+            assert_eq!((listed(who.into()).await?, w.ok(who, "artifacts.get", json!({ "id": id })).await?["text"].clone()), (json!(1), json!("one")));
+        }
+        assert_eq!(listed(john.key.clone()).await?, 0, "not in the team");
+        // A star is the reader's own; the item is not theirs
+        assert_eq!(w.ok(&ravi.key, "artifacts.update", json!({ "id": id, "starred": true })).await?["starred"], true);
+        assert_eq!(w.ok(&sita.key, "artifacts.get", json!({ "id": id })).await?["artifact"]["starred"], false);
+        for (method, params) in [("artifacts.update", json!({ "id": id, "title": "Mine" })), ("artifacts.delete", json!({ "id": id })), ("artifacts.restore", json!({ "id": id, "version": 1 })), ("artifacts.separate", json!({ "id": id, "version": 1 }))] {
+            assert_eq!(w.no(&ravi.key, method, params).await?, "forbidden", "{method}");
+        }
+        let mut his = save(&chat, "m2:0", "two");
+        his["id"] = json!(id);
+        assert_eq!(w.ok(&ravi.key, "artifacts.save", his).await?["saved"], "new", "what he makes there is an item of his own");
+        // A version from a private chat closes it again
+        let private = text(&w.ok(&sita.key, "sessions.create", json!({ "org_id": "org_acme" })).await?, "id");
+        let mut more = save(&private, "m1:0", "secret");
+        more["id"] = json!(id);
+        assert_eq!(w.ok(&sita.key, "artifacts.save", more).await?["saved"], "version");
+        assert_eq!(w.no(&ravi.key, "artifacts.get", json!({ "id": id, "version": 1 })).await?, "artifact_not_found");
+        Ok(())
+    })
+}

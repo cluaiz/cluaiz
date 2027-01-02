@@ -88,6 +88,8 @@ impl Kind {
 pub enum Error {
     /// No such item or version, or one the user may not know of
     NotFound,
+    /// The user reads it in a shared chat; only its owner changes it
+    NotOwner,
     /// This save was in an item that was deleted since
     Deleted,
     Invalid(&'static str),
@@ -186,10 +188,10 @@ impl Item {
     }
 }
 
-/// Whether `user` may know of an item of this owner: the owner alone, by the one access rule
+/// Whether an item of this owner is the user's: the owner alone, by the one access rule
 /// (`directory::role`), so the machine's own user has what its owner can no longer be found for.
-/// Neither a shared project nor a role in an organisation opens it.
-pub fn may_see(user: &str, owner: &str) -> bool {
+/// Neither a shared project nor a role in an organisation opens it; a shared chat does, to read (`Viewer::sees`).
+pub fn owns(user: &str, owner: &str) -> bool {
     let thing = directory::Thing { owner: Some(owner), org: directory::personal_org(owner), share: None, members: &[] };
     directory::role(&thing, user).map(|role| role.as_deref() == Some("owner")).unwrap_or_else(|error| {
         tracing::warn!("Artifact access check failed: {error:#}");
@@ -201,7 +203,8 @@ pub fn may_see(user: &str, owner: &str) -> bool {
 pub struct Viewer {
     user: String,
     owners: RefCell<HashMap<String, bool>>,
-    chats: RefCell<HashMap<String, bool>>,
+    /// The chats asked for: whether the user may open it, and whether its owner shared it
+    chats: RefCell<HashMap<String, (bool, bool)>>,
     projects: OnceCell<HashMap<String, Project>>,
 }
 
@@ -210,17 +213,24 @@ impl Viewer {
         Self { user: user.into(), owners: RefCell::default(), chats: RefCell::default(), projects: OnceCell::new() }
     }
 
-    fn sees(&self, item: &Item) -> bool {
-        *self.owners.borrow_mut().entry(item.owner().into()).or_insert_with(|| may_see(&self.user, item.owner()))
+    fn owns(&self, item: &Item) -> bool {
+        *self.owners.borrow_mut().entry(item.owner().into()).or_insert_with(|| owns(&self.user, item.owner()))
     }
 
-    /// Whether the user may open the chat. One that is gone is open to nobody
-    fn opens_chat(&self, session: &str) -> bool {
+    /// Its owner sees an item, and who may open the chat it is from when that chat was shared. Every version
+    /// must be from such a chat: one made later in a private chat closes the item again
+    fn sees(&self, item: &Item) -> bool {
+        let shared = |v: &Version| v.session_id.as_deref().is_some_and(|session| self.chat(session) == (true, true));
+        self.owns(item) || (!item.versions().is_empty() && item.versions().iter().all(shared))
+    }
+
+    /// Whether the user may open the chat, and whether it was shared. One that is gone is open to nobody
+    fn chat(&self, session: &str) -> (bool, bool) {
         let ask = || match store_for(session).header(session) {
-            Ok(header) => header.is_some_and(|header| directory::may_open(&header, &self.user)),
+            Ok(header) => header.map_or((false, false), |header| (directory::may_open(&header, &self.user), matches!(header.share.as_deref(), Some("members" | "org")))),
             Err(error) => {
                 tracing::warn!("The chat of an artifact cannot be read: {error:#}");
-                false
+                (false, false)
             }
         };
         *self.chats.borrow_mut().entry(session.into()).or_insert_with(ask)
@@ -267,7 +277,7 @@ impl Viewer {
 
     /// The chat and the message a version is from, for a user who may open that chat
     pub fn origin<'a>(&self, version: &'a Version) -> (Option<&'a str>, Option<&'a str>) {
-        match version.session_id.as_deref().filter(|session| self.opens_chat(session)) {
+        match version.session_id.as_deref().filter(|session| self.chat(session).0) {
             Some(session) => (Some(session), version.message_id.as_deref()),
             None => (None, None),
         }
@@ -275,6 +285,12 @@ impl Viewer {
 
     pub fn get(&self, id: &str) -> Result<Item, Error> {
         roots().iter().find_map(|root| folder::open(root, id)).filter(|item| self.sees(item)).ok_or(Error::NotFound)
+    }
+
+    /// An item to change
+    fn own(&self, id: &str) -> Result<Item, Error> {
+        let item = self.get(id)?;
+        if self.owns(&item) { Ok(item) } else { Err(Error::NotOwner) }
     }
 
     fn all(&self) -> Vec<Item> {
